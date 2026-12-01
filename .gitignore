@@ -1,0 +1,29 @@
+# Môi trường Python
+.venv/
+__pycache__/
+*.pyc
+
+# DỮ LIỆU THẬT / CSDL — không bao giờ commit
+du_lieu/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+sao_luu/
+
+# Khoá, mật khẩu
+.env
+.env.*
+!.env.mau
+*.pem
+*.key
+*_key.txt
+secrets*
+
+# Tệp tạm, ảnh chụp test, nhật ký
+*.log
+anh_thu/
+tmp/

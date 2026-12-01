@@ -1,0 +1,225 @@
+"""Các bảng dữ liệu CRM (đợt 1: công ty, người dùng, khách hàng, trao đổi, nhật ký).
+
+Mọi bảng nghiệp vụ có cột cong_ty_id: VENTEK và TAHICO là 2 công ty riêng (khác mã số thuế) -> dữ liệu tách hẳn,
+khách 2 bên KHÔNG thấy nhau (04/11/2026, Duy chốt tạm).
+"""
+from datetime import datetime, timezone
+
+from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+
+def bay_gio() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class CongTy(Base):
+    __tablename__ = "cong_ty"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ma: Mapped[str] = mapped_column(String(30), unique=True)  # vd "ventek", "tahico"
+    ten: Mapped[str] = mapped_column(String(200))
+    tien_to_ma_kh: Mapped[str] = mapped_column(String(10), default="KH")
+    so_dem_kh: Mapped[int] = mapped_column(Integer, default=0)  # đếm để sinh mã khách KH-2026-000001
+
+
+class BoPhan(Base):
+    __tablename__ = "bo_phan"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(200))
+    cha_id: Mapped[int | None] = mapped_column(ForeignKey("bo_phan.id"), nullable=True)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class NguoiDung(Base):
+    __tablename__ = "nguoi_dung"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ten_dang_nhap: Mapped[str] = mapped_column(String(80), unique=True)
+    ho_ten: Mapped[str] = mapped_column(String(200))
+    mat_khau: Mapped[str] = mapped_column(String(300))  # đã băm (scrypt), không bao giờ lưu mật khẩu thật
+    dang_dung: Mapped[bool] = mapped_column(Boolean, default=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+
+
+# Vai trò trong 1 công ty (xem THIET_KE_CRM_V0.md mục 2)
+QUAN_TRI, TRUONG_BO_PHAN, NHAN_VIEN, KE_TOAN_KHO = "quan_tri", "truong_bo_phan", "nhan_vien", "ke_toan_kho"
+VAI_TRO = (QUAN_TRI, TRUONG_BO_PHAN, NHAN_VIEN, KE_TOAN_KHO)
+
+
+class ThanhVien(Base):
+    """1 người làm ở công ty nào, vai trò gì, bộ phận nào (1 người có thể làm cho cả 2 công ty)."""
+    __tablename__ = "thanh_vien"
+    __table_args__ = (UniqueConstraint("nguoi_dung_id", "cong_ty_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    vai_tro: Mapped[str] = mapped_column(String(30), default=NHAN_VIEN)
+    bo_phan_id: Mapped[int | None] = mapped_column(ForeignKey("bo_phan.id"), nullable=True)
+    dang_dung: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class PhienDangNhap(Base):
+    __tablename__ = "phien_dang_nhap"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ma_bam: Mapped[str] = mapped_column(String(64), unique=True)  # sha256 của mã phiên trong cookie
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    cong_ty_id: Mapped[int | None] = mapped_column(ForeignKey("cong_ty.id"), nullable=True)
+    het_han: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class GiaiDoan(Base):
+    """'Mối quan hệ' (giai đoạn khách) — mỗi công ty tự đặt, có định nghĩa + màu."""
+    __tablename__ = "giai_doan"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    dinh_nghia: Mapped[str] = mapped_column(Text, default="")
+    mau: Mapped[str] = mapped_column(String(20), default="#64748b")
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    mac_dinh: Mapped[bool] = mapped_column(Boolean, default=False)  # khách mới vào giai đoạn này
+    can_ly_do: Mapped[bool] = mapped_column(Boolean, default=False)  # vd "Thất bại": bắt buộc ghi lý do
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class NguonKhach(Base):
+    __tablename__ = "nguon_khach"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class NhomKhach(Base):
+    __tablename__ = "nhom_khach"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+KIEU_TRUONG = ("chu", "chu_dai", "so", "ngay", "chon_1", "chon_nhieu")
+
+
+class TruongRieng(Base):
+    """Trường tuỳ chỉnh của khách (TAHICO có ~25 trường riêng; VENTEK tự đặt)."""
+    __tablename__ = "truong_rieng"
+    __table_args__ = (UniqueConstraint("cong_ty_id", "ma"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma: Mapped[str] = mapped_column(String(60))
+    ten: Mapped[str] = mapped_column(String(200))
+    kieu: Mapped[str] = mapped_column(String(20), default="chu")
+    lua_chon: Mapped[list] = mapped_column(JSON, default=list)
+    bat_buoc: Mapped[bool] = mapped_column(Boolean, default=False)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class MauTraoDoi(Base):
+    """Khung ghi chăm sóc mẫu (vd '1. Chân dung & Rào cản / 2. Kế hoạch nuôi dưỡng & HẸN')."""
+    __tablename__ = "mau_trao_doi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    noi_dung: Mapped[str] = mapped_column(Text)
+
+
+# Trạng thái hồ sơ khách: "chinh" = khách thật (có SĐT); "cho" = Hộp chờ (chỉ có mã kênh, chưa có SĐT).
+CHINH, HOP_CHO = "chinh", "cho"
+LOAI_KHACH = ("ca_nhan", "tiem", "doanh_nghiep", "dai_ly")
+
+
+class KhachHang(Base):
+    __tablename__ = "khach_hang"
+    __table_args__ = (
+        # Chống trùng: 1 SĐT chỉ 1 khách (đang dùng) trong 1 công ty.
+        Index("uq_khach_sdt", "cong_ty_id", "sdt", unique=True,
+              sqlite_where=text("sdt IS NOT NULL AND xoa_luc IS NULL"),
+              postgresql_where=text("sdt IS NOT NULL AND xoa_luc IS NULL")),
+        Index("ix_khach_cong_ty_giai_doan", "cong_ty_id", "giai_doan_id"),
+        Index("ix_khach_cong_ty_phu_trach", "cong_ty_id", "phu_trach_id"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma_kh: Mapped[str] = mapped_column(String(40), index=True)
+    trang_thai: Mapped[str] = mapped_column(String(10), default=CHINH)
+    ten: Mapped[str] = mapped_column(String(250))
+    sdt: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sdt_phu: Mapped[str] = mapped_column(String(100), default="")
+    email: Mapped[str] = mapped_column(String(200), default="")
+    dia_chi: Mapped[str] = mapped_column(String(400), default="")
+    tinh: Mapped[str] = mapped_column(String(100), default="")
+    loai_khach: Mapped[str] = mapped_column(String(20), default="ca_nhan")
+    nhom_id: Mapped[int | None] = mapped_column(ForeignKey("nhom_khach.id"), nullable=True)
+    nguon_id: Mapped[int | None] = mapped_column(ForeignKey("nguon_khach.id"), nullable=True)
+    giai_doan_id: Mapped[int | None] = mapped_column(ForeignKey("giai_doan.id"), nullable=True)
+    ly_do_giai_doan: Mapped[str] = mapped_column(Text, default="")
+    phu_trach_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    ghi_chu: Mapped[str] = mapped_column(Text, default="")
+    truong_rieng: Mapped[dict] = mapped_column(JSON, default=dict)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    lien_he_cuoi: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    so_tuong_tac: Mapped[int] = mapped_column(Integer, default=0)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # thùng rác
+
+    kenh: Mapped[list["MaKenh"]] = relationship(back_populates="khach", cascade="all, delete-orphan")
+
+
+class NguoiLienQuan(Base):
+    """Người được xem kèm 1 khách (ngoài người phụ trách)."""
+    __tablename__ = "nguoi_lien_quan"
+    __table_args__ = (UniqueConstraint("khach_id", "nguoi_dung_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id", ondelete="CASCADE"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+
+
+KENH = ("facebook", "zalo_oa", "zalo_ca_nhan", "tiktok", "youtube", "shopee", "website", "khac")
+
+
+class MaKenh(Base):
+    """Mã khách trên từng kênh (Facebook, Zalo, TikTok, Shopee...) — để sau gắn chat Pancake đúng người."""
+    __tablename__ = "ma_kenh"
+    __table_args__ = (UniqueConstraint("cong_ty_id", "kenh", "ma"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id", ondelete="CASCADE"), index=True)
+    kenh: Mapped[str] = mapped_column(String(30))
+    ma: Mapped[str] = mapped_column(String(200))
+    ten_hien_thi: Mapped[str] = mapped_column(String(250), default="")
+    khach: Mapped[KhachHang] = relationship(back_populates="kenh")
+
+
+LOAI_TRAO_DOI = ("ghi_chu", "cuoc_goi", "he_thong")
+
+
+class TraoDoi(Base):
+    __tablename__ = "trao_doi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id", ondelete="CASCADE"), index=True)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    loai: Mapped[str] = mapped_column(String(20), default="ghi_chu")
+    noi_dung: Mapped[str] = mapped_column(Text)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class NhatKy(Base):
+    """Ai sửa gì lúc nào (giá trị trước / sau) — không bao giờ xoá."""
+    __tablename__ = "nhat_ky"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int | None] = mapped_column(ForeignKey("cong_ty.id"), nullable=True, index=True)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    doi_tuong: Mapped[str] = mapped_column(String(40))
+    doi_tuong_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    hanh_dong: Mapped[str] = mapped_column(String(60))
+    truoc: Mapped[dict] = mapped_column(JSON, default=dict)
+    sau: Mapped[dict] = mapped_column(JSON, default=dict)
+    luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)

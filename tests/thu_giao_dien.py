@@ -1,0 +1,108 @@
+"""Thử giao diện thật bằng trình duyệt Edge (Playwright) — chỉ chạy trên laptop, không phải test bắt buộc.
+
+Chạy: .venv\\Scripts\\python tests\\thu_giao_dien.py [thư_mục_ảnh]
+Bắt lỗi JS trên trang + chụp ảnh các màn hình chính (máy tính + điện thoại).
+"""
+import os
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+TMP = tempfile.mkdtemp(prefix="crm_ui_")
+os.environ["CRM_DATA"] = TMP
+os.environ["CRM_DB"] = f"sqlite:///{Path(TMP, 'ui.db').as_posix()}"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import uvicorn  # noqa: E402
+from playwright.sync_api import sync_playwright  # noqa: E402
+from sqlalchemy import select  # noqa: E402
+
+from app import bao_mat, db, khach, mac_dinh  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import BoPhan, ThanhVien  # noqa: E402
+
+ANH = Path(sys.argv[1] if len(sys.argv) > 1 else Path(TMP, "anh"))
+ANH.mkdir(parents=True, exist_ok=True)
+CONG = 8199
+MK = "matkhau123"
+
+
+def du_lieu_mau():
+    db.tao_bang()
+    with db.phien() as s:
+        ct = mac_dinh.tao_cong_ty(s, "ventek", "VENTEK")
+        mac_dinh.tao_cong_ty(s, "tahico", "TAHICO")
+        kd = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ct.id, BoPhan.ten == "Kinh doanh"))
+        qt = mac_dinh.tao_nguoi(s, "quantri", "Quản Trị Thử", MK)
+        nv = mac_dinh.tao_nguoi(s, "sale1", "Sale Thử Một", MK)
+        for n, vt in ((qt, "quan_tri"), (nv, "nhan_vien")):
+            s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ct.id, vai_tro=vt, bo_phan_id=kd.id))
+        s.add(ThanhVien(nguoi_dung_id=qt.id, cong_ty_id=ct.id + 1, vai_tro="quan_tri"))
+        s.flush()
+        nd = bao_mat.NguoiDangDung(qt, None, s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == qt.id, ThanhVien.cong_ty_id == ct.id)))
+        ten = ["Tiệm rửa xe Minh Phát", "Garage Thành Công", "Anh Hùng chủ xe", "Car care Sài Gòn", "Đại lý Bình Dương",
+               "Chị Lan", "Shop phụ tùng 79", "Anh Khoa", "Tiệm Rửa Xe 24h", "Công ty Vận tải ABC"]
+        for i, t in enumerate(ten):
+            k = khach.tao_khach(s, nd, {"ten": t, "sdt": f"09{i:02d}123456", "nguon_id": (i % 5) + 1, "nhom_id": (i % 4) + 1,
+                                        "phu_trach_id": nv.id if i % 2 else qt.id, "tinh": "TP.HCM"})
+            if i % 3 == 0:
+                s.flush()
+                khach.doi_giai_doan(s, nd, k, k.giai_doan_id + (i % 4))
+            khach.them_trao_doi(s, nd, k, "1. Chân dung & Rào cản: tiệm 2 cầu nâng, đang dùng hàng khác\n2. Kế hoạch nuôi dưỡng & HẸN: gửi mẫu CLEANX, gọi lại thứ 6")
+        khach.tao_khach(s, nd, {"ten": "Khách nhắn Fanpage", "kenh": [{"kenh": "facebook", "ma": "fb_123", "ten_hien_thi": "Tuấn Nguyễn"}]})
+
+
+def main():
+    du_lieu_mau()
+    may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=CONG, log_level="warning"))
+    threading.Thread(target=may.run, daemon=True).start()
+    while not may.started:
+        time.sleep(0.1)
+    loi = []
+    goc = f"http://127.0.0.1:{CONG}"
+    with sync_playwright() as pw:
+        tr = pw.chromium.launch(channel="msedge", headless=True)
+        for ten_kho, kho in (("may_tinh", {"viewport": {"width": 1366, "height": 800}}),
+                             ("dien_thoai", {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True})):
+            trang = tr.new_page(**kho, locale="vi-VN")
+            trang.on("pageerror", lambda e: loi.append(f"[{ten_kho}] lỗi JS: {e}"))
+            trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text}") if m.type == "error" else None)
+            trang.goto(goc + "/#/dang-nhap")
+            trang.fill("input[autocomplete=username]", "quantri")
+            trang.fill("input[type=password]", MK)
+            trang.click("button[type=submit]")
+            trang.wait_for_selector("table.bang")
+            trang.screenshot(path=ANH / f"{ten_kho}_1_danh_sach.png", full_page=True)
+            trang.click("tbody tr >> nth=0")
+            trang.wait_for_selector(".ct-trai")
+            trang.fill(".soan textarea", "Đã gọi, khách hẹn chiều mai qua lấy mẫu")
+            trang.click(".soan .nut.chinh")
+            trang.wait_for_selector("text=Đã gọi, khách hẹn chiều mai")
+            trang.screenshot(path=ANH / f"{ten_kho}_2_chi_tiet.png", full_page=True)
+            trang.click("a[href$='/nhat-ky']")
+            trang.wait_for_selector("text=Tạo khách")
+            trang.goto(goc + "/#/khach")
+            trang.wait_for_selector("table.bang")
+            trang.click("text=+ Thêm khách hàng")
+            trang.fill(".hop input[inputmode=tel]", "0900123456")
+            trang.wait_for_selector(".canh-bao", timeout=5000)
+            trang.screenshot(path=ANH / f"{ten_kho}_3_form_trung_sdt.png")
+            trang.keyboard.press("Escape")
+            trang.goto(goc + "/#/hop-cho")
+            trang.wait_for_selector("text=Khách nhắn Fanpage")
+            trang.screenshot(path=ANH / f"{ten_kho}_4_hop_cho.png", full_page=True)
+            trang.goto(goc + "/#/cai-dat/giai_doan")
+            trang.wait_for_selector("text=Mới tiếp nhận")
+            trang.screenshot(path=ANH / f"{ten_kho}_5_cai_dat.png", full_page=True)
+            trang.close()
+        tr.close()
+    may.should_exit = True
+    print("Ảnh:", ANH)
+    print("\n".join(loi) if loi else "Không có lỗi JS.")
+    sys.exit(1 if loi else 0)
+
+
+if __name__ == "__main__":
+    main()
