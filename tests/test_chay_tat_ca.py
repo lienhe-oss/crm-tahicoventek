@@ -4,6 +4,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+# 02/12/2026: cửa sổ lệnh không phải UTF-8 (chạy qua ống / Git Bash) làm lỗi khi in chữ Việt -> ép UTF-8.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
 THU_MUC = Path(__file__).resolve().parent
 hong = []
 for f in sorted(THU_MUC.glob("test_*.py")):

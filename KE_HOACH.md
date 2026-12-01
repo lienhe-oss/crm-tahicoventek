@@ -21,3 +21,34 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
 - [ ] Chọn cột hiển thị trong danh sách; bộ lọc nâng cao + lưu bộ lọc; xem dạng cột kéo thả theo giai đoạn.
 - [ ] Đưa lên máy chủ HCM: Docker compose + PostgreSQL + sao lưu mỗi đêm (restic) + `crm.tahico.vn` qua Cloudflare Tunnel / Access.
       CHƯA chạy thử trên PostgreSQL (laptop không có) -> kiểm khi dựng máy chủ.
+- [x] **02/12/2026 — Giữ an toàn code + kiểm lại 0.1.0** (Claude): `.gitignore` thêm `.env.*`, khoá (`*.pem`, `*.key`, `*_key.txt`),
+      `*.sqlite*`, tệp sao lưu CSDL, `*.log`; commit đầu tiên TRÊN MÁY `5e8d324` (chưa có repo GitHub, chưa push). Sửa
+      `tests/test_chay_tat_ca.py` ép in UTF-8 (chạy qua Git Bash / ống bị lỗi in chữ Việt, test vẫn qua nhưng tệp chạy báo hỏng).
+      Kết quả thật: `test_khach.py` 56 kiểm tra qua (nhật ký 04/11 ghi 58 — đếm lại dòng OK hôm nay được 56, 0 hỏng);
+      `thu_giao_dien.py` Edge 2 cỡ màn hình 0 lỗi JS, ảnh ở `anh_dac_ta/`; thử các bước CHAY.bat trong thư mục tạm: tạo 2 công ty +
+      Quản trị, cổng 8100 trả trang, đăng nhập + /api/toi đúng. KHÔNG bấm đúp CHAY.bat thật (lần đầu hỏi mật khẩu bằng tay,
+      và sẽ tạo `du_lieu\crm.db` thật) -> Duy tự bấm khi muốn.
+- [x] **02/12/2026 — N03-02 đặc tả cho chú** (Claude): `DAC_TA_CHO_CHU.md` (5 đợt, đã xong gì, quyền xem — đã đối chiếu mã
+      `khach.dieu_kien_xem`, nối Chatwoot / MISA / Getfly, chưa làm gì, 7 việc chú chốt) + 5 ảnh dữ liệu bịa. Chờ chú duyệt.
+- [x] **02/12/2026 — N03-01 chuẩn bị gặp anh Tuấn** (Claude): `HOP_ANH_TUAN.md` 27 câu (quy trình, ai làm, Getfly dùng gì,
+      chỗ đau, báo cáo) + mẫu biên bản. Chưa gặp.
+
+### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
+Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
+1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
+   ai duyệt thêm.
+2. **Đưa lên máy chủ** (~3–4 ngày, có 1 phần Duy tự chạy lệnh sudo). Chỉ sau bước này nhân viên mới dùng thử được. Cần chú chốt
+   tên miền + danh sách người dùng. Kế hoạch bên dưới.
+3. **Xem kéo thả theo mối quan hệ** (~1–2 ngày). Dễ, nhưng ít gấp hơn lọc.
+4. **Nhập khách từ Excel** (~2–3 ngày: khớp cột, chuẩn hoá SĐT, báo trùng trước khi nhập, chạy thử không ghi). VENTEK chưa có
+   danh sách cũ -> làm khi có file + được duyệt nhập khách thật.
+
+### Kế hoạch đưa lên máy chủ (CHỈ LÀ KẾ HOẠCH — không tự cài)
+- Docker compose 2 phần: `postgres` (ghim phiên bản, ổ dữ liệu riêng, KHÔNG mở cổng ra ngoài) + `crm` (uvicorn, chỉ nghe
+  127.0.0.1). `.env` chỉ nằm trên máy chủ (mật khẩu CSDL, `CRM_HTTPS=1`), không commit.
+- Trước khi cho ai dùng: chạy toàn bộ test với `CRM_DB=postgresql+psycopg://...` trỏ vào 1 CSDL thử (chưa từng chạy trên
+  PostgreSQL; chỗ dễ lệch: tìm chữ có dấu / không phân biệt hoa thường, ngày giờ có múi giờ, mã khách tự tăng khi 2 người tạo cùng lúc).
+- Truy cập: Cloudflare Tunnel `crm.tahico.vn` + Cloudflare Access (danh sách email) + tài khoản CRM từng người.
+- Sao lưu: 1h sáng `pg_dump -Fc` -> thư mục sao lưu -> restic (máy chủ đang có), giữ 7 ngày + 4 tuần + 6 tháng; báo lỗi nếu
+  sao lưu hỏng. **Thử khôi phục** vào 1 CSDL tạm ngay lần đầu và mỗi tháng 1 lần (đếm số khách khớp).
+- Cập nhật phiên bản: kéo git trên máy chủ -> sao lưu trước -> khởi động lại; giữ bản cũ để quay lại.
