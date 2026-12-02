@@ -33,6 +33,11 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
 - [x] **02/12/2026 — N03-01 chuẩn bị gặp anh Tuấn** (Claude): `HOP_ANH_TUAN.md` 27 câu (quy trình, ai làm, Getfly dùng gì,
       chỗ đau, báo cáo) + mẫu biên bản. Chưa gặp.
 
+- [x] **02/12/2026 — Duy chốt: bám sát Getfly** (nhân viên đổi không bỡ ngỡ, ít sai nghiệp vụ). Soạn bản giao việc khảo sát
+      lần 2 bằng tài khoản QUẢN TRỊ qua Claude Desktop, chỉ xem: `D:\9router + 2ndbrain\_getfly\GIAO_VIEC_KHAO_SAT_QUAN_TRI.md`
+      (phân quyền, trường tuỳ chỉnh, form từng màn hình, bên trong automation, báo giá / đơn, công việc, thông báo, tích hợp, gói).
+      Anh Tuấn gửi mô tả quy trình thẳng cho Claude (`HOP_ANH_TUAN.md` dùng làm phiếu hỏi). Chờ kết quả khảo sát rồi mới code.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
