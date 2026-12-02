@@ -42,6 +42,12 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       theo ý Duy). Báo cáo `D:\9router + 2ndbrain\_getfly\quan_tri\` (5 file + 195 ảnh). Claude Code soát: ~20 chỗ hở -> bản xem bù
       `_getfly\GIAO_VIEC_KHAO_SAT_BU.md`. Chưa code: chờ xem bù ưu tiên 1 rồi viết đặc tả Đợt 1 theo Getfly.
 
+- [x] **02/12/2026 — Kế hoạch đầy đủ theo Getfly** (Claude): `KE_HOACH_DAY_DU.md` gom 5 lượt khảo sát + xem bù thành kế hoạch
+      Lượt 0 (quyền kiểu Getfly, phòng ban, người dùng) → 1 Khách hàng → lên máy chủ → 2 Công việc → 3 Chiến dịch / cơ hội → 4 Sản phẩm /
+      báo giá / đơn → 5 Báo cáo; 16 lỗi Getfly TAHICO không lặp lại; việc không làm; câu hỏi anh Tuấn / chú. Duy chốt: không khảo sát Getfly thêm
+      cho VENTEK (file mẫu Excel / app điện thoại để lúc chuyển TAHICO). CHƯA code — Duy bảo "chạy" lượt nào mới làm. Mục "Đề xuất thứ tự"
+      bên dưới được thay bằng kế hoạch này.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
