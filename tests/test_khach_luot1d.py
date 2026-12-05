@@ -57,7 +57,6 @@ def main():
     ids = chuan_bi()
     qt, nv1, nv2 = vao("qt"), vao("nv1"), vao("nv2")
     ch = qt.get("/api/cau-hinh").json()
-    gd = {g["ten"]: g for g in ch["giai_doan"]}
     nguon = [n["id"] for n in ch["nguon"]]
     nhom = [n["id"] for n in ch["nhom"]]
 
