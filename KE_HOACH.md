@@ -74,6 +74,14 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
 - [x] **05/12/2026 — Tài liệu hướng dẫn mỗi lượt** (Duy: "mỗi lượt làm 1 file tài liệu hướng dẫn, sửa được"). `tai_lieu/HUONG_DAN_LUOT_0.md`,
       `HUONG_DAN_LUOT_1.md` (đã điền phần 1A, mục còn lại ghi "sắp có") + ảnh thật dữ liệu thử ở `tai_lieu/anh/`.
       Kiểm 1A: `test_khach.py` 97 điểm + `test_khach_luot1.py` qua; Edge máy tính + điện thoại 4 lần liền 0 lỗi JS. Chưa: Duy dùng thử.
+- [x] **05/12/2026 — Lượt 1B: danh sách khách** (Claude). Tệp mới `app/loc_khach.py` + 2 bảng mới `bo_loc`, `cai_dat_nguoi`.
+      Lọc thời gian theo Ngày tạo / Ngày cập nhật / Liên hệ cuối (Hôm nay … Năm trước, Khoảng ngày; giờ Việt Nam). Nút nhanh **Mới cập nhật**
+      (sửa trong 7 ngày) · **Đừng quên** (quá số ngày đừng quên của MQH, chưa liên hệ thì tính từ ngày tạo) · **Sinh nhật** (khách hoặc người liên hệ,
+      7 ngày tới). **Bộ lọc nâng cao**: điều kiện trên mọi ô khách + người liên hệ + trường riêng, khớp tất cả / bất kỳ, tối đa 30 điều kiện, ký tự
+      % _ tìm đúng chữ. **Bộ lọc đã lưu** riêng / chia sẻ (chỉ người tạo hoặc Admin sửa / xoá, tối đa 50 / người, ghi nhật ký). **Cột** + thứ tự
+      nhớ riêng từng người. Bấm tiêu đề để sắp xếp (ô trống xuống cuối), 20–1000 dòng. **Nhấp đúp sửa nhanh** trong ô (máy chủ kiểm quyền +
+      ghi nhật ký như sửa thường). Mọi lọc chỉ thu hẹp trong khách được xem. Kiểm: `tests/test_khach_luot1b.py` (69 điểm) + cả bộ qua;
+      Edge máy tính + điện thoại 3 lần liền 0 lỗi JS. Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 5 + 4 ảnh. Chưa: Duy dùng thử.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

@@ -81,8 +81,67 @@ Tên khách luôn bắt buộc; Mối quan hệ / Sales owner do CRM tự đặt
 
 Mã trường tự sinh từ tên lúc tạo và **không đổi** → đổi tên trường sau này không mất dữ liệu khách.
 
-## 5. Danh sách khách (sắp có)
-Lọc thời gian, Đừng quên / Sinh nhật / Mới cập nhật, bộ lọc nâng cao + lưu bộ lọc, chọn cột, sửa nhanh trong ô.
+## 5. Danh sách khách
+
+![Danh sách đang lọc](anh/luot1/may_tinh_5_danh_sach_loc.png)
+
+**Thanh lọc** (từ trái sang): ô tìm (tên, SĐT khách hoặc người liên hệ, mã khách, mã số thuế, mã kênh) · **thời gian** ·
+nguồn · nhóm khách · người phụ trách (chỉ hiện với người xem được khách của người khác) · **Của tôi** · **Bộ lọc nâng cao** ·
+**Bộ lọc đã lưu** · **Bỏ lọc** (xoá mọi điều kiện) · **Cột** · **+ Thêm khách hàng**.
+
+### Lọc thời gian
+Ô đầu chọn **theo ngày nào**: Ngày tạo / Ngày cập nhật / Liên hệ cuối. Ô sau chọn khoảng: Hôm nay · Hôm qua · Tuần này (từ thứ Hai) ·
+Tuần trước · Tháng này · Tháng trước · Quý này · Quý trước · Năm nay · Năm trước · **Khoảng ngày…** (hiện 2 ô Từ ngày → Đến ngày, gồm cả ngày cuối).
+Tính theo giờ Việt Nam.
+
+### 3 nút nhanh (đầu dãy mối quan hệ)
+| Nút | Hiện khách nào |
+|---|---|
+| **Mới cập nhật** | Khách được sửa trong 7 ngày qua, mới sửa nhất lên đầu |
+| **Đừng quên** | Quá **số ngày đừng quên** của mối quan hệ mà chưa liên hệ lại (chưa liên hệ lần nào thì tính từ ngày tạo). Số ngày do Quản trị đặt ở Cài đặt → Mối quan hệ (mục 3) |
+| **Sinh nhật** | Sinh nhật / ngày thành lập của **khách hoặc người liên hệ** rơi vào hôm nay + 6 ngày tới |
+
+Bấm lại nút đang sáng để tắt. Nút nhanh dùng chung được với mọi lọc khác và với nút mối quan hệ.
+
+### Bộ lọc nâng cao
+Bấm **Bộ lọc nâng cao** → mỗi dòng 1 điều kiện: **Trường** · **Phép so sánh** · **Giá trị**. **+ Thêm điều kiện** để thêm dòng, ✕ để bỏ.
+Cuối hộp chọn **Khớp: Tất cả điều kiện** (và) hoặc **Bất kỳ điều kiện nào** (hoặc) → **Áp dụng**.
+
+![Bộ lọc nâng cao](anh/luot1/may_tinh_5b_loc_nang_cao.png)
+
+- Trường gồm 3 nhóm: **Khách hàng** (mọi ô của khách, cả "Nguồn (bất kỳ)" và "Nguồn đầu tiên"), **Người liên hệ** (tên, SĐT, email, chức vụ),
+  **Trường riêng** của công ty.
+- Phép so sánh tuỳ trường: chứa / không chứa / bằng / khác / bắt đầu bằng / để trống / không trống (chữ) · là một trong / không phải (danh mục) ·
+  ≥ / ≤ (số) · từ ngày / đến ngày / trong khoảng (ngày) · có tích / không tích (ô tích).
+- Chữ không phân biệt hoa thường ("hà nội" = "Hà Nội").
+- Đang có điều kiện thì nút sáng + số điều kiện, dưới thanh lọc ghi rõ đang lọc gì.
+- Lọc **không bao giờ** cho thấy khách ngoài quyền của bạn — chỉ thu hẹp trong số khách bạn đã được xem.
+
+### Bộ lọc đã lưu
+Trong hộp Bộ lọc nâng cao bấm **Lưu thành bộ lọc…** → đặt tên → tích **Chia sẻ cho mọi người trong công ty** nếu muốn cả nhóm dùng.
+Lưu cả ô tìm, thời gian, nguồn, nhóm, người phụ trách, mối quan hệ, nút nhanh và điều kiện nâng cao.
+Lần sau chọn ở ô **Bộ lọc đã lưu…** là áp lại ngay. Đang chọn bộ lọc của mình thì có nút **Xoá bộ lọc**.
+Người khác chỉ dùng được bộ lọc chia sẻ, không sửa / xoá được (trừ Nhóm Admin). Mỗi người tối đa 50 bộ lọc.
+
+### Chọn cột (nhớ riêng từng người)
+Bấm **Cột** → tích cột muốn xem, ↑ ↓ để đổi thứ tự → **Lưu**. Có đủ ô của khách + trường riêng (độ rộng theo "Độ rộng cột" ở mục 4).
+Chỉ đổi cho **bạn**, người khác không bị ảnh hưởng. **Về mặc định** để quay lại cột ban đầu.
+
+![Chọn cột](anh/luot1/may_tinh_5c_chon_cot.png)
+
+### Sắp xếp, số dòng
+- Bấm **tiêu đề cột** (chữ đổi màu khi rê chuột) để sắp xếp tăng dần, bấm lần nữa giảm dần (↑ / ↓ cạnh tên cột). Ô trống luôn nằm cuối.
+- Cuối bảng chọn **20 / 50 / 100 / 200 / 500 / 1000 dòng** mỗi trang.
+
+### Sửa nhanh trong ô
+**Nhấp đúp** vào ô (ô sửa được có viền nét đứt khi rê chuột) → sửa → **Enter** (hoặc bấm ra ngoài) để lưu, **Esc** để huỷ.
+Sửa được: tên, số ĐT khác, email, địa chỉ, tỉnh, quận, phường, quốc gia, mã số thuế, nhóm khách, mô hình hoạt động và trường riêng dạng chữ / số /
+chọn 1 / ngày. SĐT, mối quan hệ, người phụ trách vẫn đổi ở trang khách (có kiểm trùng / lý do / quyền chuyển).
+Mỗi lần sửa nhanh ghi vào **Nhật ký thay đổi** của khách như sửa bình thường. Không có quyền sửa khách đó thì ô không nhấp đúp được.
+
+![Sửa nhanh](anh/luot1/may_tinh_5d_sua_nhanh.png)
+
+Bấm 1 lần vào dòng (không phải nhấp đúp) để mở trang khách.
 
 ## 6. Trang chi tiết khách (sắp có thêm)
 % hoàn thiện hồ sơ, ghim trao đổi, tab Giới thiệu.

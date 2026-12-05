@@ -313,3 +313,26 @@ class NhatKy(Base):
     truoc: Mapped[dict] = mapped_column(JSON, default=dict)
     sau: Mapped[dict] = mapped_column(JSON, default=dict)
     luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+
+
+class BoLoc(Base):
+    """Bộ lọc khách đã lưu (05/12/2026 Lượt 1B) — riêng 1 người hoặc chia sẻ cả công ty."""
+    __tablename__ = "bo_loc"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(100))
+    du_lieu: Mapped[dict] = mapped_column(JSON, default=dict)
+    chia_se: Mapped[bool] = mapped_column(Boolean, default=False)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+
+
+class CaiDatNguoi(Base):
+    """Cài đặt riêng từng người ở từng công ty (vd cột danh sách khách) — 05/12/2026 Lượt 1B."""
+    __tablename__ = "cai_dat_nguoi"
+    __table_args__ = (UniqueConstraint("nguoi_dung_id", "cong_ty_id", "khoa"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"))
+    khoa: Mapped[str] = mapped_column(String(40))
+    gia_tri: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)

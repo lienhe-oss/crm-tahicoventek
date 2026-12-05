@@ -638,15 +638,36 @@ def _utc(d: datetime) -> datetime:
 
 
 # ---------------------------------------------------------------- danh sách
-SAP_XEP = {"moi": KhachHang.tao_luc.desc(), "cu": KhachHang.tao_luc.asc(), "ten": KhachHang.ten.asc(),
-           "lien_he": KhachHang.lien_he_cuoi.desc()}
+SO_DONG_TOI_DA = 1000  # 05/12/2026 Lượt 1B: như phần mềm cũ (20–1000 dòng / trang)
 
 
 def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | None = None,
               phu_trach_id: int | None = None, nguon_id: int | None = None, nhom_id: int | None = None,
               hop_cho: bool = False, cua_toi: bool = False, trang: int = 1, so_dong: int = 50,
-              sap_xep: str = "moi") -> dict:
+              sap_xep: str = "moi", them: dict | None = None) -> dict:
+    """them (Lượt 1B): tg + tg_truong + tu + den (lọc thời gian), nhanh (moi_cap_nhat / dung_quen / sinh_nhat),
+    dk + cach (bộ lọc nâng cao). Mọi điều kiện chỉ thu hẹp thêm, luôn cộng với quyền xem."""
+    from . import loc_khach as LK
+    them = them or {}
     dk = dieu_kien_xem(s, nd) + [KhachHang.trang_thai == (HOP_CHO if hop_cho else CHINH)]
+    if them.get("tg"):
+        if them["tg"] not in LK.THOI_GIAN:
+            raise HTTPException(400, "Khoảng thời gian không hợp lệ.")
+        cot = LK.COT_THOI_GIAN.get(them.get("tg_truong") or "tao_luc")
+        if cot is None:
+            raise HTTPException(400, "Lọc thời gian theo trường không hợp lệ.")
+        dk += LK.dk_thoi_gian(cot, them["tg"], them.get("tu", ""), them.get("den", ""))
+    nhanh = them.get("nhanh") or ""
+    if nhanh and nhanh not in LK.NHANH:
+        raise HTTPException(400, "Bộ lọc nhanh không hợp lệ.")
+    if nhanh == "moi_cap_nhat":
+        dk += LK.dk_moi_cap_nhat()
+        sap_xep = "-sua_luc"
+    elif nhanh == "dung_quen":
+        dk += LK.dk_dung_quen(s, nd.cong_ty_id)
+    elif nhanh == "sinh_nhat":
+        dk += LK.dk_sinh_nhat()
+    dk += LK.dk_nang_cao(s, nd.cong_ty_id, them.get("dk"), them.get("cach") or "va")
     if q:
         q = q.strip()
         try:
@@ -676,9 +697,9 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
     if giai_doan_id:
         dk.append(KhachHang.giai_doan_id == giai_doan_id)
     tong = s.scalar(select(func.count()).select_from(KhachHang).where(*dk))
-    so_dong = max(1, min(int(so_dong), 500))
+    so_dong = max(1, min(int(so_dong), SO_DONG_TOI_DA))
     trang = max(1, int(trang))
-    ds = s.scalars(select(KhachHang).where(*dk).order_by(SAP_XEP.get(sap_xep, SAP_XEP["moi"]), KhachHang.id.desc())
+    ds = s.scalars(select(KhachHang).where(*dk).order_by(LK.thu_tu(sap_xep), KhachHang.id.desc())
                    .offset((trang - 1) * so_dong).limit(so_dong)).all()
     return {"tong": tong, "trang": trang, "so_dong": so_dong, "dem_giai_doan": dem,
             "khach": [khach_dict(k) for k in ds]}
@@ -691,6 +712,10 @@ def khach_dict(k: KhachHang, day_du: bool = False) -> dict:
          "giai_doan_id": k.giai_doan_id, "phu_trach_id": k.phu_trach_id, "tao_luc": _iso(k.tao_luc),
          "lien_he_cuoi": _iso(k.lien_he_cuoi), "so_tuong_tac": k.so_tuong_tac,
          "kenh": [{"kenh": m.kenh, "ma": m.ma, "ten_hien_thi": m.ten_hien_thi} for m in k.kenh]}
+    # 05/12/2026 Lượt 1B: thêm ô cho cột tuỳ chọn ở danh sách (không có ghi chú / lý do — xem ở trang khách).
+    d.update({"dia_chi": k.dia_chi, "quan_huyen": k.quan_huyen or "", "phuong_xa": k.phuong_xa or "",
+              "quoc_gia": k.quoc_gia or "", "ma_so_thue": k.ma_so_thue or "", "sdt_phu": k.sdt_phu,
+              "sua_luc": _iso(k.sua_luc), "tao_boi_id": k.tao_boi_id, "truong_rieng": k.truong_rieng or {}})
     if day_du:
         d.update({"sdt_phu": k.sdt_phu, "dia_chi": k.dia_chi, "ghi_chu": k.ghi_chu, "truong_rieng": k.truong_rieng or {},
                   "ly_do_giai_doan": k.ly_do_giai_doan, "tao_boi_id": k.tao_boi_id, "sua_luc": _iso(k.sua_luc),

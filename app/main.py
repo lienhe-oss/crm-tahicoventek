@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, db, khach
+from . import bao_mat, cai_dat, config, db, khach, loc_khach
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, TraoDoi, bay_gio
 
@@ -199,10 +199,45 @@ def quy_tac_ma(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(p
 @app.get("/api/khach")
 def ds_khach(q: str = "", giai_doan_id: int | None = None, phu_trach_id: int | None = None,
              nguon_id: int | None = None, nhom_id: int | None = None, hop_cho: bool = False, cua_toi: bool = False,
-             trang: int = 1, so_dong: int = 50, sap_xep: str = "moi", nd=Depends(nguoi),
+             trang: int = 1, so_dong: int = 50, sap_xep: str = "moi", tg: str = "", tg_truong: str = "", tu: str = "",
+             den: str = "", nhanh: str = "", dk: str = "", cach: str = "va", nd=Depends(nguoi),
              s: Session = Depends(phien_db, scope="function")):
     return khach.danh_sach(s, nd, q, giai_doan_id, phu_trach_id, nguon_id, nhom_id, hop_cho, cua_toi, trang,
-                           so_dong, sap_xep)
+                           so_dong, sap_xep, {"tg": tg, "tg_truong": tg_truong, "tu": tu, "den": den, "nhanh": nhanh,
+                                              "dk": dk, "cach": cach})
+
+
+# 05/12/2026 Lượt 1B: bộ lọc đã lưu + cài đặt riêng từng người (cột danh sách khách).
+@app.get("/api/bo-loc")
+def ds_bo_loc(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return loc_khach.ds_bo_loc(s, nd)
+
+
+@app.post("/api/bo-loc")
+def tao_bo_loc(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return loc_khach.luu_bo_loc(s, nd, body)
+
+
+@app.put("/api/bo-loc/{bid}")
+def sua_bo_loc(bid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return loc_khach.luu_bo_loc(s, nd, body, bid)
+
+
+@app.delete("/api/bo-loc/{bid}")
+def xoa_bo_loc(bid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    loc_khach.xoa_bo_loc(s, nd, bid)
+    return {"ok": True}
+
+
+@app.get("/api/cai-dat-rieng/{khoa}")
+def doc_cai_dat_rieng(khoa: str, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return loc_khach.doc_cai_dat(s, nd, khoa)
+
+
+@app.put("/api/cai-dat-rieng/{khoa}")
+def luu_cai_dat_rieng(khoa: str, body: dict = Body(...), nd=Depends(nguoi),
+                      s: Session = Depends(phien_db, scope="function")):
+    return loc_khach.luu_cai_dat(s, nd, khoa, body.get("gia_tri"))
 
 
 @app.post("/api/khach")

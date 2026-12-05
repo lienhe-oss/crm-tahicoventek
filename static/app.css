@@ -176,3 +176,33 @@ table.bang { width: 100%; border-collapse: collapse; }
   .luoi-form { grid-template-columns: 1fr; }
   .dong-tt { grid-template-columns: 110px 1fr; }
 }
+
+/* 05/12/2026 Lượt 1B: danh sách khách — thời gian, nút nhanh, bộ lọc nâng cao, cột, sửa nhanh */
+.nhom-tg { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.nhom-tg input[type=date] { width: 140px; }
+.chip-gd .vach-chip { border-left: 1px solid var(--vien); margin: 0 4px; }
+.chip-gd button.nhanh { border-style: dashed; }
+.chip-gd button.nhanh.dang { border-style: solid; }
+.nut.co-loc { border-color: var(--chinh); background: var(--chinh-nhat); }
+.dem-loc { display: inline-block; min-width: 18px; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--chinh); color: #fff; font-size: 12px; text-align: center; }
+.dong-dk { margin: -4px 0 8px; white-space: normal; }
+.nho-nut { padding: 3px 8px; font-size: 12px; }
+.bang th.sx { cursor: pointer; user-select: none; }
+.bang th.sx:hover, .bang th.sx.dang { color: var(--chinh); }
+.bang td.sua-duoc:hover { outline: 1px dashed var(--vien); outline-offset: -3px; }
+.o-sua-nhanh { width: 100%; min-width: 120px; padding: 4px 6px; }
+.ds-dk { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.hang-dk { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.6fr) auto; gap: 6px; align-items: start; }
+.hang-dk .ds-tich { max-height: 150px; overflow-y: auto; border: 1px solid var(--vien); border-radius: 6px; padding: 4px 6px; }
+.hang-dk .khoang-ngay { display: flex; gap: 4px; align-items: center; margin-top: 4px; }
+.hang-dk .khoang-ngay input { min-width: 0; flex: 1; }
+.cach-dk { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.cach-dk label { display: flex; gap: 4px; align-items: center; }
+.ds-cot { display: flex; flex-direction: column; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.hang-cot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid var(--vien); }
+.hang-cot label { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 700px) {
+  .hang-dk { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .hang-dk .o-gt { grid-column: 1 / -1; }
+}
+.thanh-loc select { max-width: 240px; }
