@@ -265,6 +265,47 @@ def main():
             trang.wait_for_selector(".chip-gd button.dang:has-text('Mới tiếp nhận')")
             trang.click(".chip-gd button:has-text('Tất cả')")
             trang.wait_for_selector(".chip-gd button.dang:has-text('Tất cả')")
+            # Lượt 1F: xuất Excel (đúng cột + lọc) + nhập 4 bước bằng tệp GIẢ (mỗi lượt số ĐT riêng, 1 dòng lỗi, 1 dòng trùng khách cũ).
+            with trang.expect_download() as tai:
+                trang.click("button:has-text('Xuất Excel')")
+                trang.wait_for_selector(".hop h2:has-text('Xuất Excel')")
+                trang.screenshot(path=ANH / f"{ten_kho}_11_xuat_excel.png", full_page=True)
+                trang.click(".chan-hop button:has-text('Tải Excel')")
+            if not tai.value.suggested_filename.endswith(".xlsx"):
+                loi.append(f"[{ten_kho}] xuất Excel không ra tệp .xlsx")
+            trang.click("button:has-text('Nhập Excel')")
+            trang.wait_for_selector(".buoc-nhap li.dang:has-text('Chọn tệp')")
+            with trang.expect_download() as tai:
+                trang.click("button:has-text('Tải tệp mẫu')")
+            tep = ANH / f"_khach_gia_{ten_kho}.xlsx"
+            from openpyxl import load_workbook
+            tai.value.save_as(tep)
+            wb = load_workbook(tep)
+            ws = wb.worksheets[0]
+            dau = "0355" if ten_kho == "may_tinh" else "0366"
+            cot = {str(o.value).replace(" *", ""): o.column for o in ws[1] if o.value}
+            dong = [{"Tên KH/DN": t, "Số ĐT": f"{dau}{i:06d}", "Giới tính": "Nam" if i % 2 else "", "Nguồn": "Facebook / Fanpage",
+                     "Nhóm khách hàng": "Tiệm rửa xe", "Tỉnh/TP": "TP. Hồ Chí Minh"}
+                    for i, t in enumerate(["Tiệm Rửa Xe Hoà Bình", "Garage Phúc Lộc", "Anh Tâm chủ xe", "Đại lý Long An", "Chị Hạnh"])]
+            dong += [{"Tên KH/DN": "Dòng lỗi: giới tính lạ", "Số ĐT": f"{dau}999999", "Giới tính": "Không rõ"},
+                     {"Tên KH/DN": "Trùng khách cũ", "Số ĐT": "0900123456"}]
+            for r, d in enumerate(dong, 2):
+                for k, v in d.items():
+                    ws.cell(row=r, column=cot[k], value=v)
+            wb.save(tep)
+            trang.set_input_files("input[type=file]", str(tep))
+            trang.click("button:has-text('Tiếp: Xem trước')")
+            trang.wait_for_selector(".cot-nhan")
+            trang.screenshot(path=ANH / f"{ten_kho}_11b_nhap_xem_truoc.png", full_page=True)
+            trang.click("button:has-text('Tiếp: Kiểm tra')")
+            trang.wait_for_selector(".buoc-nhap li.dang:has-text('Kiểm tra')")
+            trang.screenshot(path=ANH / f"{ten_kho}_11c_nhap_kiem_tra.png", full_page=True)
+            trang.click("button:has-text('Nhập thật 5 dòng')")
+            trang.click(".chan-hop button:has-text('Đồng ý')")
+            trang.wait_for_selector(".buoc-nhap li.dang:has-text('Kết quả')")
+            trang.screenshot(path=ANH / f"{ten_kho}_11d_nhap_ket_qua.png", full_page=True)
+            trang.click("button:has-text('Xem danh sách khách')")
+            trang.wait_for_selector("tbody tr:has-text('Garage Phúc Lộc')")
             trang.goto(goc + "/#/cai-dat/giai_doan")
             trang.wait_for_selector("text=Mới tiếp nhận")
             trang.screenshot(path=ANH / f"{ten_kho}_5_cai_dat.png", full_page=True)
@@ -316,6 +357,8 @@ def main():
             trang.wait_for_selector("text=Danh sách khách hàng")
             if "cai-dat" in trang.url:
                 loi.append(f"[{ten_kho}] nhân viên vào được trang Cài đặt")
+            if trang.locator("button:has-text('Nhập Excel'), button:has-text('Xuất Excel')").count():
+                loi.append(f"[{ten_kho}] nhân viên (không có quyền Import / Download) vẫn thấy nút Nhập / Xuất Excel")
             trang.screenshot(path=ANH / f"{ten_kho}_10_nhan_vien.png", full_page=True)
             trang.close()
         tr.close()

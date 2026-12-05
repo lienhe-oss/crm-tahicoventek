@@ -264,3 +264,29 @@ table.bang { width: 100%; border-collapse: collapse; }
   .ht-bang { flex-direction: column; align-items: stretch; }
   .ht-cot { flex: 1 1 auto; }
 }
+
+/* 06/12/2026 Lượt 1F: nhập Excel 4 bước */
+.buoc-nhap { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; flex-wrap: wrap; }
+.buoc-nhap li { display: flex; gap: 6px; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--vien); background: var(--the); color: var(--chu-phu); }
+.buoc-nhap li b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--vien); color: var(--chu); font-size: 12px; }
+.buoc-nhap li.dang { border-color: var(--chinh); color: var(--chu); font-weight: 600; }
+.buoc-nhap li.dang b, .buoc-nhap li.xong b { background: var(--chinh); color: #fff; }
+.khoi-nhap { padding: 14px 16px; max-width: 1100px; }
+.khoi-nhap h3 { margin: 0 0 10px; font-size: 15px; overflow-wrap: anywhere; }
+.khoi-nhap input[type=file] { max-width: 100%; }
+.khoi-nhap details { margin: 10px 0; }
+.khoi-nhap summary { cursor: pointer; padding: 4px 0; }
+.chan-nhap { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+.cot-nhan { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.cot-nhan span { padding: 3px 9px; border-radius: 4px; font-size: 12px; border: 1px solid var(--vien); }
+.cot-nhan span.nhan { background: var(--chinh-nhat); }
+.cot-nhan span.bo { color: var(--do); text-decoration: line-through; }
+.hang-o-so { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+.o-so { border: 1px solid var(--vien); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
+.o-so b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.o-so span { font-size: 12px; color: var(--chu-phu); }
+.o-so.xanh b { color: var(--xanh-la); } .o-so.vang b { color: var(--vang); } .o-so.do b { color: var(--do); }
+.bang-nhap td { white-space: normal; max-width: 320px; overflow-wrap: break-word; }
+.bang-nhap td:not(:first-child) { min-width: 120px; }
+.bang-nhap.xem-truoc td { white-space: nowrap; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.bang-nhap tbody tr:hover { cursor: default; }

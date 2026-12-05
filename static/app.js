@@ -25,8 +25,9 @@ function h(tag, props, ...con) {
 async function api(phuong_thuc, url, body) {
   const r = await fetch(url, {
     method: phuong_thuc, credentials: "same-origin",
-    headers: Object.assign({ "X-CRM": "1" }, body !== undefined ? { "Content-Type": "application/json" } : {}),
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    // 06/12/2026 Lượt 1F: body là FormData (gửi tệp) -> trình duyệt tự đặt Content-Type.
+    headers: Object.assign({ "X-CRM": "1" }, body !== undefined && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
+    body: body !== undefined ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined,
   });
   let d = null;
   try { d = await r.json(); } catch (_) { /* trang lỗi không phải JSON */ }
@@ -521,6 +522,8 @@ async function trangDsKhach(hopCho) {
     h("div", { class: "thanh-loc" }, o_tim, thoiGian, loc("nguon_id", dangDung(S.ch.nguon), "Mọi nguồn"), loc("nhom_id", dangDung(S.ch.nhom), "Mọi nhóm khách"),
       xemNhieuKhach() ? loc("phu_trach_id", dangDung(S.ch.nguoi_dung), "Mọi người phụ trách") : null, cuaToi, nutNangCao, sBoLoc, nutXoaBl, nutBoLoc,
       h("div", { style: "flex:1" }), hopCho ? null : h("button", { class: "nut", onclick: hopChonCot, title: "Chọn cột + thứ tự (nhớ riêng cho bạn)" }, "Cột"),
+      !hopCho && co("import_khach") ? h("button", { class: "nut", onclick: () => dieuHuong("#/khach/nhap"), title: "Nhập khách từ tệp Excel" }, "Nhập Excel") : null,
+      !hopCho && co("download_khach") ? h("button", { class: "nut", onclick: () => xuatExcel(tham, d.tong), title: "Tải danh sách đang lọc ra Excel (đúng cột đang hiện)" }, "Xuất Excel") : null,
       h("button", { class: "nut chinh", onclick: () => hopCho ? formKhach(null, true) : dieuHuong("#/khach/them") }, hopCho ? "+ Thêm vào Hộp chờ" : "+ Thêm khách hàng")),
     soDk ? h("div", { class: "dong-dk nho" }, (L.cach === "hoac" ? "Bất kỳ: " : "Tất cả: ") + L.dk.map((x) => moTaDk(x, truongLoc())).join(" · ")) : null,
     chipGd, h("div", { class: "the" }, bang, chan, S.chon.size ? thanhHangLoat() : null)]);
@@ -1479,6 +1482,137 @@ async function trangHanhTrinh() {
   khung("khach", "Khách hàng", tabKhach("ht"), vung);
 }
 
+// ---------------------------------------------------------------- nhập / xuất Excel
+// 06/12/2026 Lượt 1F. Nhập 4 bước: chọn tệp (+ tải tệp mẫu) -> xem trước -> kiểm tra (chạy thử, KHÔNG ghi) -> nhập thật + kết quả.
+// Máy chủ kiểm lại quyền + mọi dòng; ở đây chỉ dẫn từng bước.
+async function taiTep(url, tenMacDinh) {
+  const r = await fetch(url, { credentials: "same-origin", headers: { "X-CRM": "1" } });
+  if (!r.ok) {
+    let d = null; try { d = await r.json(); } catch (_) { /* không phải JSON */ }
+    if (r.status === 401) { S.toi = null; dieuHuong("#/dang-nhap"); }
+    throw new LoiApi((d && typeof d.detail === "string" && d.detail) || `Lỗi ${r.status}`, r.status);
+  }
+  const m = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") || "");
+  const a = h("a", { href: URL.createObjectURL(await r.blob()), download: m ? m[1] : tenMacDinh, style: "display:none" });
+  document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+
+async function xuatExcel(tham, tong) {
+  const t = new URLSearchParams(tham); t.delete("trang"); t.delete("so_dong");
+  const cot = cotDangDung();
+  t.set("cot", cot.map((c) => c.ma).join(","));
+  if (!(await hop("Xuất Excel", h("div", {},
+    h("p", { style: "margin:0 0 6px" }, "Tải ", h("b", {}, tong.toLocaleString("vi-VN")), " khách (đúng bộ lọc đang áp) với ", h("b", {}, cot.length), " cột đang hiện:"),
+    h("p", { class: "nho", style: "margin:0 0 6px" }, cot.map((c) => c.ten).join(" · ")),
+    h("p", { class: "nho", style: "margin:0" }, "Việc tải danh sách được ghi nhật ký (ai tải, bao nhiêu dòng). Muốn đổi cột: bấm nút \"Cột\".")),
+    [{ ten: "Tải Excel", lam: () => true }]))) return;
+  await thu(() => taiTep("/api/khach/xuat?" + t, "khach_hang.xlsx"));
+  thongBao(`Đã tải ${tong.toLocaleString("vi-VN")} khách`);
+}
+
+const BUOC_NHAP = ["Chọn tệp", "Xem trước", "Kiểm tra", "Kết quả"];
+async function trangNhapKhach() {
+  if (!co("import_khach")) { khung("khach", "Khách hàng", tabKhach("ds"), h("div", { class: "the trong" }, "Nhóm quyền của bạn không được nhập khách từ Excel (quyền \"Import khách hàng\").")); return; }
+  const st = { buoc: 1, tep: null, ghiDe: false, xt: null, kt: null, kq: null };
+  const vung = h("div", {});
+  const so = (n) => (n || 0).toLocaleString("vi-VN");
+  const gui = (url, them) => { const f = new FormData(); f.append("tep", st.tep); for (const [k, v] of Object.entries(them || {})) f.append(k, String(v)); return api("POST", url, f); };
+  const dangLam = (nut, chu) => { nut.disabled = true; nut.textContent = chu; };
+
+  const thanhBuoc = () => h("ol", { class: "buoc-nhap" }, BUOC_NHAP.map((t, i) => h("li", { class: i + 1 === st.buoc ? "dang" : i + 1 < st.buoc ? "xong" : "" }, h("b", {}, i + 1), t)));
+  const oSo = (ten, n, lop) => h("div", { class: "o-so " + (lop || "") }, h("b", {}, so(n)), h("span", {}, ten));
+  const bangNho = (tieuDe, dong, lop) => h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-nhap " + (lop || "") }, h("thead", {}, h("tr", {}, tieuDe.map((t) => h("th", {}, t)))),
+    h("tbody", {}, dong.map((r) => h("tr", {}, r.map((o) => h("td", {}, o)))))));
+  const conNua = (ds, tong) => tong > ds.length ? h("p", { class: "nho" }, `… và ${so(tong - ds.length)} dòng nữa (sửa các dòng trên rồi kiểm tra lại).`) : null;
+  const khachTrung = (x) => [x.ma_kh || "", x.ten || h("span", { class: "nho" }, "(khách người khác phụ trách)"), x.phu_trach || "—"];
+
+  const chiTiet = (d) => [
+    d.so_loi ? h("details", { open: true }, h("summary", {}, h("b", {}, `Dòng lỗi (${so(d.so_loi)})`), " — bỏ qua, sửa trong tệp"),
+      bangNho(["Dòng", "Lỗi"], d.loi.map((x) => [x.dong, x.loi])), conNua(d.loi, d.so_loi)) : null,
+    d.so_trung_cu ? h("details", { open: true }, h("summary", {}, h("b", {}, `Trùng khách đã có (${so(d.so_trung_cu)})`),
+      d.ghi_de ? " — trùng email / mã số thuế / SĐT người liên hệ không ghi đè được" : " — bỏ qua (tích \"Ghi đè\" ở bước 1 nếu muốn cập nhật khách cũ)"),
+      bangNho(["Dòng", "Trùng theo", "Mã khách", "Tên", "Người phụ trách"], d.trung_cu.map((x) => [x.dong, x.theo, ...khachTrung(x)])), conNua(d.trung_cu, d.so_trung_cu)) : null,
+    d.so_trung_tep ? h("details", { open: true }, h("summary", {}, h("b", {}, `Trùng trong tệp (${so(d.so_trung_tep)})`), " — chỉ lấy dòng đầu tiên"),
+      bangNho(["Dòng", "Trùng với dòng", "Theo"], d.trung_tep.map((x) => [x.dong, x.dong_dau, x.theo])), conNua(d.trung_tep, d.so_trung_tep)) : null];
+
+  const ve = () => {
+    let than;
+    if (st.buoc === 1) {
+      const oTep = h("input", { type: "file", accept: ".xlsx,.xlsm" });
+      const nutTiep = h("button", { class: "nut chinh", disabled: !st.tep }, "Tiếp: Xem trước ›");
+      oTep.onchange = () => { st.tep = oTep.files[0] || null; nutTiep.disabled = !st.tep; };
+      nutTiep.onclick = async () => {
+        if (st.tep.size > 5 * 1024 * 1024) return thongBao("Tệp quá 5 MB — chia nhỏ tệp rồi nhập từng phần.", true);
+        dangLam(nutTiep, "Đang đọc tệp…");
+        try { st.xt = await thu(() => gui("/api/khach/nhap/xem-truoc")); st.buoc = 2; } catch (_) { /* đã báo */ }
+        ve();
+      };
+      than = [h("div", { class: "the khoi-nhap" },
+        h("h3", {}, "1. Chọn tệp Excel"),
+        h("p", {}, "Dùng ", h("b", {}, "tệp mẫu"), " để đúng tên cột (dòng 1). Tối đa ", h("b", {}, "2.000 dòng"), ", ", h("b", {}, "5 MB"), ", tệp .xlsx. Sheet \"Hướng dẫn\" trong tệp mẫu ghi cách điền từng cột."),
+        h("p", {}, h("button", { class: "nut", onclick: () => thu(() => taiTep("/api/khach/nhap/mau", "mau_nhap_khach_hang.xlsx")) }, "⬇ Tải tệp mẫu")),
+        h("p", {}, oTep, st.tep ? h("span", { class: "nho" }, " Đã chọn: " + st.tep.name) : null),
+        h("label", { class: "dong-tich" }, h("input", { type: "checkbox", checked: st.ghiDe, onchange: (e) => { st.ghiDe = e.target.checked; } }),
+          h("span", {}, h("b", {}, "Ghi đè nếu trùng Số ĐT / Mã KH"), h("br"), h("span", { class: "nho" }, "Mặc định TẮT: khách đã có được bỏ qua. Bật: cập nhật khách cũ bằng các ô CÓ chữ trong tệp (ô trống giữ nguyên), nguồn / người liên hệ được thêm vào; chỉ khách bạn có quyền sửa."))),
+        h("div", { class: "chan-nhap" }, h("button", { class: "nut", onclick: () => dieuHuong("#/khach") }, "Huỷ"), nutTiep))];
+    } else if (st.buoc === 2) {
+      const d = st.xt;
+      const cot = d.cot;
+      const nutTiep = h("button", { class: "nut chinh", disabled: !!d.thieu_cot.length || !d.so_dong }, "Tiếp: Kiểm tra (chạy thử, không ghi) ›");
+      nutTiep.onclick = async () => {
+        dangLam(nutTiep, `Đang kiểm tra ${so(d.so_dong)} dòng…`);
+        try { st.kt = await thu(() => gui("/api/khach/nhap", { ghi_de: st.ghiDe, chay_thu: true })); st.buoc = 3; } catch (_) { /* đã báo */ }
+        ve();
+      };
+      than = [h("div", { class: "the khoi-nhap" },
+        h("h3", {}, "2. Xem trước — ", st.tep.name),
+        h("p", {}, h("b", {}, so(d.so_dong)), " dòng khách. Cột được nhận:"),
+        h("div", { class: "cot-nhan" }, cot.map((c) => h("span", { class: c.nhan ? "nhan" : "bo", title: c.nhan ? "Vào ô: " + c.nhan : "Không có ô này — bỏ qua" },
+          c.tieu_de, c.nhan && c.nhan !== c.tieu_de.replace(/\s*\*$/, "") ? ` → ${c.nhan}` : "", c.nhan ? "" : " (bỏ qua)"))),
+        d.thieu_cot.length ? h("p", { class: "canh-bao-do" }, "Thiếu cột bắt buộc: " + d.thieu_cot.join(", ") + ". Dùng tệp mẫu rồi chọn lại tệp.") : null,
+        !d.so_dong ? h("p", { class: "canh-bao-do" }, "Tệp chưa có dòng khách nào.") : null,
+        d.dong.length ? [h("p", { class: "nho" }, `${d.dong.length} dòng đầu:`),
+          bangNho(["Dòng", ...cot.map((c) => c.tieu_de)], d.dong.map((r) => [r.dong, ...r.o]), "xem-truoc")] : null,
+        h("div", { class: "chan-nhap" }, h("button", { class: "nut", onclick: () => { st.buoc = 1; st.tep = null; ve(); } }, "‹ Chọn tệp khác"), nutTiep))];
+    } else if (st.buoc === 3) {
+      const d = st.kt, se = d.so_them + d.so_ghi_de;
+      const nutNhap = h("button", { class: "nut chinh", disabled: !se }, se ? `Nhập thật ${so(se)} dòng` : "Không có dòng nào nhập được");
+      nutNhap.onclick = async () => {
+        if (!(await xacNhan(`Nhập thật: thêm ${so(d.so_them)} khách mới` + (d.ghi_de ? `, ghi đè ${so(d.so_ghi_de)} khách cũ` : "") +
+          `? Các dòng lỗi / trùng (${so(d.so_loi + d.so_trung_cu + d.so_trung_tep)}) sẽ bị bỏ qua.`))) return;
+        dangLam(nutNhap, "Đang nhập…");
+        try { st.kq = await thu(() => gui("/api/khach/nhap", { ghi_de: st.ghiDe, chay_thu: false })); st.buoc = 4; } catch (_) { /* đã báo */ }
+        ve();
+      };
+      than = [h("div", { class: "the khoi-nhap" },
+        h("h3", {}, "3. Kiểm tra — đã chạy thử, CHƯA ghi gì"),
+        h("div", { class: "hang-o-so" }, oSo("sẽ thêm mới", d.so_them, "xanh"), d.ghi_de ? oSo("sẽ ghi đè khách cũ", d.so_ghi_de, "xanh") : null,
+          oSo("trùng khách đã có", d.so_trung_cu, d.so_trung_cu ? "vang" : ""), oSo("trùng trong tệp", d.so_trung_tep, d.so_trung_tep ? "vang" : ""),
+          oSo("dòng lỗi", d.so_loi, d.so_loi ? "do" : "")),
+        chiTiet(d),
+        h("p", { class: "nho" }, "Sửa tệp Excel rồi bấm \"Chọn tệp khác\" để kiểm tra lại; hoặc nhập luôn các dòng hợp lệ."),
+        h("div", { class: "chan-nhap" }, h("button", { class: "nut", onclick: () => { st.buoc = 1; st.tep = null; ve(); } }, "‹ Chọn tệp khác"), nutNhap))];
+    } else {
+      const d = st.kq;
+      than = [h("div", { class: "the khoi-nhap" },
+        h("h3", {}, "4. Kết quả nhập"),
+        h("div", { class: "hang-o-so" }, oSo("đã thêm mới", d.so_them, "xanh"), d.ghi_de ? oSo("đã ghi đè", d.so_ghi_de, "xanh") : null,
+          oSo("trùng khách đã có", d.so_trung_cu, d.so_trung_cu ? "vang" : ""), oSo("trùng trong tệp", d.so_trung_tep, d.so_trung_tep ? "vang" : ""),
+          oSo("dòng lỗi (bỏ qua)", d.so_loi, d.so_loi ? "do" : "")),
+        d.them.length ? h("details", {}, h("summary", {}, h("b", {}, `Khách vừa thêm (${so(d.so_them)})`)),
+          h("p", {}, d.them.map((x, i) => [i ? ", " : "", h("a", { href: "#/khach/" + x.khach_id }, x.ma_kh)]))) : null,
+        chiTiet(d),
+        h("p", { class: "nho" }, "Việc nhập đã ghi nhật ký (ai nhập, tệp nào, bao nhiêu dòng)."),
+        h("div", { class: "chan-nhap" }, h("button", { class: "nut", onclick: () => { Object.assign(st, { buoc: 1, tep: null, xt: null, kt: null, kq: null }); ve(); } }, "Nhập tệp khác"),
+          h("button", { class: "nut chinh", onclick: () => { S.loc.trang = 1; S.loc.sap_xep = "moi"; dieuHuong("#/khach"); } }, "Xem danh sách khách")))];
+    }
+    vung.replaceChildren(thanhBuoc(), ...than);
+  };
+  ve();
+  khung("khach", "Khách hàng", tabKhach("ds"), vung);
+}
+
 function trangSapCo(ma) {
   const ten = { marketing: ["Marketing", "Chiến dịch + cơ hội (cột kéo thả, chia khách) — đợt 3"], viec: ["Công việc", "Giao việc, nhắc việc quá hạn — đợt 2"], ban: ["Bán hàng", "Sản phẩm, báo giá, đơn hàng — đợt 4"], bao_cao: ["Báo cáo", "Khách mới theo nguồn, phễu, xếp hạng sale — sau đợt 4"] }[ma] || ["", ""];
   khung(ma, ten[0], [], h("div", { class: "the trong" }, h("h2", {}, "Sắp có"), h("p", {}, ten[1])));
@@ -1499,6 +1633,7 @@ async function chay() {
     if (luot !== dangChay) return;
     if (!S.toi.cong_ty_id) { document.getElementById("app").replaceChildren(h("div", { class: "trong" }, "Tài khoản chưa được thêm vào công ty nào. Nhờ Quản trị thêm.")); return; }
     if (p[0] === "khach" && p[1] === "them") return await trangFormKhach(null);
+    if (p[0] === "khach" && p[1] === "nhap") return await trangNhapKhach();
     if (p[0] === "khach" && p[1] && p[2] === "sua") { const k = await thu(() => api("GET", "/api/khach/" + p[1])); return k.trang_thai === "cho" ? trangCtKhach(k.id) : await trangFormKhach(k); }
     if (p[0] === "khach" && p[1]) return await trangCtKhach(+p[1], p[2]);
     if (p[0] === "hop-cho") return await trangDsKhach(true);

@@ -3,13 +3,13 @@ import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, db, hang_loat as HL, hanh_trinh, khach, loc_khach
+from . import bao_mat, cai_dat, config, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -278,6 +278,50 @@ def kiem_trung(sdt: str = "", email: str = "", mst: str = "", tru_id: int | None
     ng = s.get(NguoiDung, k.phu_trach_id) if k.phu_trach_id else None
     return {"hop_le": True, "trung": {"ly_do": ly_do, "khach_id": k.id if xem else None, "ma_kh": k.ma_kh,
                                        "ten": k.ten if xem else None, "phu_trach": ng.ho_ten if ng else None}}
+
+
+# 06/12/2026 Lượt 1F: nhập / xuất Excel (app/excel_khach.py).
+_KIEU_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _tep_tai(noi_dung: bytes, ten: str) -> Response:
+    return Response(noi_dung, media_type=_KIEU_XLSX, headers={"Content-Disposition": f'attachment; filename="{ten}"'})
+
+
+def _doc_upload(tep: UploadFile) -> bytes:
+    b = tep.file.read(XL.TOI_DA_BYTE + 1)
+    if len(b) > XL.TOI_DA_BYTE:
+        raise HTTPException(400, "Tệp quá 5 MB — chia nhỏ tệp rồi nhập từng phần.")
+    return b
+
+
+@app.get("/api/khach/nhap/mau")
+def nhap_mau(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _tep_tai(XL.tep_mau(s, nd), "mau_nhap_khach_hang.xlsx")
+
+
+@app.post("/api/khach/nhap/xem-truoc")
+def nhap_xem_truoc(tep: UploadFile = File(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return XL.xem_truoc(s, nd, _doc_upload(tep), tep.filename or "")
+
+
+@app.post("/api/khach/nhap")
+def nhap_khach(tep: UploadFile = File(...), ghi_de: bool = Form(False), chay_thu: bool = Form(True), nd=Depends(nguoi),
+               s: Session = Depends(phien_db, scope="function")):
+    """chay_thu mặc định BẬT: phải gửi chay_thu=false mới ghi thật."""
+    return XL.nhap(s, nd, _doc_upload(tep), tep.filename or "", ghi_de, chay_thu)
+
+
+@app.get("/api/khach/xuat")
+def xuat_khach(cot: str = "", q: str = "", giai_doan_id: int | None = None, phu_trach_id: int | None = None,
+               nguon_id: int | None = None, nhom_id: int | None = None, hop_cho: bool = False, cua_toi: bool = False,
+               sap_xep: str = "moi", tg: str = "", tg_truong: str = "", tu: str = "", den: str = "", nhanh: str = "",
+               dk: str = "", cach: str = "va", nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    loc = {"q": q, "giai_doan_id": giai_doan_id, "phu_trach_id": phu_trach_id, "nguon_id": nguon_id, "nhom_id": nhom_id,
+           "hop_cho": hop_cho, "cua_toi": cua_toi, "sap_xep": sap_xep, "tg": tg, "tg_truong": tg_truong, "tu": tu, "den": den,
+           "nhanh": nhanh, "dk": dk, "cach": cach}
+    noi_dung, _ = XL.xuat(s, nd, [c for c in cot.split(",") if c], loc)
+    return _tep_tai(noi_dung, XL.ten_tep_xuat())
 
 
 def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:

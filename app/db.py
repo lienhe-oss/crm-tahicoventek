@@ -22,6 +22,13 @@ def _tao_engine(url: str):
             cur.execute("PRAGMA foreign_keys=ON")
             cur.execute("PRAGMA journal_mode=WAL")
             cur.close()
+            # 06/12/2026 Lượt 1F: để SAVEPOINT (thử từng dòng nhập Excel rồi bỏ nếu lỗi / chạy thử không ghi) chạy đúng trên
+            # SQLite: tắt cách tự mở giao dịch của thư viện sqlite3, tự gửi BEGIN (cách SQLAlchemy hướng dẫn).
+            conn.isolation_level = None
+
+        @event.listens_for(eng, "begin")
+        def _bat_dau(conn):
+            conn.exec_driver_sql("BEGIN")
 
         return eng
     return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10)

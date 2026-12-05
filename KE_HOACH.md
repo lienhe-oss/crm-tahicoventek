@@ -103,6 +103,14 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       (máy tính) hoặc ô chọn + ↑ ↓ (điện thoại), thêm / đổi tên / bỏ giai đoạn, bố cục chung công ty, nhật ký; MQH mới tự vào "Chưa xếp".
       Chỉ hiển thị, không đổi dữ liệu khách. Kiểm: `tests/test_khach_luot1e.py` (25 điểm) + cả bộ qua; Edge kéo thả thật (máy tính) + ô chọn
       (điện thoại) 0 lỗi JS, đã xem ảnh (sửa chữ "null" thừa, % dạng 8,3%). Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 8 + 2 ảnh. Chưa: Duy dùng thử.
+- [x] **06/12/2026 — Lượt 1F: nhập / xuất Excel** (Claude). Tệp mới `app/excel_khach.py`; `khach.dieu_kien_ds` tách từ danh sách (xuất dùng chung bộ lọc);
+      `db.py` SQLite gửi BEGIN tự (SAVEPOINT chạy đúng). Nhập 4 bước (tệp mẫu theo Định nghĩa dữ liệu + sheet Hướng dẫn → xem trước cột nhận / bỏ qua →
+      Kiểm tra = chạy thật từng dòng trong SAVEPOINT rồi bỏ hết → nhập thật): ≤2000 dòng / 5 MB / .xlsx; dòng lỗi, trùng khách cũ (SĐT / Mã KH; email /
+      MST / SĐT người liên hệ chỉ báo), trùng trong tệp; ghi đè mặc định TẮT (bật: chỉ ô có chữ, nguồn + người liên hệ thêm vào, cần quyền sửa);
+      danh mục / người phụ trách dò theo tên, không tự tạo; nhập không đổi "Liên hệ cuối"; nhật ký. Xuất: đúng cột đang hiện + bộ lọc + phạm vi xem,
+      ≤20.000 dòng, chống chèn công thức Excel, nhật ký ai xuất bao nhiêu dòng. Quyền "Import / Download khách hàng". Kiểm: `tests/test_khach_luot1f.py`
+      (59 điểm, chỉ dữ liệu giả; 2000 dòng chạy thử ~9 giây) + cả bộ qua; Edge 2 cỡ màn hình nhập tệp giả + xuất 0 lỗi JS, đã xem ảnh (sửa bảng xuống
+      dòng vụn). Tài liệu mục 9 + 4 ảnh. CHƯA nhập khách thật (chờ duyệt).
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

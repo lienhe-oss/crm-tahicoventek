@@ -244,7 +244,44 @@ mối quan hệ đã ẩn mà không còn khách thì không hiện thẻ.
 
 ![Chế độ kéo thả](anh/luot1/may_tinh_8b_hanh_trinh_sua.png)
 
-## 9. Nhập / xuất Excel (sắp có)
+## 9. Nhập / xuất Excel
+
+### Xuất Excel (người có quyền "Download khách hàng")
+Ở Danh sách khách, lọc như bình thường, chọn cột bằng nút **Cột**, rồi bấm **Xuất Excel** → hộp báo số khách + các cột sẽ tải → **Tải Excel**.
+- Tệp có **đúng các cột đang hiện** và **đúng bộ lọc đang áp** (tìm kiếm, thời gian, mối quan hệ, bộ lọc nâng cao…).
+- Chỉ có khách **bạn được xem**. Tối đa 20.000 khách mỗi lần tải (nhiều hơn: lọc bớt rồi tải từng phần).
+- Mỗi lần tải đều **ghi nhật ký** (ai tải, bao nhiêu dòng, lọc gì).
+
+![Xuất Excel](anh/luot1/dien_thoai_11_xuat_excel.png)
+
+### Nhập Excel (người có quyền "Import khách hàng") — 4 bước
+Danh sách khách → **Nhập Excel**.
+
+**1. Chọn tệp** — bấm **⬇ Tải tệp mẫu**, điền khách vào sheet đầu (dòng 1 là tên cột, giữ nguyên; sheet "Hướng dẫn" ghi cách điền
+từng cột). Tối đa **2.000 dòng, 5 MB**, tệp **.xlsx** (tệp .xls / .csv: mở bằng Excel rồi Lưu thành .xlsx).
+- Bắt buộc: **Tên KH/DN**, **Số ĐT** (nhập Excel chỉ tạo khách có SĐT).
+- Nhóm khách hàng / Mô hình / Nguồn / Mối quan hệ: ghi **đúng tên trong Cài đặt** (tên không có → dòng đó lỗi, hệ thống **không tự tạo** danh mục).
+  Nhiều nguồn cách nhau dấu phẩy. Mối quan hệ cần lý do (Thất bại, Ngoài tệp…) phải điền cột **Lý do mối quan hệ**.
+- Người phụ trách: tên đăng nhập hoặc họ tên; trống = bạn. Giao cho người khác cần quyền chuyển người phụ trách.
+- Ô tích **Ghi đè nếu trùng Số ĐT / Mã KH** — mặc định **TẮT** (khách đã có → bỏ qua). Bật: cập nhật khách cũ bằng các ô **có chữ**
+  (ô trống giữ nguyên dữ liệu cũ); nguồn / người liên hệ được **thêm vào**, không thay; chỉ khách bạn có quyền sửa.
+
+**2. Xem trước** — thấy cột nào được nhận (xanh), cột nào bỏ qua (gạch đỏ), và 20 dòng đầu.
+
+![Xem trước](anh/luot1/may_tinh_11b_nhap_xem_truoc.png)
+
+**3. Kiểm tra** — hệ thống **chạy thử từng dòng rồi bỏ hết, CHƯA ghi gì**: số dòng sẽ thêm, **dòng lỗi** (ghi rõ lỗi gì), **trùng khách đã có**
+(mã khách + người phụ trách; tên chỉ hiện nếu bạn được xem khách đó), **trùng trong tệp** (2 dòng cùng SĐT / email / MST / Mã KH → lấy dòng đầu).
+Sửa tệp rồi **Chọn tệp khác** để kiểm tra lại, hoặc bấm **Nhập thật N dòng** (hỏi lại 1 lần).
+
+![Kiểm tra](anh/luot1/may_tinh_11c_nhap_kiem_tra.png)
+
+**4. Kết quả** — số đã thêm / ghi đè / bỏ qua, danh sách mã khách vừa thêm (bấm để mở). Dòng lỗi / trùng không làm hỏng các dòng khác.
+Việc nhập ghi nhật ký; mỗi khách mới có dòng trao đổi "Tạo mới khách hàng (nhập từ Excel)". Nhập **không** tính là đã liên hệ khách.
+
+![Kết quả](anh/luot1/may_tinh_11d_nhap_ket_qua.png)
+
+> Nhập khách thật lần đầu: bộ phận Quản trị duyệt tệp trước, bấm **Kiểm tra** xem kỹ rồi mới nhập thật.
 
 ## 10. ⚙ Luật thu hồi khách (sắp có)
 

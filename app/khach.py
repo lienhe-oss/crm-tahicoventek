@@ -378,7 +378,8 @@ def _kiem_bat_buoc_he_thong(s: Session, k: KhachHang):
 
 
 # ---------------------------------------------------------------- tạo / sửa
-def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
+def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict, nhan: str = "") -> KhachHang:
+    """nhan: ghi thêm vào dòng trao đổi "Tạo mới khách hàng" (vd " — nhập từ Excel", 06/12/2026 Lượt 1F)."""
     ct = nd.cong_ty_id
     nd.can("khach_hang", Q.TH, "Nhóm quyền của bạn không được thêm khách.")
     ten = (du_lieu.get("ten") or "").strip()
@@ -426,7 +427,7 @@ def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
         _kiem_bat_buoc_he_thong(s, k)
     for kv in kenh:
         them_ma_kenh(s, nd, k, kv.get("kenh"), kv.get("ma"), kv.get("ten_hien_thi", ""), ghi=False)
-    _he_thong(s, k, nd, "Tạo mới khách hàng" + (" (Hộp chờ — chưa có SĐT)" if trang_thai == HOP_CHO else ""))
+    _he_thong(s, k, nd, "Tạo mới khách hàng" + (" (Hộp chờ — chưa có SĐT)" if trang_thai == HOP_CHO else "") + nhan)
     ghi_nhat_ky(s, nd, "khach", k.id, "tao", sau=khach_tom_tat(k))
     return k
 
@@ -808,6 +809,26 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
     """them (Lượt 1B): tg + tg_truong + tu + den (lọc thời gian), nhanh (moi_cap_nhat / dung_quen / sinh_nhat),
     dk + cach (bộ lọc nâng cao). Mọi điều kiện chỉ thu hẹp thêm, luôn cộng với quyền xem."""
     from . import loc_khach as LK
+    dk, sap_xep = dieu_kien_ds(s, nd, q, phu_trach_id, nguon_id, nhom_id, hop_cho, cua_toi, sap_xep, them)
+    # Đếm theo giai đoạn (cho các tab) — tính TRƯỚC khi lọc giai đoạn.
+    dem = {str(gd or 0): n for gd, n in s.execute(
+        select(KhachHang.giai_doan_id, func.count()).where(*dk).group_by(KhachHang.giai_doan_id))}
+    if giai_doan_id:
+        dk.append(KhachHang.giai_doan_id == giai_doan_id)
+    tong = s.scalar(select(func.count()).select_from(KhachHang).where(*dk))
+    so_dong = max(1, min(int(so_dong), SO_DONG_TOI_DA))
+    trang = max(1, int(trang))
+    ds = s.scalars(select(KhachHang).where(*dk).order_by(LK.thu_tu(sap_xep), KhachHang.id.desc())
+                   .offset((trang - 1) * so_dong).limit(so_dong)).all()
+    return {"tong": tong, "trang": trang, "so_dong": so_dong, "dem_giai_doan": dem,
+            "khach": [khach_dict(k) for k in ds]}
+
+
+def dieu_kien_ds(s: Session, nd: NguoiDangDung, q: str = "", phu_trach_id: int | None = None, nguon_id: int | None = None,
+                 nhom_id: int | None = None, hop_cho: bool = False, cua_toi: bool = False, sap_xep: str = "moi",
+                 them: dict | None = None) -> tuple[list, str]:
+    """Điều kiện SQL của danh sách khách (trừ lọc mối quan hệ) + cách sắp xếp. Dùng chung cho danh sách và xuất Excel (1F)."""
+    from . import loc_khach as LK
     them = them or {}
     dk = dieu_kien_xem(s, nd) + [KhachHang.trang_thai == (HOP_CHO if hop_cho else CHINH)]
     if them.get("tg"):
@@ -850,19 +871,7 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
         dk.append(exists().where(KhachNguon.khach_id == KhachHang.id, KhachNguon.nguon_id == nguon_id))
     if nhom_id:
         dk.append(KhachHang.nhom_id == nhom_id)
-
-    # Đếm theo giai đoạn (cho các tab) — tính TRƯỚC khi lọc giai đoạn.
-    dem = {str(gd or 0): n for gd, n in s.execute(
-        select(KhachHang.giai_doan_id, func.count()).where(*dk).group_by(KhachHang.giai_doan_id))}
-    if giai_doan_id:
-        dk.append(KhachHang.giai_doan_id == giai_doan_id)
-    tong = s.scalar(select(func.count()).select_from(KhachHang).where(*dk))
-    so_dong = max(1, min(int(so_dong), SO_DONG_TOI_DA))
-    trang = max(1, int(trang))
-    ds = s.scalars(select(KhachHang).where(*dk).order_by(LK.thu_tu(sap_xep), KhachHang.id.desc())
-                   .offset((trang - 1) * so_dong).limit(so_dong)).all()
-    return {"tong": tong, "trang": trang, "so_dong": so_dong, "dem_giai_doan": dem,
-            "khach": [khach_dict(k) for k in ds]}
+    return dk, sap_xep
 
 
 def khach_dict(k: KhachHang, day_du: bool = False) -> dict:
