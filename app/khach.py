@@ -496,7 +496,7 @@ def sua_khach(s: Session, nd: NguoiDangDung, k: KhachHang, du_lieu: dict) -> Kha
     if k.trang_thai == HOP_CHO and k.sdt:
         k.trang_thai = CHINH
         if not k.phu_trach_id:
-            k.phu_trach_id = nd.nguoi.id
+            k.phu_trach_id, k.giao_luc = nd.nguoi.id, bay_gio()
         _he_thong(s, k, nd, "Có số điện thoại -> chuyển từ Hộp chờ thành khách chính")
     if k.trang_thai == CHINH:
         kiem_truong_rieng(s, k.cong_ty_id, k.truong_rieng or {}, True)
@@ -539,6 +539,7 @@ def doi_phu_trach(s: Session, nd: NguoiDangDung, k: KhachHang, nguoi_id: int) ->
     moi = s.get(NguoiDung, nguoi_id)
     ghi_nhat_ky(s, nd, "khach", k.id, "doi_phu_trach", {"phu_trach_id": k.phu_trach_id}, {"phu_trach_id": nguoi_id})
     k.phu_trach_id, k.sua_luc = nguoi_id, bay_gio()
+    k.giao_luc = k.sua_luc  # 06/12/2026 Lượt 1G: mốc luật thu hồi tính lại từ lúc giao
     _he_thong(s, k, nd, f"Đổi người phụ trách: {cu.ho_ten if cu else '—'} -> {moi.ho_ten}")
     return k
 
@@ -820,8 +821,15 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
     trang = max(1, int(trang))
     ds = s.scalars(select(KhachHang).where(*dk).order_by(LK.thu_tu(sap_xep), KhachHang.id.desc())
                    .offset((trang - 1) * so_dong).limit(so_dong)).all()
+    from . import thu_hoi as TH
+    # 06/12/2026 Lượt 1G: nhắc người phụ trách số khách CỦA MÌNH sắp bị thu hồi (chỉ khi có luật bật).
+    sap = None
+    if not hop_cho and TH.co_luat_bat(s, nd.cong_ty_id):
+        sap = s.scalar(select(func.count()).select_from(KhachHang).where(
+            KhachHang.cong_ty_id == nd.cong_ty_id, KhachHang.xoa_luc.is_(None), KhachHang.trang_thai == CHINH,
+            KhachHang.phu_trach_id == nd.nguoi.id, *TH.dk_sap_thu_hoi(s, nd.cong_ty_id)))
     return {"tong": tong, "trang": trang, "so_dong": so_dong, "dem_giai_doan": dem,
-            "khach": [khach_dict(k) for k in ds]}
+            "khach": [khach_dict(k) for k in ds], "sap_thu_hoi": sap}
 
 
 def dieu_kien_ds(s: Session, nd: NguoiDangDung, q: str = "", phu_trach_id: int | None = None, nguon_id: int | None = None,
@@ -848,6 +856,9 @@ def dieu_kien_ds(s: Session, nd: NguoiDangDung, q: str = "", phu_trach_id: int |
         dk += LK.dk_dung_quen(s, nd.cong_ty_id)
     elif nhanh == "sinh_nhat":
         dk += LK.dk_sinh_nhat()
+    elif nhanh == "sap_thu_hoi":  # 06/12/2026 Lượt 1G
+        from . import thu_hoi as TH
+        dk += TH.dk_sap_thu_hoi(s, nd.cong_ty_id)
     dk += LK.dk_nang_cao(s, nd.cong_ty_id, them.get("dk"), them.get("cach") or "va")
     if q:
         q = q.strip()
@@ -865,6 +876,8 @@ def dieu_kien_ds(s: Session, nd: NguoiDangDung, q: str = "", phu_trach_id: int |
         dk.append(or_(*tim))
     if phu_trach_id:
         dk.append(KhachHang.phu_trach_id == phu_trach_id)
+    elif phu_trach_id == 0:  # 06/12/2026 Lượt 1G: "Chờ chia lại" = khách chính chưa có người phụ trách (luật thu hồi thu về)
+        dk.append(KhachHang.phu_trach_id.is_(None))
     if cua_toi:
         dk.append(KhachHang.phu_trach_id == nd.nguoi.id)
     if nguon_id:

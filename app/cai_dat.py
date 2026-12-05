@@ -75,6 +75,8 @@ def doc_cau_hinh(s: Session, nd: NguoiDangDung) -> dict:
     ra["cong_ty"] = {"ten": ct.ten, "tien_to_ma_kh": ct.tien_to_ma_kh,
                      "ngan_ma_kh": ct.ngan_ma_kh if ct.ngan_ma_kh is not None else "/"}
     ra["cau_hinh_truong"] = K.cau_hinh_truong(s, cid)
+    from . import thu_hoi as TH
+    ra["thu_hoi_bat"] = TH.co_luat_bat(s, cid)  # 06/12/2026 Lượt 1G: hiện nút "Sắp thu hồi" ở danh sách
     if nd.co("quan_ly_quyen") or nd.co("quan_ly_nguoi_dung"):
         ra["nhom_quyen"] = doc_nhom_quyen(s, cid)
     return ra

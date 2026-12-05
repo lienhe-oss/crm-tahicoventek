@@ -187,6 +187,7 @@ def hoan_tac(s: Session, nd: NguoiDangDung, lo_id: int) -> dict:
         cu = lo.truoc[kid]
         if "phu_trach_id" in truong:
             k.phu_trach_id = cu["phu_trach_id"]
+            k.giao_luc = bay_gio()  # Lượt 1G: mốc luật thu hồi tính lại
         if "giai_doan_id" in truong:
             k.giai_doan_id, k.ly_do_giai_doan = cu["giai_doan_id"], cu["ly_do_giai_doan"]
         if "nhom_id" in truong:

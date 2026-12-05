@@ -111,6 +111,15 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       ≤20.000 dòng, chống chèn công thức Excel, nhật ký ai xuất bao nhiêu dòng. Quyền "Import / Download khách hàng". Kiểm: `tests/test_khach_luot1f.py`
       (59 điểm, chỉ dữ liệu giả; 2000 dòng chạy thử ~9 giây) + cả bộ qua; Edge 2 cỡ màn hình nhập tệp giả + xuất 0 lỗi JS, đã xem ảnh (sửa bảng xuống
       dòng vụn). Tài liệu mục 9 + 4 ảnh. CHƯA nhập khách thật (chờ duyệt).
+- [x] **06/12/2026 — Lượt 1G: luật thu hồi khách + nhắc "Sắp thu hồi"; XONG LƯỢT 1 → VERSION 0.3.0** (Claude). Tệp mới `app/thu_hoi.py`; bảng mới
+      `luat_thu_hoi`, `lan_chay_thu_hoi`; cột mới `khach_hang.giao_luc` (lúc giao người phụ trách hiện tại; tự thêm khi nâng cấp). Cài đặt → Luật thu hồi
+      khách: mỗi MQH bật / nhắc sau X / thu hồi sau Y ngày chưa chăm sóc (mốc = muộn nhất của liên hệ cuối / lúc giao / ngày tạo) → Chờ chia lại
+      (bỏ trống người phụ trách, lọc "— Chờ chia lại —", chỉ người xem tất cả thấy) / 1 người / trưởng phòng (lên phòng cha; không có → bỏ qua có lý do).
+      Mặc định TẮT. Chạy thử không ghi; Chạy ngay = xem trước + xác nhận; tự chạy 1 lần / ngày từ 7:00 (vòng 15 phút trong máy chủ, tắt bằng
+      CRM_THU_HOI_TU_DONG=0, lỗi chỉ ghi log); mỗi lần chạy thật ghi lần chạy + nhật ký + trao đổi từng khách. Nhân viên: nút "Sắp thu hồi" + dòng nhắc
+      "Bạn có N khách sắp bị thu hồi". Kiểm: `tests/test_khach_luot1g.py` (44 điểm) + cả bộ qua; Edge 2 cỡ màn hình (chạy thử, chạy ngay, lọc chờ chia,
+      nhân viên thấy nhắc) 0 lỗi JS, đã xem ảnh (nới hộp kết quả). Tài liệu mục 10 + 7 ảnh. Lưu ý: "Chờ chia lại" làm khách chính tạm không có người
+      phụ trách (khác luật cũ "luôn đúng 1 người") — nếu Duy muốn khác thì đổi mặc định sang Trưởng phòng.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

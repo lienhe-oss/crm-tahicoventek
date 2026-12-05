@@ -1,4 +1,5 @@
 """CRM — API + giao diện. Chạy thử laptop: CHAY.bat  (mở http://127.0.0.1:8100)."""
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -9,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach
+from . import bao_mat, cai_dat, config, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -20,7 +21,21 @@ TINH = config.GOC / "static"
 @asynccontextmanager
 async def _vong_doi(_app):
     db.tao_bang()
+    viec = asyncio.create_task(_thu_hoi_dinh_ky()) if thu_hoi.bat_tu_dong() else None
     yield
+    if viec:
+        viec.cancel()
+
+
+async def _thu_hoi_dinh_ky():
+    """06/12/2026 Lượt 1G: mỗi 15 phút xem có công ty nào cần chạy luật thu hồi hôm nay (từ 7:00, 1 lần / ngày, chỉ khi có
+    luật bật). Lỗi chỉ ghi log, không làm dừng máy chủ."""
+    while True:
+        try:
+            await asyncio.to_thread(thu_hoi.tu_chay)
+        except Exception:
+            log.exception("Chạy luật thu hồi định kỳ lỗi")
+        await asyncio.sleep(900)
 
 
 app = FastAPI(title="CRM", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_vong_doi)
@@ -426,6 +441,22 @@ def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(ph
     except (TypeError, ValueError):
         raise HTTPException(400, "Danh sách khách không hợp lệ.")
     return HL.lam(s, nd, ids, body.get("hanh_dong", ""), body.get("gia_tri"))
+
+
+@app.get("/api/thu-hoi")
+def xem_thu_hoi(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return thu_hoi.xem(s, nd)
+
+
+@app.put("/api/thu-hoi")
+def luu_thu_hoi(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return thu_hoi.luu(s, nd, body)
+
+
+@app.post("/api/thu-hoi/chay")
+def chay_thu_hoi(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """chay_thu mặc định BẬT (chỉ xem trước); phải gửi chay_thu=false mới thu hồi thật."""
+    return thu_hoi.chay_bang_tay(s, nd, body.get("chay_thu", True) is not False)
 
 
 @app.get("/api/hanh-trinh")

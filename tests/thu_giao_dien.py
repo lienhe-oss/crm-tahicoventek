@@ -58,6 +58,13 @@ def du_lieu_mau():
             khach.tao_khach(s, nd, {"ten": f"Tiệm Thử Form {kho} (hồ sơ cũ)", "sdt": f"096600000{i + 1}", "email": f"cu.{kho}@vidu.vn",
                                     "dia_chi": "9 Hai Bà Trưng", "tinh": "TP. Hà Nội"})
         khach.tao_khach(s, nd, {"ten": "Khách nhắn Fanpage", "kenh": [{"kenh": "facebook", "ma": "fb_123", "ten_hien_thi": "Tuấn Nguyễn"}]})
+        # Lượt 1G: 2 khách "Mới tiếp nhận" 20 ngày chưa chăm sóc (để luật thu hồi có khách)
+        from datetime import timedelta
+        from app.models import KhachHang, bay_gio
+        s.flush()
+        for ten_k in ("Đại lý Bình Dương", "Chị Lan"):
+            k = s.scalar(select(KhachHang).where(KhachHang.ten == ten_k))
+            k.tao_luc = k.lien_he_cuoi = bay_gio() - timedelta(days=20)
 
 
 def dang_nhap(trang, goc, ten, ten_anh):
@@ -306,6 +313,34 @@ def main():
             trang.screenshot(path=ANH / f"{ten_kho}_11d_nhap_ket_qua.png", full_page=True)
             trang.click("button:has-text('Xem danh sách khách')")
             trang.wait_for_selector("tbody tr:has-text('Garage Phúc Lộc')")
+            # Lượt 1G: luật thu hồi — bật luật "Mới tiếp nhận" (nhắc 3, thu hồi 5 ngày, về Chờ chia lại), chạy thử; lượt điện thoại chạy thật.
+            trang.goto(goc + "/#/cai-dat/thu_hoi")
+            trang.wait_for_selector(".bang-thu-hoi")
+            dong_mtn = trang.locator(".bang-thu-hoi tbody tr", has_text="Mới tiếp nhận").first
+            dong_mtn.locator("input[type=checkbox]").check()
+            dong_mtn.locator("input.o-ngay").nth(0).fill("3")
+            dong_mtn.locator("input.o-ngay").nth(1).fill("5")
+            trang.click("button:has-text('Lưu luật')")
+            trang.wait_for_selector("#thong-bao div:has-text('Đã lưu luật thu hồi')")
+            trang.screenshot(path=ANH / f"{ten_kho}_12_thu_hoi.png", full_page=True)
+            trang.click("button:has-text('Chạy thử (xem trước)')")
+            trang.wait_for_selector(".hop h2:has-text('Chạy thử')")
+            if not trang.locator(".hop td:has-text('Chị Lan')").count():
+                loi.append(f"[{ten_kho}] chạy thử không thấy khách quá hạn 'Chị Lan'")
+            trang.screenshot(path=ANH / f"{ten_kho}_12b_thu_hoi_chay_thu.png", full_page=True)
+            trang.click(".chan-hop button:has-text('Đóng')")
+            if ten_kho == "dien_thoai":
+                trang.click("button:has-text('Chạy ngay')")
+                trang.click(".chan-hop button:has-text('Thu hồi')")
+                trang.wait_for_selector("#thong-bao div:has-text('Đã thu hồi')")
+                trang.wait_for_selector(".bang-nhap td:has-text('Quản Trị Thử')")
+                trang.screenshot(path=ANH / f"{ten_kho}_12c_thu_hoi_da_chay.png", full_page=True)
+                trang.goto(goc + "/#/khach")
+                trang.wait_for_selector("table.bang")
+                trang.select_option(".thanh-loc select:has(option:text-is('— Chờ chia lại —'))", "0")
+                trang.wait_for_selector("tbody tr:has-text('Chị Lan')")
+                trang.screenshot(path=ANH / f"{ten_kho}_12d_cho_chia_lai.png", full_page=True)
+                trang.click("button:has-text('Bỏ lọc')")
             trang.goto(goc + "/#/cai-dat/giai_doan")
             trang.wait_for_selector("text=Mới tiếp nhận")
             trang.screenshot(path=ANH / f"{ten_kho}_5_cai_dat.png", full_page=True)
@@ -360,6 +395,13 @@ def main():
             if trang.locator("button:has-text('Nhập Excel'), button:has-text('Xuất Excel')").count():
                 loi.append(f"[{ten_kho}] nhân viên (không có quyền Import / Download) vẫn thấy nút Nhập / Xuất Excel")
             trang.screenshot(path=ANH / f"{ten_kho}_10_nhan_vien.png", full_page=True)
+            if ten_kho == "may_tinh":  # Lượt 1G: nhân viên thấy nhắc "sắp bị thu hồi" (khách Chị Lan của sale1)
+                trang.goto(goc + "/#/khach")
+                trang.wait_for_selector(".bao-thu-hoi")
+                trang.click(".bao-thu-hoi a")
+                trang.wait_for_selector(".chip-gd button.dang:has-text('Sắp thu hồi')")
+                trang.wait_for_selector("tbody tr:has-text('Chị Lan')")
+                trang.screenshot(path=ANH / f"{ten_kho}_12e_nhan_vien_sap_thu_hoi.png", full_page=True)
             trang.close()
         tr.close()
     may.should_exit = True

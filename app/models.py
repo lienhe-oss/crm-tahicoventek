@@ -228,6 +228,9 @@ class KhachHang(Base):
     quoc_gia: Mapped[str | None] = mapped_column(String(80), default="Việt Nam", nullable=True)
     quan_huyen: Mapped[str | None] = mapped_column(String(100), default="", nullable=True)
     phuong_xa: Mapped[str | None] = mapped_column(String(100), default="", nullable=True)
+    # 06/12/2026 Lượt 1G: lúc được giao cho người phụ trách hiện tại (mốc tính "chưa chăm sóc" của luật thu hồi —
+    # khách vừa được chia lại không bị thu hồi ngay).
+    giao_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     mo_hinh_id: Mapped[int | None] = mapped_column(ForeignKey("mo_hinh_khach.id"), nullable=True)
     gioi_thieu_khach_id: Mapped[int | None] = mapped_column(ForeignKey("khach_hang.id"), nullable=True)
     gioi_thieu_nguoi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
@@ -358,3 +361,33 @@ class LoHangLoat(Base):
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
     hoan_tac_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     hoan_tac_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+
+
+class LuatThuHoi(Base):
+    """Luật thu hồi khách theo mối quan hệ — 06/12/2026 Lượt 1G. Mặc định không có luật = TẮT.
+
+    Quá nhac_sau ngày chưa chăm sóc -> khách vào bộ lọc "Sắp thu hồi" của người phụ trách; quá thu_hoi_sau ngày -> thu về
+    thu_ve: "cho_chia" (bỏ trống người phụ trách, chờ quản lý chia lại) / "nguoi" (nguoi_nhan_id) / "truong_phong".
+    """
+    __tablename__ = "luat_thu_hoi"
+    __table_args__ = (UniqueConstraint("cong_ty_id", "giai_doan_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    giai_doan_id: Mapped[int] = mapped_column(ForeignKey("giai_doan.id"))
+    bat: Mapped[bool] = mapped_column(Boolean, default=False)
+    nhac_sau: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    thu_hoi_sau: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    thu_ve: Mapped[str] = mapped_column(String(20), default="cho_chia")
+    nguoi_nhan_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+
+
+class LanChayThuHoi(Base):
+    """Nhật ký mỗi lần chạy THẬT luật thu hồi (tự động hoặc bấm "Chạy ngay") — 06/12/2026 Lượt 1G."""
+    __tablename__ = "lan_chay_thu_hoi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)  # trống = tự động
+    so_thu_hoi: Mapped[int] = mapped_column(Integer, default=0)
+    so_bo_qua: Mapped[int] = mapped_column(Integer, default=0)
+    chi_tiet: Mapped[dict] = mapped_column(JSON, default=dict)

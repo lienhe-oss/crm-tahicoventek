@@ -290,3 +290,20 @@ table.bang { width: 100%; border-collapse: collapse; }
 .bang-nhap td:not(:first-child) { min-width: 120px; }
 .bang-nhap.xem-truoc td { white-space: nowrap; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
 .bang-nhap tbody tr:hover { cursor: default; }
+
+/* 06/12/2026 Lượt 1G: luật thu hồi */
+.bang-thu-hoi td { white-space: normal; vertical-align: middle; }
+.bang-thu-hoi tr.tat td:not(:first-child) { opacity: .55; }
+.bang-thu-hoi tbody tr:hover { cursor: default; }
+.o-ngay { width: 90px; }
+.o-thu-ve { display: flex; gap: 6px; flex-wrap: wrap; }
+.bao-thu-hoi { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+.bao-thu-hoi a { font-weight: 600; margin-left: 4px; }
+@media (max-width: 700px) {
+  .bang-thu-hoi thead { display: none; }
+  .bang-thu-hoi tr { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid var(--vien); }
+  .bang-thu-hoi td { border: 0; padding: 2px 6px; }
+  .bang-thu-hoi td[data-nhan] { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+  .bang-thu-hoi td[data-nhan]::before { content: attr(data-nhan); font-size: 12px; color: var(--chu-phu); min-width: 120px; }
+}
+.hop:has(.bang-nhap) { width: min(900px, 100%); }

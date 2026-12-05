@@ -81,7 +81,7 @@ def dk_thoi_gian(cot, ma: str, tu: str = "", den: str = "") -> list:
 
 
 # ---------------------------------------------------------------- nút nhanh
-NHANH = ("moi_cap_nhat", "dung_quen", "sinh_nhat")
+NHANH = ("moi_cap_nhat", "dung_quen", "sinh_nhat", "sap_thu_hoi")  # sap_thu_hoi: Lượt 1G
 SO_NGAY_MOI_CAP_NHAT = 7
 SO_NGAY_SINH_NHAT = 7  # hôm nay + 6 ngày tới
 
