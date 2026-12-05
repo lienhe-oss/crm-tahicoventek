@@ -145,6 +145,8 @@ async function menuNguoi() {
 
 // ---------------------------------------------------------------- đăng nhập
 function trangDangNhap() {
+  // 05/12/2026: đang hiện khung đăng nhập thì không vẽ lại (vẽ lại làm mất chữ người dùng đang gõ — bắt được khi thử Edge).
+  if (document.querySelector("#app .dang-nhap")) return;
   const ten = h("input", { autocomplete: "username", required: true }), mk = h("input", { type: "password", autocomplete: "current-password", required: true });
   const loi = h("div", { class: "loi-o" });
   document.getElementById("app").replaceChildren(h("div", { class: "dang-nhap" },

@@ -58,7 +58,7 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       riêng từng phòng, xem Danh sách / Sơ đồ, chặn vòng lặp / xoá phòng còn người. Người dùng: form đủ ô (họ đệm, tên, giới tính,
       chức vụ, máy lẻ, mã tiếp thị UCxxxx, lần đăng nhập cuối + IP). Cấu hình hệ thống: quy tắc mã `KH/2026/000001` đổi được tiền tố / dấu ngăn.
       Khởi động tự THÊM cột còn thiếu vào CSDL cũ (không xoá / sửa dữ liệu). Kiểm: `test_khach.py` 97 điểm qua; Edge máy tính + điện thoại
-      0 lỗi JS (đã sửa bảng quyền làm tràn ngang trên điện thoại). Chưa: Duy dùng thử; nhóm / phòng ban mặc định vẫn tạm theo TAHICO chờ anh Tuấn.
+      0 lỗi JS, chạy 4 lần liền qua (đã sửa: bảng quyền tràn ngang trên điện thoại; khung đăng nhập bị vẽ lại làm mất chữ đang gõ). Chưa: Duy dùng thử; nhóm / phòng ban mặc định vẫn tạm theo TAHICO chờ anh Tuấn.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

@@ -56,6 +56,22 @@ def du_lieu_mau():
         khach.tao_khach(s, nd, {"ten": "Khách nhắn Fanpage", "kenh": [{"kenh": "facebook", "ma": "fb_123", "ten_hien_thi": "Tuấn Nguyễn"}]})
 
 
+def dang_nhap(trang, goc, ten, ten_anh):
+    """Đăng nhập; hỏng thì chụp ảnh + in thông báo trên trang để biết lỗi kịch bản hay lỗi CRM."""
+    trang.goto(goc + "/#/dang-nhap", wait_until="networkidle")
+    trang.wait_for_selector("input[autocomplete=username]")
+    trang.fill("input[autocomplete=username]", ten)
+    trang.fill("input[type=password]", MK)
+    trang.click("button[type=submit]")
+    try:
+        trang.wait_for_selector("table.bang", timeout=15000)
+    except Exception:
+        trang.screenshot(path=ANH / f"LOI_dang_nhap_{ten_anh}.png", full_page=True)
+        print("LOI DANG NHAP", ten_anh, "| url:", trang.url, "| o loi:", trang.locator(".loi-o").all_inner_texts(),
+              "| o ten:", trang.input_value("input[autocomplete=username]") if trang.locator("input[autocomplete=username]").count() else "-")
+        raise
+
+
 def main():
     du_lieu_mau()
     may = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=CONG, log_level="warning"))
@@ -71,11 +87,7 @@ def main():
             trang = tr.new_page(**kho, locale="vi-VN")
             trang.on("pageerror", lambda e: loi.append(f"[{ten_kho}] lỗi JS: {e}"))
             trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text}") if m.type == "error" else None)
-            trang.goto(goc + "/#/dang-nhap", wait_until="networkidle")
-            trang.fill("input[autocomplete=username]", "quantri")
-            trang.fill("input[type=password]", MK)
-            trang.click("button[type=submit]")
-            trang.wait_for_selector("table.bang")
+            dang_nhap(trang, goc, "quantri", ten_kho + "_qt")
             trang.screenshot(path=ANH / f"{ten_kho}_1_danh_sach.png", full_page=True)
             trang.click("tbody tr >> nth=0")
             trang.wait_for_selector(".ct-trai")
@@ -136,15 +148,7 @@ def main():
             # Nhân viên kinh doanh: không thấy menu Cài đặt, gõ thẳng địa chỉ cũng bị đưa về danh sách khách.
             trang = tr.new_page(**kho, locale="vi-VN")
             trang.on("pageerror", lambda e: loi.append(f"[{ten_kho} sale] lỗi JS: {e}"))
-            trang.goto(goc + "/#/dang-nhap", wait_until="networkidle")
-            trang.fill("input[autocomplete=username]", "sale1")
-            trang.fill("input[type=password]", MK)
-            trang.click("button[type=submit]")
-            try:
-                trang.wait_for_selector("table.bang", timeout=8000)
-            except Exception:
-                trang.screenshot(path=ANH / f"LOI_{ten_kho}_sale.png", full_page=True)
-                raise
+            dang_nhap(trang, goc, "sale1", ten_kho + "_sale")
             if trang.locator(".menu a[href='#/cai-dat']").count():
                 loi.append(f"[{ten_kho}] nhân viên vẫn thấy menu Cài đặt")
             trang.goto(goc + "/#/cai-dat/nguoi_dung")
