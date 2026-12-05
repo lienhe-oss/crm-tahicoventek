@@ -11,16 +11,18 @@ from sqlalchemy.orm import Session
 
 from . import quyen as Q
 from .bao_mat import NguoiDangDung, bam_mat_khau, kiem_do_manh
+from . import khach as K
 from .khach import _he_thong, ghi_nhat_ky
-from .models import (KIEU_TRUONG, BoPhan, CongTy, GiaiDoan, KhachHang, MauTraoDoi, NguoiDung, NguonKhach, NhomKhach,
-                     NhomQuyen, ThanhVien, TruongRieng, bay_gio)
+from .models import (KIEU_TRUONG, BoPhan, CongTy, GiaiDoan, KhachHang, KhachNguon, MauTraoDoi, MoHinhKhach, NguoiDung,
+                     NguonKhach, NhomKhach, NhomQuyen, ThanhVien, TruongRieng, bay_gio)
 
 # Danh mục khách sửa chung 1 kiểu: bảng + các trường được sửa (quyền: Cài đặt CRM).
 DANH_MUC = {
-    "giai_doan": (GiaiDoan, ("ten", "dinh_nghia", "mau", "thu_tu", "mac_dinh", "can_ly_do", "an")),
-    "nguon": (NguonKhach, ("ten", "thu_tu", "an")),
+    "giai_doan": (GiaiDoan, ("ten", "dinh_nghia", "mau", "so_ngay_dung_quen", "thu_tu", "mac_dinh", "can_ly_do", "an")),
+    "nguon": (NguonKhach, ("ten", "cha_id", "thu_tu", "an")),
     "nhom": (NhomKhach, ("ten", "thu_tu", "an")),
-    "truong_rieng": (TruongRieng, ("ten", "kieu", "lua_chon", "bat_buoc", "thu_tu", "an")),
+    "mo_hinh": (MoHinhKhach, ("ten", "thu_tu", "an")),  # 05/12/2026 Lượt 1
+    "truong_rieng": (TruongRieng, ("ten", "kieu", "lua_chon", "bat_buoc", "an_khi_them", "do_rong", "thu_tu", "an")),
     "mau_trao_doi": (MauTraoDoi, ("ten", "noi_dung")),
 }
 GIOI_TINH = ("nam", "nu", "khac")
@@ -72,6 +74,7 @@ def doc_cau_hinh(s: Session, nd: NguoiDangDung) -> dict:
     ct = s.get(CongTy, cid)
     ra["cong_ty"] = {"ten": ct.ten, "tien_to_ma_kh": ct.tien_to_ma_kh,
                      "ngan_ma_kh": ct.ngan_ma_kh if ct.ngan_ma_kh is not None else "/"}
+    ra["cau_hinh_truong"] = K.cau_hinh_truong(s, cid)
     if nd.co("quan_ly_quyen") or nd.co("quan_ly_nguoi_dung"):
         ra["nhom_quyen"] = doc_nhom_quyen(s, cid)
     return ra
@@ -88,6 +91,25 @@ def _kiem_gia_tri(ten: str, du_lieu: dict):
             raise HTTPException(400, "Danh sách chọn phải là danh sách.")
     if ten == "giai_doan" and "mau" in du_lieu and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(du_lieu["mau"])):
         raise HTTPException(400, "Màu phải dạng #RRGGBB.")
+    if ten == "giai_doan" and "so_ngay_dung_quen" in du_lieu:
+        v = du_lieu["so_ngay_dung_quen"]
+        if v in ("", None):
+            du_lieu["so_ngay_dung_quen"] = None
+        else:
+            try:
+                du_lieu["so_ngay_dung_quen"] = int(v)
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Số ngày đừng quên phải là số.")
+            if not 0 < du_lieu["so_ngay_dung_quen"] <= 3650:
+                raise HTTPException(400, "Số ngày đừng quên từ 1 đến 3650.")
+    if ten == "truong_rieng":
+        if "do_rong" in du_lieu:
+            try:
+                du_lieu["do_rong"] = max(1, min(5, int(du_lieu["do_rong"] or 1)))
+            except (TypeError, ValueError):
+                raise HTTPException(400, "Độ rộng cột phải là số 1–5.")
+        if du_lieu.get("kieu") in ("chon_1", "chon_nhieu") and "lua_chon" in du_lieu and not du_lieu["lua_chon"]:
+            raise HTTPException(400, "Kiểu chọn phải có ít nhất 1 lựa chọn.")
 
 
 def luu_danh_muc(s: Session, nd: NguoiDangDung, ten: str, du_lieu: dict, id_: int | None = None) -> dict:
@@ -98,6 +120,12 @@ def luu_danh_muc(s: Session, nd: NguoiDangDung, ten: str, du_lieu: dict, id_: in
         raise HTTPException(404, "Không có danh mục này.")
     bang, truong = DANH_MUC[ten]
     _kiem_gia_tri(ten, du_lieu)
+    if ten == "nguon" and du_lieu.get("cha_id"):
+        cha = s.get(NguonKhach, du_lieu["cha_id"])
+        if not cha or cha.cong_ty_id != nd.cong_ty_id or cha.id == id_ or (cha.cha_id and cha.cha_id == id_):
+            raise HTTPException(400, "Nguồn cha không hợp lệ (không chọn chính nó / nguồn con của nó).")
+    elif ten == "nguon" and "cha_id" in du_lieu:
+        du_lieu["cha_id"] = None
     if id_:
         o = s.get(bang, id_)
         if not o or o.cong_ty_id != nd.cong_ty_id:
@@ -145,8 +173,11 @@ def xoa_danh_muc(s: Session, nd: NguoiDangDung, ten: str, id_: int):
     o = s.get(bang, id_)
     if not o or o.cong_ty_id != nd.cong_ty_id:
         raise HTTPException(404, "Không tìm thấy.")
-    cot = {"giai_doan": KhachHang.giai_doan_id, "nguon": KhachHang.nguon_id, "nhom": KhachHang.nhom_id}.get(ten)
+    cot = {"giai_doan": KhachHang.giai_doan_id, "nguon": KhachHang.nguon_id, "nhom": KhachHang.nhom_id,
+           "mo_hinh": KhachHang.mo_hinh_id}.get(ten)
     dang_dung = cot is not None and s.scalar(select(func.count()).where(cot == id_)) > 0
+    if ten == "nguon":
+        dang_dung = dang_dung or s.scalar(select(func.count()).select_from(KhachNguon).where(KhachNguon.nguon_id == id_)) > 0
     if ten == "truong_rieng" or dang_dung:
         if "an" not in truong:
             raise HTTPException(409, "Đang có dữ liệu dùng mục này, không xoá được.")
@@ -514,3 +545,29 @@ def luu_quy_tac_ma(s: Session, nd: NguoiDangDung, du_lieu: dict) -> dict:
     ct.tien_to_ma_kh, ct.ngan_ma_kh = tien_to.upper(), ngan
     ghi_nhat_ky(s, nd, "cong_ty", ct.id, "quy_tac_ma", truoc=truoc, sau={"tien_to_ma_kh": ct.tien_to_ma_kh, "ngan_ma_kh": ngan})
     return {"tien_to_ma_kh": ct.tien_to_ma_kh, "ngan_ma_kh": ngan}
+
+
+def luu_cau_hinh_truong(s: Session, nd: NguoiDangDung, du_lieu: dict) -> dict:
+    """Định nghĩa dữ liệu -> trường hệ thống: đổi tên hiển thị / bắt buộc / ẩn (05/12/2026 Lượt 1)."""
+    nd.can("cai_dat_crm", Q.S, "Nhóm quyền của bạn không được sửa Cài đặt CRM.")
+    ct = s.get(CongTy, nd.cong_ty_id)
+    cu = dict(ct.cau_hinh_truong or {})
+    doi = {m: d for m, _, d in K.TRUONG_HE_THONG}
+    for ma, c in (du_lieu or {}).items():
+        if ma not in doi or not isinstance(c, dict):
+            raise HTTPException(400, f"Không có trường hệ thống '{ma}'.")
+        moi = dict(cu.get(ma) or {})
+        if "ten" in c:
+            moi["ten"] = _chuoi(c["ten"], 120)
+        if doi[ma]:
+            if "bat_buoc" in c:
+                moi["bat_buoc"] = bool(c["bat_buoc"])
+            if "an" in c:
+                moi["an"] = bool(c["an"])
+            if moi.get("an") and moi.get("bat_buoc"):
+                raise HTTPException(400, "Trường đã ẩn thì không bắt buộc được.")
+        cu[ma] = moi
+    truoc = ct.cau_hinh_truong or {}
+    ct.cau_hinh_truong = cu
+    ghi_nhat_ky(s, nd, "cong_ty", ct.id, "cau_hinh_truong", truoc=truoc, sau=cu)
+    return K.cau_hinh_truong(s, ct.id)

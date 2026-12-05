@@ -5,6 +5,7 @@ Luật (THIET_KE_CRM_V0.md):
 - Mỗi khách chính luôn có đúng 1 người phụ trách.
 - Xoá = cho vào thùng rác; mọi thay đổi ghi nhật ký (trước / sau).
 """
+import re
 from datetime import date, datetime, timezone
 
 from fastapi import HTTPException
@@ -14,15 +15,30 @@ from sqlalchemy.orm import Session
 from . import quyen as Q
 from . import sdt as sdt_lib
 from .bao_mat import NguoiDangDung
-from .models import (CHINH, HOP_CHO, KENH, LOAI_KHACH, CongTy, GiaiDoan, KhachHang, MaKenh, NguoiDung,
-                     NguoiLienQuan, NguonKhach, NhatKy, NhomKhach, ThanhVien, TraoDoi, TruongRieng, bay_gio)
+from .models import (CHINH, HOP_CHO, KENH, LOAI_KHACH, CongTy, GiaiDoan, KhachHang, KhachNguon, MaKenh, MoHinhKhach,
+                     NguoiDung, NguoiLienHe, NguoiLienQuan, NguonKhach, NhatKy, NhomKhach, ThanhVien, TraoDoi, TruongRieng,
+                     bay_gio)
 
-TRUONG_SUA_DUOC = ("ten", "sdt", "sdt_phu", "email", "dia_chi", "tinh", "loai_khach", "nhom_id", "nguon_id", "ghi_chu")
+TRUONG_SUA_DUOC = ("ten", "sdt", "sdt_phu", "email", "dia_chi", "tinh", "loai_khach", "nhom_id", "nguon_id", "ghi_chu",
+                   # 05/12/2026 Lượt 1
+                   "gioi_tinh", "ngay_sinh", "ma_so_thue", "quoc_gia", "quan_huyen", "phuong_xa", "mo_hinh_id",
+                   "gioi_thieu_khach_id", "gioi_thieu_nguoi_id")
+GIOI_TINH = ("", "nam", "nu", "khac")
+# Trường hệ thống Quản trị đổi được tên hiển thị / bắt buộc / ẩn (Cài đặt -> Định nghĩa dữ liệu). (mã, tên mặc định, đổi bắt buộc được)
+TRUONG_HE_THONG = [
+    ("ten", "Tên KH/DN", False), ("sdt", "Số ĐT", False), ("sdt_phu", "Số ĐT khác", True), ("dia_chi", "Địa chỉ", True),
+    ("tinh", "Tỉnh/TP", True), ("quoc_gia", "Quốc gia", True), ("gioi_tinh", "Giới tính", True),
+    ("ngay_sinh", "Sinh nhật / Ngày thành lập", True), ("ma_so_thue", "Mã số thuế", True), ("email", "Email", True),
+    ("phuong_xa", "Phường/Xã", True), ("quan_huyen", "Quận/Huyện", True), ("nguon_ids", "Nguồn", True),
+    ("nhom_id", "Nhóm khách hàng", True), ("mo_hinh_id", "Mô hình hoạt động", True), ("ghi_chu", "Ghi chú", True),
+    ("giai_doan_id", "Mối quan hệ", False), ("phu_trach_id", "Sales owner", False), ("gioi_thieu", "Người giới thiệu", True),
+]
+MA_HE_THONG = {m for m, _, _ in TRUONG_HE_THONG}
 
 
 class TrungKhach(HTTPException):
-    def __init__(self, khach: KhachHang, xem_duoc: bool):
-        chi_tiet = {"loi": "Số điện thoại này đã có khách.", "khach_id": khach.id if xem_duoc else None,
+    def __init__(self, khach: KhachHang, xem_duoc: bool, ly_do: str = "Số điện thoại này đã có khách."):
+        chi_tiet = {"loi": ly_do, "khach_id": khach.id if xem_duoc else None,
                     "ma_kh": khach.ma_kh, "ten": khach.ten if xem_duoc else None}
         super().__init__(409, chi_tiet)
 
@@ -123,6 +139,24 @@ def kiem_truong_rieng(s: Session, cong_ty_id: int, gia_tri: dict, bat_buoc: bool
             continue  # trường đã xoá / không có -> bỏ qua, không báo lỗi
         if v in (None, "", []):
             continue
+        if t.kieu == "nhan":
+            continue  # Nhãn: chỉ hiện chữ, không lưu giá trị
+        if t.kieu == "hop_tich":
+            ra[ma] = v in (True, 1, "1", "true", "co")
+            continue
+        if t.kieu == "lien_ket":
+            v = str(v).strip()
+            if not re.fullmatch(r"https?://\S+", v):
+                raise HTTPException(400, f"'{t.ten}' phải là đường link bắt đầu bằng http:// hoặc https://")
+            ra[ma] = v[:500]
+            continue
+        if t.kieu == "ngay_gio":
+            try:
+                v = datetime.fromisoformat(str(v)).isoformat(timespec="minutes")
+            except ValueError:
+                raise HTTPException(400, f"'{t.ten}' phải là ngày giờ.")
+            ra[ma] = v
+            continue
         if t.kieu == "so":
             try:
                 v = float(v)
@@ -144,7 +178,7 @@ def kiem_truong_rieng(s: Session, cong_ty_id: int, gia_tri: dict, bat_buoc: bool
             v = str(v).strip()
         ra[ma] = v
     if bat_buoc:
-        thieu = [t.ten for t in truong.values() if t.bat_buoc and ra.get(t.ma) in (None, "", [])]
+        thieu = [t.ten for t in truong.values() if t.bat_buoc and t.kieu not in ("nhan", "hop_tich") and ra.get(t.ma) in (None, "", [])]
         if thieu:
             raise HTTPException(400, "Chưa nhập trường bắt buộc: " + ", ".join(thieu))
     return ra
@@ -178,6 +212,171 @@ def giai_doan_mac_dinh(s: Session, cong_ty_id: int) -> int | None:
     return g.id if g else None
 
 
+# ---------------------------------------------------------------- 05/12/2026 Lượt 1: ô mới, nguồn, người liên hệ, chống trùng
+def cau_hinh_truong(s: Session, cong_ty_id: int) -> dict:
+    """{mã: {"ten", "bat_buoc", "an", "doi_bat_buoc"}} — mặc định + phần Quản trị đã sửa."""
+    ch = (s.get(CongTy, cong_ty_id).cau_hinh_truong or {})
+    ra = {}
+    for ma, ten, doi in TRUONG_HE_THONG:
+        c = ch.get(ma) or {}
+        ra[ma] = {"ten": c.get("ten") or ten, "bat_buoc": bool(c.get("bat_buoc")) if doi else ma != "phu_trach_id" and ma != "sdt",
+                  "an": bool(c.get("an")) if doi else False, "doi_bat_buoc": doi}
+    ra["ten"]["bat_buoc"] = True
+    return ra
+
+
+def _rong(v) -> bool:
+    return v in (None, "", [], {})
+
+
+def _kiem_o_moi(s: Session, ct: int, d: dict, khach_id: int | None = None):
+    """Kiểm + chuẩn hoá các ô mới (sửa thẳng vào d)."""
+    for f, dai in (("ma_so_thue", 20), ("quoc_gia", 80), ("quan_huyen", 100), ("phuong_xa", 100), ("email", 200)):
+        if f in d:
+            d[f] = str(d[f] or "").strip()[:dai]
+    if "gioi_tinh" in d:
+        d["gioi_tinh"] = d["gioi_tinh"] or ""
+        if d["gioi_tinh"] not in GIOI_TINH:
+            raise HTTPException(400, "Giới tính không hợp lệ.")
+    if d.get("ngay_sinh"):
+        try:
+            d["ngay_sinh"] = date.fromisoformat(str(d["ngay_sinh"])[:10]).isoformat()
+        except ValueError:
+            raise HTTPException(400, "Sinh nhật / Ngày thành lập phải là ngày (năm-tháng-ngày).")
+    elif "ngay_sinh" in d:
+        d["ngay_sinh"] = ""
+    if d.get("ma_so_thue") and not re.fullmatch(r"[0-9]{10}(-[0-9]{3})?|[0-9]{12}", d["ma_so_thue"]):
+        raise HTTPException(400, "Mã số thuế gồm 10 số (chi nhánh: 10 số-3 số) hoặc 12 số.")
+    if d.get("email") and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", d["email"]):
+        raise HTTPException(400, "Email không hợp lệ.")
+    _thuoc_cong_ty(s, MoHinhKhach, d.get("mo_hinh_id"), ct, "Mô hình hoạt động")
+    if d.get("gioi_thieu_khach_id"):
+        g = s.get(KhachHang, d["gioi_thieu_khach_id"])
+        if not g or g.cong_ty_id != ct or g.xoa_luc is not None or g.id == khach_id:
+            raise HTTPException(400, "Người giới thiệu (khách hàng) không hợp lệ.")
+        d["gioi_thieu_nguoi_id"] = None
+    if d.get("gioi_thieu_nguoi_id"):
+        if not s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == d["gioi_thieu_nguoi_id"], ThanhVien.cong_ty_id == ct)):
+            raise HTTPException(400, "Người giới thiệu (người dùng) không hợp lệ.")
+        d["gioi_thieu_khach_id"] = None
+
+
+def _ds_nguon(s: Session, ct: int, du_lieu: dict) -> list[int] | None:
+    """Danh sách nguồn gửi lên (nguon_ids, hoặc nguon_id kiểu cũ). None = không gửi."""
+    if "nguon_ids" in du_lieu:
+        ids = [int(x) for x in (du_lieu.get("nguon_ids") or []) if x]
+    elif "nguon_id" in du_lieu:
+        ids = [int(du_lieu["nguon_id"])] if du_lieu.get("nguon_id") else []
+    else:
+        return None
+    ids = list(dict.fromkeys(ids))
+    for i in ids:
+        _thuoc_cong_ty(s, NguonKhach, i, ct, "Nguồn khách")
+    return ids
+
+
+def nguon_cua(s: Session, khach_id: int) -> list[int]:
+    return list(s.scalars(select(KhachNguon.nguon_id).where(KhachNguon.khach_id == khach_id).order_by(KhachNguon.id)))
+
+
+def _dat_nguon(s: Session, k: KhachHang, ids: list[int]):
+    """Ghi danh sách nguồn; NGUỒN ĐẦU TIÊN (k.nguon_id) không bị ghi đè — sửa lỗi phần mềm cũ."""
+    cu = nguon_cua(s, k.id)
+    if k.nguon_id and k.nguon_id not in ids:
+        ids = [k.nguon_id] + ids  # nguồn đầu tiên luôn giữ trong danh sách
+    for i in cu:
+        if i not in ids:
+            s.execute(KhachNguon.__table__.delete().where(KhachNguon.khach_id == k.id, KhachNguon.nguon_id == i))
+    for i in ids:
+        if i not in cu:
+            s.add(KhachNguon(khach_id=k.id, nguon_id=i))
+    if not k.nguon_id and ids:
+        k.nguon_id = ids[0]
+
+
+def _chuan_lien_he(s: Session, ds) -> list[dict]:
+    ra = []
+    for i, x in enumerate(ds or []):
+        if not isinstance(x, dict):
+            raise HTTPException(400, "Người liên hệ không hợp lệ.")
+        o = {f: str(x.get(f) or "").strip()[:dai] for f, dai in
+             (("danh_xung", 20), ("ten", 200), ("chuc_vu", 120), ("email", 200), ("ghi_chu", 2000))}
+        o["sdt"] = _chuan_sdt(x.get("sdt"))
+        o["gioi_tinh"] = x.get("gioi_tinh") or ""
+        if o["gioi_tinh"] not in GIOI_TINH:
+            raise HTTPException(400, "Giới tính người liên hệ không hợp lệ.")
+        o["ngay_sinh"] = ""
+        if x.get("ngay_sinh"):
+            try:
+                o["ngay_sinh"] = date.fromisoformat(str(x["ngay_sinh"])[:10]).isoformat()
+            except ValueError:
+                raise HTTPException(400, "Sinh nhật người liên hệ phải là ngày.")
+        if o["email"] and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", o["email"]):
+            raise HTTPException(400, f"Email người liên hệ '{o['ten'] or o['email']}' không hợp lệ.")
+        o["nhan_email"], o["chinh"], o["thu_tu"] = bool(x.get("nhan_email")), bool(x.get("chinh")), i
+        if not (o["ten"] or o["sdt"] or o["email"]):
+            continue  # dòng trống -> bỏ
+        ra.append(o)
+    if sum(o["chinh"] for o in ra) > 1:
+        raise HTTPException(400, "Chỉ 1 người liên hệ chính.")
+    if ra and not any(o["chinh"] for o in ra):
+        ra[0]["chinh"] = True
+    return ra
+
+
+def tim_trung(s: Session, ct: int, sdt: str | None = None, email: str = "", mst: str = "", sdt_lh: list | None = None,
+              tru_id: int | None = None) -> tuple[KhachHang, str] | None:
+    """Khách khác (đang dùng) trùng SĐT khách / SĐT người liên hệ / email / mã số thuế."""
+    song = [KhachHang.cong_ty_id == ct, KhachHang.xoa_luc.is_(None)] + ([KhachHang.id != tru_id] if tru_id else [])
+    so = [x for x in [sdt] + list(sdt_lh or []) if x]
+    for x in so:
+        k = s.scalar(select(KhachHang).where(*song, KhachHang.sdt == x))
+        if k:
+            return k, f"Số {x} đã là số của khách khác."
+        k = s.scalar(select(KhachHang).join(NguoiLienHe, NguoiLienHe.khach_id == KhachHang.id).where(*song, NguoiLienHe.sdt == x))
+        if k:
+            return k, f"Số {x} đã là số người liên hệ của khách khác."
+    if email:
+        k = s.scalar(select(KhachHang).where(*song, func.lower(KhachHang.email) == email.lower()))
+        if k:
+            return k, "Email này đã có khách."
+    if mst:
+        k = s.scalar(select(KhachHang).where(*song, KhachHang.ma_so_thue == mst))
+        if k:
+            return k, "Mã số thuế này đã có khách."
+    return None
+
+
+def _ghi_lien_he(s: Session, k: KhachHang, ds: list[dict]):
+    s.execute(NguoiLienHe.__table__.delete().where(NguoiLienHe.khach_id == k.id))
+    for o in ds:
+        s.add(NguoiLienHe(cong_ty_id=k.cong_ty_id, khach_id=k.id, **o))
+
+
+def lien_he_cua(s: Session, khach_id: int) -> list[dict]:
+    return [{f: getattr(x, f) for f in ("id", "danh_xung", "ten", "chuc_vu", "sdt", "email", "ngay_sinh", "gioi_tinh", "ghi_chu",
+                                         "nhan_email", "chinh")}
+            for x in s.scalars(select(NguoiLienHe).where(NguoiLienHe.khach_id == khach_id).order_by(NguoiLienHe.thu_tu, NguoiLienHe.id))]
+
+
+def _kiem_bat_buoc_he_thong(s: Session, k: KhachHang):
+    ch = cau_hinh_truong(s, k.cong_ty_id)
+    thieu = []
+    for ma, c in ch.items():
+        if not c["bat_buoc"] or c["an"] or ma in ("ten", "sdt", "giai_doan_id", "phu_trach_id"):
+            continue
+        if ma == "nguon_ids":
+            v = nguon_cua(s, k.id)
+        elif ma == "gioi_thieu":
+            v = k.gioi_thieu_khach_id or k.gioi_thieu_nguoi_id
+        else:
+            v = getattr(k, ma, None)
+        if _rong(v):
+            thieu.append(c["ten"])
+    if thieu:
+        raise HTTPException(400, "Chưa nhập trường bắt buộc: " + ", ".join(thieu))
+
+
 # ---------------------------------------------------------------- tạo / sửa
 def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
     ct = nd.cong_ty_id
@@ -189,14 +388,19 @@ def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
     kenh = du_lieu.get("kenh") or []
     if not so and not kenh:
         raise HTTPException(400, "Cần số điện thoại, hoặc mã kênh (Facebook / Zalo / TikTok...) để cho vào Hộp chờ.")
-    if so:
-        trung = tim_theo_sdt(s, ct, so)
-        if trung:
-            raise TrungKhach(trung, _co_the_xem(s, nd, trung))
     if du_lieu.get("loai_khach", "ca_nhan") not in LOAI_KHACH:
         raise HTTPException(400, "Loại khách không hợp lệ.")
     _thuoc_cong_ty(s, NhomKhach, du_lieu.get("nhom_id"), ct, "Nhóm khách")
-    _thuoc_cong_ty(s, NguonKhach, du_lieu.get("nguon_id"), ct, "Nguồn khách")
+    o_moi = {f: du_lieu.get(f) for f in TRUONG_SUA_DUOC[10:] if f in du_lieu}
+    o_moi["email"] = du_lieu.get("email") or ""
+    _kiem_o_moi(s, ct, o_moi)
+    nguon = _ds_nguon(s, ct, du_lieu) or []
+    lien_he = _chuan_lien_he(s, du_lieu.get("lien_he"))
+    if len({x["sdt"] for x in lien_he if x["sdt"]} | ({so} if so else set())) < len([x for x in lien_he if x["sdt"]]) + (1 if so else 0):
+        raise HTTPException(400, "Có số điện thoại bị lặp trong khách / người liên hệ.")
+    trung = tim_trung(s, ct, so, o_moi["email"], o_moi.get("ma_so_thue", ""), [x["sdt"] for x in lien_he])
+    if trung:
+        raise TrungKhach(trung[0], _co_the_xem(s, nd, trung[0]), trung[1])
 
     trang_thai = CHINH if so else HOP_CHO
     phu_trach = None
@@ -207,14 +411,19 @@ def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
         _nguoi_trong_cong_ty(s, phu_trach, ct)
 
     k = KhachHang(cong_ty_id=ct, ma_kh=_ma_kh_moi(s, ct), trang_thai=trang_thai, ten=ten, sdt=so,
-                  sdt_phu=(du_lieu.get("sdt_phu") or "").strip(), email=(du_lieu.get("email") or "").strip(),
+                  sdt_phu=(du_lieu.get("sdt_phu") or "").strip(), email=o_moi.pop("email"),
                   dia_chi=(du_lieu.get("dia_chi") or "").strip(), tinh=(du_lieu.get("tinh") or "").strip(),
                   loai_khach=du_lieu.get("loai_khach", "ca_nhan"), nhom_id=du_lieu.get("nhom_id"),
-                  nguon_id=du_lieu.get("nguon_id"), giai_doan_id=giai_doan_mac_dinh(s, ct),
+                  nguon_id=nguon[0] if nguon else None, giai_doan_id=giai_doan_mac_dinh(s, ct), **o_moi,
                   phu_trach_id=phu_trach, tao_boi_id=nd.nguoi.id, ghi_chu=(du_lieu.get("ghi_chu") or "").strip(),
                   truong_rieng=kiem_truong_rieng(s, ct, du_lieu.get("truong_rieng") or {}, trang_thai == CHINH))
     s.add(k)
     s.flush()
+    _dat_nguon(s, k, nguon)
+    _ghi_lien_he(s, k, lien_he)
+    s.flush()
+    if trang_thai == CHINH:
+        _kiem_bat_buoc_he_thong(s, k)
     for kv in kenh:
         them_ma_kenh(s, nd, k, kv.get("kenh"), kv.get("ma"), kv.get("ten_hien_thi", ""), ghi=False)
     _he_thong(s, k, nd, "Tạo mới khách hàng" + (" (Hộp chờ — chưa có SĐT)" if trang_thai == HOP_CHO else ""))
@@ -230,11 +439,21 @@ def khach_tom_tat(k: KhachHang) -> dict:
     return {f: getattr(k, f) for f in TRUONG_SUA_DUOC + ("trang_thai", "giai_doan_id", "phu_trach_id", "truong_rieng")}
 
 
+def _tom_tat_day_du(s: Session, k: KhachHang) -> dict:
+    d = khach_tom_tat(k)
+    d["nguon_ids"] = nguon_cua(s, k.id)
+    d["lien_he"] = [{f: x[f] for f in ("ten", "sdt", "email", "chuc_vu", "chinh")} for x in lien_he_cua(s, k.id)]
+    return d
+
+
 def sua_khach(s: Session, nd: NguoiDangDung, k: KhachHang, du_lieu: dict) -> KhachHang:
     """Sửa thông tin. Hộp chờ được thêm SĐT -> thành khách chính; SĐT đã có khách -> gộp vào khách đó."""
     can_sua(s, nd, k)
-    truoc = khach_tom_tat(k)
-    moi = {f: du_lieu[f] for f in TRUONG_SUA_DUOC if f in du_lieu}
+    truoc = _tom_tat_day_du(s, k)
+    moi = {f: du_lieu[f] for f in TRUONG_SUA_DUOC if f in du_lieu and f != "nguon_id"}
+    _kiem_o_moi(s, k.cong_ty_id, moi, k.id)
+    nguon = _ds_nguon(s, k.cong_ty_id, du_lieu)
+    lien_he = _chuan_lien_he(s, du_lieu["lien_he"]) if "lien_he" in du_lieu else None
     if "ten" in moi and not str(moi["ten"]).strip():
         raise HTTPException(400, "Tên khách không được để trống.")
     if "sdt" in moi:
@@ -244,7 +463,6 @@ def sua_khach(s: Session, nd: NguoiDangDung, k: KhachHang, du_lieu: dict) -> Kha
     if "loai_khach" in moi and moi["loai_khach"] not in LOAI_KHACH:
         raise HTTPException(400, "Loại khách không hợp lệ.")
     _thuoc_cong_ty(s, NhomKhach, moi.get("nhom_id"), k.cong_ty_id, "Nhóm khách")
-    _thuoc_cong_ty(s, NguonKhach, moi.get("nguon_id"), k.cong_ty_id, "Nguồn khách")
 
     if moi.get("sdt") and moi["sdt"] != k.sdt:
         trung = tim_theo_sdt(s, k.cong_ty_id, moi["sdt"], tru_id=k.id)
@@ -253,9 +471,23 @@ def sua_khach(s: Session, nd: NguoiDangDung, k: KhachHang, du_lieu: dict) -> Kha
                 # Khách nhắn tin trước, nay cho số -> số đó đã là khách cũ: gộp hộp chờ vào khách cũ.
                 return gop_khach(s, nd, giu=trung, bo=k, kiem_quyen=False)
             raise TrungKhach(trung, _co_the_xem(s, nd, trung))
+    sdt_moi = moi.get("sdt", k.sdt)
+    sdt_lh = [x["sdt"] for x in lien_he if x["sdt"]] if lien_he is not None else []
+    if len(set(sdt_lh) | ({sdt_moi} if sdt_moi else set())) < len(sdt_lh) + (1 if sdt_moi else 0):
+        raise HTTPException(400, "Có số điện thoại bị lặp trong khách / người liên hệ.")
+    trung = tim_trung(s, k.cong_ty_id, moi.get("sdt") if moi.get("sdt") != k.sdt else None,
+                      moi.get("email", "") if moi.get("email", "").lower() != (k.email or "").lower() else "",
+                      moi.get("ma_so_thue", "") if moi.get("ma_so_thue") != k.ma_so_thue else "", sdt_lh, tru_id=k.id)
+    if trung:
+        raise TrungKhach(trung[0], _co_the_xem(s, nd, trung[0]), trung[1])
 
     for f, v in moi.items():
         setattr(k, f, v.strip() if isinstance(v, str) else v)
+    if nguon is not None:
+        _dat_nguon(s, k, nguon)
+    if lien_he is not None:
+        _ghi_lien_he(s, k, lien_he)
+    s.flush()
     if "truong_rieng" in du_lieu:
         tr = dict(k.truong_rieng or {})
         tr.update(kiem_truong_rieng(s, k.cong_ty_id, du_lieu["truong_rieng"], False))
@@ -267,8 +499,9 @@ def sua_khach(s: Session, nd: NguoiDangDung, k: KhachHang, du_lieu: dict) -> Kha
         _he_thong(s, k, nd, "Có số điện thoại -> chuyển từ Hộp chờ thành khách chính")
     if k.trang_thai == CHINH:
         kiem_truong_rieng(s, k.cong_ty_id, k.truong_rieng or {}, True)
+        _kiem_bat_buoc_he_thong(s, k)
     k.sua_luc = bay_gio()
-    sau = khach_tom_tat(k)
+    sau = _tom_tat_day_du(s, k)
     doi = {f: sau[f] for f in sau if sau[f] != truoc[f]}
     if doi:
         ghi_nhat_ky(s, nd, "khach", k.id, "sua", truoc={f: truoc[f] for f in doi}, sau=doi)
@@ -378,6 +611,8 @@ def gop_khach(s: Session, nd: NguoiDangDung, giu: KhachHang, bo: KhachHang, kiem
         raise HTTPException(403, "Nhóm quyền của bạn không được gộp (merge) khách.")
     s.execute(update(MaKenh).where(MaKenh.khach_id == bo.id).values(khach_id=giu.id))
     s.execute(update(TraoDoi).where(TraoDoi.khach_id == bo.id).values(khach_id=giu.id))
+    s.execute(update(NguoiLienHe).where(NguoiLienHe.khach_id == bo.id).values(khach_id=giu.id, chinh=False))
+    _dat_nguon(s, giu, list(dict.fromkeys(nguon_cua(s, giu.id) + nguon_cua(s, bo.id))))
     da_co = set(s.scalars(select(NguoiLienQuan.nguoi_dung_id).where(NguoiLienQuan.khach_id == giu.id)))
     for lq in s.scalars(select(NguoiLienQuan).where(NguoiLienQuan.khach_id == bo.id)).all():
         if lq.nguoi_dung_id in da_co or lq.nguoi_dung_id == giu.phu_trach_id:
@@ -419,9 +654,10 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
         except ValueError:
             so = None
         tim = [KhachHang.ten.ilike(f"%{q}%"), KhachHang.ma_kh.ilike(f"%{q}%"), KhachHang.sdt.like(f"%{q.replace(' ', '')}%"),
-               KhachHang.email.ilike(f"%{q}%")]
+               KhachHang.email.ilike(f"%{q}%"), KhachHang.ma_so_thue == q]
         if so:
             tim.append(KhachHang.sdt == so)
+            tim.append(exists().where(NguoiLienHe.khach_id == KhachHang.id, NguoiLienHe.sdt == so))
         tim.append(exists().where(MaKenh.khach_id == KhachHang.id,
                                   or_(MaKenh.ma == q, MaKenh.ten_hien_thi.ilike(f"%{q}%"))))
         dk.append(or_(*tim))
@@ -430,7 +666,7 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
     if cua_toi:
         dk.append(KhachHang.phu_trach_id == nd.nguoi.id)
     if nguon_id:
-        dk.append(KhachHang.nguon_id == nguon_id)
+        dk.append(exists().where(KhachNguon.khach_id == KhachHang.id, KhachNguon.nguon_id == nguon_id))
     if nhom_id:
         dk.append(KhachHang.nhom_id == nhom_id)
 
@@ -451,13 +687,16 @@ def danh_sach(s: Session, nd: NguoiDangDung, q: str = "", giai_doan_id: int | No
 def khach_dict(k: KhachHang, day_du: bool = False) -> dict:
     d = {"id": k.id, "ma_kh": k.ma_kh, "trang_thai": k.trang_thai, "ten": k.ten, "sdt": k.sdt, "email": k.email,
          "tinh": k.tinh, "loai_khach": k.loai_khach, "nhom_id": k.nhom_id, "nguon_id": k.nguon_id,
+         "mo_hinh_id": k.mo_hinh_id, "gioi_tinh": k.gioi_tinh or "", "ngay_sinh": k.ngay_sinh or "",
          "giai_doan_id": k.giai_doan_id, "phu_trach_id": k.phu_trach_id, "tao_luc": _iso(k.tao_luc),
          "lien_he_cuoi": _iso(k.lien_he_cuoi), "so_tuong_tac": k.so_tuong_tac,
          "kenh": [{"kenh": m.kenh, "ma": m.ma, "ten_hien_thi": m.ten_hien_thi} for m in k.kenh]}
     if day_du:
         d.update({"sdt_phu": k.sdt_phu, "dia_chi": k.dia_chi, "ghi_chu": k.ghi_chu, "truong_rieng": k.truong_rieng or {},
                   "ly_do_giai_doan": k.ly_do_giai_doan, "tao_boi_id": k.tao_boi_id, "sua_luc": _iso(k.sua_luc),
-                  "xoa_luc": _iso(k.xoa_luc)})
+                  "xoa_luc": _iso(k.xoa_luc), "ma_so_thue": k.ma_so_thue or "", "quoc_gia": k.quoc_gia or "",
+                  "quan_huyen": k.quan_huyen or "", "phuong_xa": k.phuong_xa or "",
+                  "gioi_thieu_khach_id": k.gioi_thieu_khach_id, "gioi_thieu_nguoi_id": k.gioi_thieu_nguoi_id})
     return d
 
 

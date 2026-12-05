@@ -12,21 +12,22 @@ from sqlalchemy.orm import Session
 from . import db
 from . import quyen as Q
 from .bao_mat import bam_mat_khau, kiem_do_manh
-from .models import BoPhan, CongTy, GiaiDoan, MauTraoDoi, NguoiDung, NguonKhach, NhomKhach, ThanhVien
+from .models import BoPhan, CongTy, GiaiDoan, MauTraoDoi, MoHinhKhach, NguoiDung, NguonKhach, NhomKhach, ThanhVien
 
 # 9 giai đoạn + định nghĩa TAHICO đang dùng trên Getfly (khảo sát 03/11/2026), màu tự chọn.
+# 05/12/2026 Lượt 1: thêm Số ngày đừng quên; Ngoài tệp / Không hợp lệ bắt buộc lý do. (tên, định nghĩa, màu, mặc định, lý do, đừng quên)
 GIAI_DOAN = [
     ("Mới tiếp nhận", "Hồ sơ mới tạo / mới được giao, chưa xử lý. Chuyển sang 'Đang xác định nhu cầu' khi có tương tác "
-     "hợp lệ đầu tiên.", "#0ea5e9", True, False),
+     "hợp lệ đầu tiên.", "#0ea5e9", True, False, 3),
     ("Đang xác định nhu cầu", "Đã tiếp cận nhưng chưa đủ thông tin để biết là khách bán lẻ hay dự án / đại lý.",
-     "#f59e0b", False, False),
+     "#f59e0b", False, False, 60),
     ("Khách hàng mục tiêu", "Đúng người, đúng tệp (tiệm rửa xe, garage, car care, doanh nghiệp, chủ xe) nhưng chưa có nhu "
-     "cầu mua cụ thể.", "#f97316", False, False),
-    ("Khách hàng tiềm năng", "Đúng tệp, có nhu cầu hoặc khả năng mua có căn cứ, chưa giao dịch.", "#e11d48", False, False),
-    ("Khách hàng", "Đã có ít nhất 1 đơn hàng / hợp đồng / giao dịch hợp lệ.", "#16a34a", False, False),
-    ("Ngoài tệp mục tiêu", "Hồ sơ thật nhưng ngoài nhóm khách công ty phục vụ.", "#64748b", False, False),
-    ("Dữ liệu không hợp lệ", "Dữ liệu giả, spam, không xác định được người thật.", "#94a3b8", False, False),
-    ("Thất bại", "Khách từ chối, chọn đối thủ, dự án huỷ — BẮT BUỘC ghi lý do.", "#7f1d1d", False, True),
+     "cầu mua cụ thể.", "#f97316", False, False, 14),
+    ("Khách hàng tiềm năng", "Đúng tệp, có nhu cầu hoặc khả năng mua có căn cứ, chưa giao dịch.", "#e11d48", False, False, 7),
+    ("Khách hàng", "Đã có ít nhất 1 đơn hàng / hợp đồng / giao dịch hợp lệ.", "#16a34a", False, False, 90),
+    ("Ngoài tệp mục tiêu", "Hồ sơ thật nhưng ngoài nhóm khách công ty phục vụ.", "#64748b", False, True, 120),
+    ("Dữ liệu không hợp lệ", "Dữ liệu giả, spam, không xác định được người thật.", "#94a3b8", False, True, 365),
+    ("Thất bại", "Khách từ chối, chọn đối thủ, dự án huỷ — BẮT BUỘC ghi lý do.", "#7f1d1d", False, True, None),
 ]
 # Khách phần lớn đến từ online (Duy 03/11/2026).
 NGUON = ["Facebook / Fanpage", "Zalo OA", "Zalo cá nhân", "TikTok", "YouTube", "Shopee", "Website", "Tổng đài",
@@ -38,6 +39,7 @@ BO_PHAN = [("BAN GIÁM ĐỐC", None), ("P. KINH DOANH", "BAN GIÁM ĐỐC"), ("
            ("P. KẾ TOÁN", "BAN GIÁM ĐỐC"), ("KHO - VẬN", "BAN GIÁM ĐỐC"), ("P. KỸ THUẬT", "BAN GIÁM ĐỐC"),
            ("P. HÀNH CHÍNH NHÂN SỰ", "BAN GIÁM ĐỐC")]
 CHUC_VU = ["Giám đốc", "Trưởng phòng", "Trưởng nhóm", "Nhân viên"]
+MO_HINH = ["Cá nhân", "Tiệm / cửa hàng", "Doanh nghiệp", "Đại lý"]  # 05/12/2026 Lượt 1 (thay "Loại khách" cố định)
 MAU_TRAO_DOI = [("Chăm sóc (mẫu chuẩn)", "1. Chân dung & Rào cản: \n2. Kế hoạch nuôi dưỡng & HẸN: ")]
 
 
@@ -48,8 +50,11 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
     ct = CongTy(ma=ma, ten=ten, tien_to_ma_kh=tien_to)
     s.add(ct)
     s.flush()
-    for i, (t, dn, mau, mac_dinh, ly_do) in enumerate(GIAI_DOAN):
-        s.add(GiaiDoan(cong_ty_id=ct.id, ten=t, dinh_nghia=dn, mau=mau, thu_tu=i, mac_dinh=mac_dinh, can_ly_do=ly_do))
+    for i, (t, dn, mau, mac_dinh, ly_do, dung_quen) in enumerate(GIAI_DOAN):
+        s.add(GiaiDoan(cong_ty_id=ct.id, ten=t, dinh_nghia=dn, mau=mau, thu_tu=i, mac_dinh=mac_dinh, can_ly_do=ly_do,
+                       so_ngay_dung_quen=dung_quen))
+    for i, t in enumerate(MO_HINH):
+        s.add(MoHinhKhach(cong_ty_id=ct.id, ten=t, thu_tu=i))
     for i, t in enumerate(NGUON):
         s.add(NguonKhach(cong_ty_id=ct.id, ten=t, thu_tu=i))
     for i, t in enumerate(NHOM):

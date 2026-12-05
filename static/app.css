@@ -140,8 +140,25 @@ table.bang { width: 100%; border-collapse: collapse; }
 .o-so-do { display: inline-block; border: 1px solid var(--vien); border-left: 4px solid var(--chinh); border-radius: 6px; padding: 8px 12px; background: var(--the); cursor: pointer; }
 .o-so-do:hover { border-color: var(--chinh); }
 
+/* form khách 3 cột (05/12/2026 Lượt 1) */
+.dau-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; position: sticky; top: -14px; background: var(--nen); padding: 6px 0; z-index: 5; }
+.form-3-cot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.cot-form { padding: 14px; display: grid; gap: 10px; }
+.cot-form h3 { margin: 0 0 2px; font-size: 14px; text-transform: uppercase; color: var(--chu-phu); letter-spacing: .03em; }
+.cot-lh { background: var(--nen); }
+.the-lh { background: var(--the); border: 1px solid var(--vien); border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+.ds-lh { display: grid; gap: 10px; }
+.hang-3 { display: grid; grid-template-columns: 90px 1fr 1fr; gap: 6px; }
+.hang-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.hang-lh { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.hang-lh button { margin-left: auto; }
+.ds-tich { display: grid; gap: 4px; max-height: 220px; overflow: auto; border: 1px solid var(--vien); border-radius: 6px; padding: 8px; }
+.ds-tich label { display: flex; gap: 6px; align-items: center; color: var(--chu); }
+
+@media (max-width: 1100px) { .form-3-cot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 900px) {
   .ct { grid-template-columns: 1fr; }
+  .form-3-cot { grid-template-columns: minmax(0, 1fr); }
   .phan-quyen { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {

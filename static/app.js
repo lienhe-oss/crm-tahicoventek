@@ -208,7 +208,7 @@ async function trangDsKhach(hopCho) {
   khung("khach", "Khách hàng", tabKhach(hopCho ? "cho" : "ds"), [
     h("div", { class: "thanh-loc" }, o_tim, loc("nguon_id", dangDung(S.ch.nguon), "Mọi nguồn"), loc("nhom_id", dangDung(S.ch.nhom), "Mọi nhóm khách"),
       xemNhieuKhach() ? loc("phu_trach_id", dangDung(S.ch.nguoi_dung), "Mọi người phụ trách") : null, cuaToi, sapXep,
-      h("div", { style: "flex:1" }), h("button", { class: "nut chinh", onclick: () => formKhach(null, hopCho) }, hopCho ? "+ Thêm vào Hộp chờ" : "+ Thêm khách hàng")),
+      h("div", { style: "flex:1" }), h("button", { class: "nut chinh", onclick: () => hopCho ? formKhach(null, true) : dieuHuong("#/khach/them") }, hopCho ? "+ Thêm vào Hộp chờ" : "+ Thêm khách hàng")),
     chipGd, h("div", { class: "the" }, bang, chan, S.chon.size ? thanhHangLoat() : null)]);
 }
 
@@ -228,11 +228,28 @@ function thanhHangLoat() {
 }
 
 // ---------------------------------------------------------------- form thêm / sửa khách
+// 05/12/2026 Lượt 1: khách chính dùng TRANG RIÊNG 3 cột (Thông tin khách hàng · Người liên hệ · Thông tin bổ sung) như phần mềm cũ;
+// Hộp chờ vẫn dùng hộp nhỏ (formKhach).
+const TINH_TP = ["TP. Hà Nội", "TP. Hồ Chí Minh", "TP. Hải Phòng", "TP. Đà Nẵng", "TP. Cần Thơ", "TP. Huế", "An Giang", "Bắc Ninh", "Cà Mau",
+  "Cao Bằng", "Đắk Lắk", "Điện Biên", "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Tĩnh", "Hưng Yên", "Khánh Hòa", "Lai Châu", "Lâm Đồng", "Lạng Sơn",
+  "Lào Cai", "Nghệ An", "Ninh Bình", "Phú Thọ", "Quảng Ngãi", "Quảng Ninh", "Quảng Trị", "Sơn La", "Tây Ninh", "Thái Nguyên", "Thanh Hóa",
+  "Tuyên Quang", "Vĩnh Long"];
+const GT = { "": "—", nam: "Nam", nu: "Nữ", khac: "Khác" };
+const tr_ = (ma) => ((S.ch.cau_hinh_truong || {})[ma] || {});
+const tenTr = (ma, mac) => tr_(ma).ten || mac;
+const anTr = (ma) => !!tr_(ma).an;
+const bbTr = (ma) => !!tr_(ma).bat_buoc;
+const tenMoHinh = (id) => (timTheoId(S.ch.mo_hinh, id) || {}).ten || "—";
+
 function oTruongRieng(t, giaTri) {
   let o;
   if (t.kieu === "chu_dai") o = h("textarea", { rows: 2 }, giaTri || "");
   else if (t.kieu === "so") o = h("input", { type: "number", step: "any", value: giaTri ?? "" });
   else if (t.kieu === "ngay") o = h("input", { type: "date", value: giaTri || "" });
+  else if (t.kieu === "ngay_gio") o = h("input", { type: "datetime-local", value: giaTri || "" });
+  else if (t.kieu === "lien_ket") o = h("input", { type: "url", placeholder: "https://…", value: giaTri || "" });
+  else if (t.kieu === "hop_tich") { o = h("input", { type: "checkbox", checked: !!giaTri }); o.layGiaTri = () => o.checked; }
+  else if (t.kieu === "nhan") { o = h("div", { class: "nho" }, (t.lua_chon || []).join(" ") || t.ten); o.layGiaTri = () => null; }
   else if (t.kieu === "chon_1") o = h("select", {}, h("option", { value: "" }, "—"), (t.lua_chon || []).map((x) => h("option", { value: x, selected: x === giaTri }, x)));
   else if (t.kieu === "chon_nhieu") {
     o = h("div", { style: "display:flex;flex-wrap:wrap;gap:8px" }, (t.lua_chon || []).map((x) => h("label", { style: "display:flex;gap:4px;align-items:center" },
@@ -243,56 +260,153 @@ function oTruongRieng(t, giaTri) {
   return o;
 }
 
+// Ô báo trùng dùng chung: gõ SĐT / email / MST -> hỏi máy chủ, hiện "đã có khách X, Y phụ trách".
+function baoTrung(o, loai, tru_id, giaTriCu) {
+  const bao = h("div");
+  let hen;
+  o.addEventListener("input", () => {
+    clearTimeout(hen); bao.replaceChildren();
+    const v = o.value.trim();
+    if (!v || v === (giaTriCu || "") || (loai === "sdt" && v.replace(/\D/g, "").length < 9) || (loai === "mst" && v.length < 10) || (loai === "email" && !v.includes("@"))) return;
+    hen = setTimeout(async () => {
+      const r = await api("GET", `/api/khach/kiem-trung?${loai}=${encodeURIComponent(v)}` + (tru_id ? `&tru_id=${tru_id}` : "")).catch(() => null);
+      if (!r) return;
+      if (!r.hop_le) bao.replaceChildren(h("span", { class: "loi-o" }, r.loi));
+      else if (r.trung) bao.replaceChildren(h("div", { class: "canh-bao" }, `${r.trung.ly_do} Khách ${r.trung.ma_kh}`, r.trung.ten ? ` (${r.trung.ten})` : "",
+        r.trung.phu_trach ? ` — ${r.trung.phu_trach} đang phụ trách.` : ".",
+        r.trung.khach_id ? [" ", h("a", { href: "#/khach/" + r.trung.khach_id }, "Mở khách này")] : ""));
+    }, 400);
+  });
+  return bao;
+}
+
+function theLienHe(x, xoa) {
+  x = x || {};
+  const o = {
+    danh_xung: h("select", {}, ["", "Anh", "Chị", "Ông", "Bà", "Cô", "Chú"].map((v) => h("option", { value: v, selected: (x.danh_xung || "") === v }, v || "Danh xưng"))),
+    ten: h("input", { value: x.ten || "", placeholder: "Tên" }), chuc_vu: h("input", { value: x.chuc_vu || "", placeholder: "Chức vụ" }),
+    sdt: h("input", { value: x.sdt || "", placeholder: "Điện thoại", inputmode: "tel" }), email: h("input", { type: "email", value: x.email || "", placeholder: "Email" }),
+    ngay_sinh: h("input", { type: "date", value: x.ngay_sinh || "", title: "Sinh nhật" }),
+    gioi_tinh: h("select", {}, Object.entries(GT).map(([v, t]) => h("option", { value: v, selected: (x.gioi_tinh || "") === v }, v ? t : "Giới tính"))),
+    ghi_chu: h("textarea", { rows: 1, placeholder: "Ghi chú" }, x.ghi_chu || ""),
+    nhan_email: h("input", { type: "checkbox", checked: !!x.nhan_email }), chinh: h("input", { type: "radio", name: "lh_chinh", checked: !!x.chinh }),
+  };
+  const the = h("div", { class: "the-lh" },
+    h("div", { class: "hang-3" }, o.danh_xung, o.ten, o.chuc_vu), h("div", { class: "hang-2" }, o.sdt, o.email), baoTrung(o.sdt, "sdt", null, x.sdt),
+    h("div", { class: "hang-2" }, o.ngay_sinh, o.gioi_tinh), o.ghi_chu,
+    h("div", { class: "hang-lh" }, h("label", {}, o.nhan_email, " Nhận email"), h("label", {}, o.chinh, " Liên hệ chính"),
+      h("button", { class: "nut do", type: "button", onclick: () => { the.remove(); xoa && xoa(); } }, "Bỏ")));
+  the.layGiaTri = () => Object.fromEntries(Object.entries(o).map(([f, e]) => [f, e.type === "checkbox" || e.type === "radio" ? e.checked : e.value]));
+  return the;
+}
+
+async function trangFormKhach(k) {
+  const moi = !k; k = k || {};
+  const tieuDe = moi ? "Tạo khách hàng" : `Sửa khách hàng ${k.ma_kh}`;
+  const o = {
+    ten: h("input", { value: k.ten || "" }), sdt: h("input", { value: k.sdt || "", inputmode: "tel" }), sdt_phu: h("input", { value: k.sdt_phu || "" }),
+    dia_chi: h("input", { value: k.dia_chi || "" }), tinh: h("input", { value: k.tinh || "", list: "ds-tinh" }),
+    quan_huyen: h("input", { value: k.quan_huyen || "" }), phuong_xa: h("input", { value: k.phuong_xa || "" }),
+    quoc_gia: h("input", { value: k.quoc_gia || (moi ? "Việt Nam" : "") }),
+    gioi_tinh: h("select", {}, Object.entries(GT).map(([v, t]) => h("option", { value: v, selected: (k.gioi_tinh || "") === v }, t))),
+    ngay_sinh: h("input", { type: "date", value: k.ngay_sinh || "" }), ma_so_thue: h("input", { value: k.ma_so_thue || "", placeholder: "10 số / 10-3 số" }),
+    email: h("input", { type: "email", value: k.email || "" }),
+    nhom_id: chon(dangDung(S.ch.nhom).concat(k.nhom_id && !dangDung(S.ch.nhom).some((x) => x.id === k.nhom_id) ? [timTheoId(S.ch.nhom, k.nhom_id)] : []), k.nhom_id, "—"),
+    mo_hinh_id: chon(dangDung(S.ch.mo_hinh).concat(k.mo_hinh_id && !dangDung(S.ch.mo_hinh).some((x) => x.id === k.mo_hinh_id) ? [timTheoId(S.ch.mo_hinh, k.mo_hinh_id)] : []), k.mo_hinh_id, "—"),
+    ghi_chu: h("textarea", { rows: 3 }, k.ghi_chu || ""),
+  };
+  const nguonDang = new Set(k.nguon_ids || []);
+  const nguon = h("div", { class: "ds-tich" }, xepCay(S.ch.nguon.filter((n) => !n.an || nguonDang.has(n.id))).map(([n, cap]) => h("label", { style: `padding-left:${cap * 16}px` },
+    h("input", { type: "checkbox", value: n.id, checked: nguonDang.has(n.id), disabled: n.id === k.nguon_id }), n.ten, n.id === k.nguon_id ? h("span", { class: "nho" }, " (nguồn đầu tiên)") : "")));
+  const phuTrach = moi && chuyenKhachDuoc() ? chon(dangDung(S.ch.nguoi_dung), S.toi.id) : null;
+  // Người giới thiệu: khách hàng (tìm theo tên / SĐT / mã) hoặc người dùng.
+  let gtKhach = k.gioi_thieu_khach ? { id: k.gioi_thieu_khach_id, nhan: `${k.gioi_thieu_khach.ma_kh}${k.gioi_thieu_khach.ten ? " — " + k.gioi_thieu_khach.ten : ""}` } : null;
+  const gtLoai = h("select", {}, h("option", { value: "" }, "— Không có —"), h("option", { value: "khach", selected: !!k.gioi_thieu_khach_id }, "Khách hàng"),
+    h("option", { value: "nguoi", selected: !!k.gioi_thieu_nguoi_id }, "Người dùng"));
+  const gtNguoi = chon(dangDung(S.ch.nguoi_dung), k.gioi_thieu_nguoi_id, "— Chọn người dùng —");
+  const gtTim = h("input", { type: "search", placeholder: "Gõ tên / SĐT / mã khách…" }), gtKq = h("div", { class: "nho" }), gtDang = h("div", { class: "nho" }, gtKhach ? "Đang chọn: " + gtKhach.nhan : "");
+  let henGt;
+  gtTim.oninput = () => { clearTimeout(henGt); henGt = setTimeout(async () => {
+    const q = gtTim.value.trim(); gtKq.replaceChildren(); if (q.length < 2) return;
+    const d = await api("GET", "/api/khach?so_dong=6&q=" + encodeURIComponent(q)).catch(() => null);
+    gtKq.replaceChildren(...((d && d.khach) || []).filter((x) => x.id !== k.id).map((x) => h("a", { href: "#", style: "display:block;padding:2px 0", onclick: (e) => {
+      e.preventDefault(); gtKhach = { id: x.id, nhan: `${x.ma_kh} — ${x.ten}` }; gtDang.textContent = "Đang chọn: " + gtKhach.nhan; gtKq.replaceChildren(); gtTim.value = ""; } }, `${x.ma_kh} — ${x.ten} ${x.sdt || ""}`)));
+  }, 350); };
+  const vungGt = h("div", { style: "display:grid;gap:6px" });
+  const veGt = () => vungGt.replaceChildren(gtLoai, gtLoai.value === "khach" ? [gtTim, gtKq, gtDang] : gtLoai.value === "nguoi" ? gtNguoi : "");
+  gtLoai.onchange = veGt; veGt();
+
+  const truong = dangDung(S.ch.truong_rieng).filter((t) => !(moi && t.an_khi_them)).map((t) => [t, oTruongRieng(t, (k.truong_rieng || {})[t.ma])]);
+  const dsLh = h("div", { class: "ds-lh" }, (k.lien_he || []).map((x) => theLienHe(x)));
+  const nhan = (ma, mac, e, bb) => anTr(ma) ? null : h("label", { class: "o-form" }, h("span", { class: (bb ?? bbTr(ma)) ? "bat-buoc" : "" }, tenTr(ma, mac)), e);
+
+  const cot1 = h("section", { class: "the cot-form" }, h("h3", {}, "Thông tin khách hàng"),
+    nhan("ten", "Tên KH/DN", o.ten, true), nhan("sdt", "Số ĐT", h("div", {}, o.sdt, baoTrung(o.sdt, "sdt", k.id, k.sdt)), true), nhan("sdt_phu", "Số ĐT khác", o.sdt_phu),
+    nhan("dia_chi", "Địa chỉ", o.dia_chi), nhan("tinh", "Tỉnh/TP", o.tinh), nhan("quan_huyen", "Quận/Huyện", o.quan_huyen), nhan("phuong_xa", "Phường/Xã", o.phuong_xa),
+    nhan("quoc_gia", "Quốc gia", o.quoc_gia), nhan("gioi_tinh", "Giới tính", o.gioi_tinh), nhan("ngay_sinh", "Sinh nhật / Ngày thành lập", o.ngay_sinh),
+    nhan("ma_so_thue", "Mã số thuế", h("div", {}, o.ma_so_thue, baoTrung(o.ma_so_thue, "mst", k.id, k.ma_so_thue))),
+    nhan("email", "Email", h("div", {}, o.email, baoTrung(o.email, "email", k.id, k.email))),
+    truong.map(([t, e]) => h("label", { class: "o-form" }, h("span", { class: t.bat_buoc && !["nhan", "hop_tich"].includes(t.kieu) ? "bat-buoc" : "" }, t.ten), e)),
+    h("datalist", { id: "ds-tinh" }, TINH_TP.map((x) => h("option", { value: x }))));
+  const cot2 = h("section", { class: "the cot-form cot-lh" }, h("h3", {}, "Người liên hệ"), dsLh,
+    h("button", { class: "nut", type: "button", onclick: () => dsLh.append(theLienHe({ chinh: !dsLh.children.length })) }, "+ Thêm người liên hệ"));
+  const cot3 = h("section", { class: "the cot-form" }, h("h3", {}, "Thông tin bổ sung"),
+    nhan("nguon_ids", "Nguồn", nguon), nhan("nhom_id", "Nhóm khách hàng", o.nhom_id), nhan("mo_hinh_id", "Mô hình hoạt động", o.mo_hinh_id),
+    nhan("giai_doan_id", "Mối quan hệ", h("div", {}, moi ? (S.ch.giai_doan.find((g) => g.mac_dinh) || {}).ten || "—" : tenGd(k.giai_doan_id),
+      h("div", { class: "nho" }, moi ? "Khách mới vào mối quan hệ mặc định; đổi ở trang khách." : "Đổi ở trang khách.")), true),
+    phuTrach ? nhan("phu_trach_id", "Sales owner", phuTrach, true) : null,
+    nhan("gioi_thieu", "Người giới thiệu", vungGt), nhan("ghi_chu", "Ghi chú", o.ghi_chu));
+
+  const layDuLieu = () => {
+    const d = {};
+    for (const [f, e] of Object.entries(o)) d[f] = f.endsWith("_id") ? (e.value ? +e.value : null) : e.value;
+    if (!d.sdt) d.sdt = null;
+    d.nguon_ids = [...nguon.querySelectorAll("input:checked")].map((i) => +i.value);
+    d.lien_he = [...dsLh.children].map((c) => c.layGiaTri());
+    d.truong_rieng = Object.fromEntries(truong.filter(([t]) => t.kieu !== "nhan").map(([t, e]) => [t.ma, e.layGiaTri()]));
+    if (phuTrach) d.phu_trach_id = +phuTrach.value;
+    d.gioi_thieu_khach_id = gtLoai.value === "khach" && gtKhach ? gtKhach.id : null;
+    d.gioi_thieu_nguoi_id = gtLoai.value === "nguoi" && gtNguoi.value ? +gtNguoi.value : null;
+    for (const ma of ["sdt_phu", "dia_chi", "tinh", "quan_huyen", "phuong_xa", "quoc_gia", "gioi_tinh", "ngay_sinh", "ma_so_thue", "email", "nhom_id", "mo_hinh_id", "ghi_chu"])
+      if (anTr(ma) && moi) delete d[ma];
+    return d;
+  };
+  const luu = async (themTiep, nut) => {
+    nut.disabled = true;
+    try {
+      const d = layDuLieu();
+      const r = await thu(() => moi ? api("POST", "/api/khach", d) : api("PUT", "/api/khach/" + k.id, d));
+      thongBao(moi ? `Đã thêm khách ${r.ma_kh}` : "Đã lưu");
+      if (themTiep) { dieuHuong("#/khach/them"); chay(); } else dieuHuong("#/khach/" + (r.gop_vao || r.id));
+    } catch (_) { /* đã báo lỗi */ } finally { nut.disabled = false; }
+  };
+  const nutHuy = h("button", { class: "nut", onclick: () => dieuHuong(moi ? "#/khach" : "#/khach/" + k.id) }, "Huỷ");
+  const nutTiep = moi ? h("button", { class: "nut", onclick: (e) => luu(true, e.target) }, "Lưu và thêm KH khác") : null;
+  const nutLuu = h("button", { class: "nut chinh", onclick: (e) => luu(false, e.target) }, moi ? "Thêm mới" : "Lưu");
+  khung("khach", "Khách hàng", tabKhach("ds"), [
+    h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1" }, tieuDe), nutHuy, nutTiep, nutLuu),
+    h("div", { class: "form-3-cot" }, cot1, cot2, cot3)]);
+  o.ten.focus();
+}
+
+// Hộp chờ: hộp nhỏ (tên + kênh + mã kênh), sửa hộp chờ cũng dùng hộp này.
 async function formKhach(k, hopCho) {
   const moi = !k; k = k || {};
-  const laHopCho = moi ? hopCho : k.trang_thai === "cho";
-  const o = {
-    ten: h("input", { value: k.ten || "", required: true }), sdt: h("input", { value: k.sdt || "", inputmode: "tel" }), sdt_phu: h("input", { value: k.sdt_phu || "" }),
-    email: h("input", { type: "email", value: k.email || "" }), tinh: h("input", { value: k.tinh || "" }), dia_chi: h("input", { value: k.dia_chi || "" }),
-    loai_khach: h("select", {}, Object.entries(LOAI_KHACH).map(([v, t]) => h("option", { value: v, selected: (k.loai_khach || "ca_nhan") === v }, t))),
-    nhom_id: chon(dangDung(S.ch.nhom), k.nhom_id, "—"), nguon_id: chon(dangDung(S.ch.nguon), k.nguon_id, "—"),
-    ghi_chu: h("textarea", { rows: 2 }, k.ghi_chu || ""),
-  };
-  const phuTrach = moi && chuyenKhachDuoc() && !laHopCho ? chon(dangDung(S.ch.nguoi_dung), S.toi.id) : null;
-  const kenh = moi && laHopCho ? { kenh: h("select", {}, Object.entries(TEN_KENH).map(([v, t]) => h("option", { value: v }, t))), ma: h("input", { placeholder: "Mã / ID khách trên kênh" }), ten: h("input", { placeholder: "Tên hiển thị trên kênh" }) } : null;
-  const truong = dangDung(S.ch.truong_rieng).map((t) => [t, oTruongRieng(t, (k.truong_rieng || {})[t.ma])]);
-  const baoSdt = h("div");
-  let hen;
-  o.sdt.oninput = () => {
-    clearTimeout(hen); baoSdt.replaceChildren();
-    const v = o.sdt.value.trim(); if (v.replace(/\D/g, "").length < 9 || v === (k.sdt || "")) return;
-    hen = setTimeout(async () => {
-      const r = await api("GET", "/api/khach/kiem-sdt?sdt=" + encodeURIComponent(v)).catch(() => null);
-      if (!r) return;
-      if (!r.hop_le) baoSdt.replaceChildren(h("span", { class: "loi-o" }, r.loi));
-      else if (r.trung && r.trung.khach_id !== k.id) baoSdt.replaceChildren(h("div", { class: "canh-bao" }, `Số này đã có khách ${r.trung.ma_kh}`,
-        r.trung.ten ? ` (${r.trung.ten})` : "", r.trung.phu_trach ? ` — ${r.trung.phu_trach} đang phụ trách.` : ".",
-        r.trung.khach_id ? [" ", h("a", { href: "#/khach/" + r.trung.khach_id, onclick: () => document.querySelector(".lop-phu")?.remove() }, "Mở khách này")] : "",
-        laHopCho && !moi ? " Lưu sẽ GỘP hộp chờ này vào khách đó." : ""));
-    }, 400);
-  };
+  const o = { ten: h("input", { value: k.ten || "" }), sdt: h("input", { value: k.sdt || "", inputmode: "tel", placeholder: "Có SĐT thì thành khách chính" }),
+    nguon_id: chon(dangDung(S.ch.nguon), (k.nguon_ids || [])[0], "—"), ghi_chu: h("textarea", { rows: 2 }, k.ghi_chu || "") };
+  const kenh = moi ? { kenh: h("select", {}, Object.entries(TEN_KENH).map(([v, t]) => h("option", { value: v }, t))), ma: h("input", { placeholder: "Mã / ID khách trên kênh" }), ten: h("input", { placeholder: "Tên hiển thị trên kênh" }) } : null;
   const nhan = (t, bb, oo, rong) => h("label", { class: rong ? "rong" : "" }, h("span", { class: bb ? "bat-buoc" : "" }, t), oo);
-  const than = h("div", { class: "luoi-form" },
-    nhan("Tên khách hàng / doanh nghiệp", true, o.ten, true),
-    nhan("Số điện thoại", !laHopCho, h("div", {}, o.sdt, baoSdt)), nhan("SĐT khác", false, o.sdt_phu),
-    nhan("Email", false, o.email), nhan("Loại khách", false, o.loai_khach), nhan("Nhóm khách", false, o.nhom_id), nhan("Nguồn", false, o.nguon_id),
-    phuTrach ? nhan("Người phụ trách", true, phuTrach) : null, nhan("Tỉnh / TP", false, o.tinh), nhan("Địa chỉ", false, o.dia_chi, true),
-    kenh ? [nhan("Kênh", true, kenh.kenh), nhan("Mã khách trên kênh", true, kenh.ma), nhan("Tên hiển thị", false, kenh.ten, true)] : null,
-    truong.map(([t, oo]) => nhan(t.ten, t.bat_buoc && !laHopCho, oo, t.kieu === "chu_dai" || t.kieu === "chon_nhieu")),
-    nhan("Ghi chú", false, o.ghi_chu, true));
-  const luu = async () => {
-    const d = {};
-    for (const [f, oo] of Object.entries(o)) d[f] = f.endsWith("_id") ? (oo.value ? +oo.value : null) : oo.value;
-    if (!d.sdt) d.sdt = null;
-    d.truong_rieng = Object.fromEntries(truong.map(([t, oo]) => [t.ma, oo.layGiaTri()]));
-    if (phuTrach) d.phu_trach_id = +phuTrach.value;
+  const than = h("div", { class: "luoi-form" }, nhan("Tên khách", true, o.ten, true), nhan("Số điện thoại", false, h("div", {}, o.sdt, baoTrung(o.sdt, "sdt", k.id, k.sdt))),
+    nhan("Nguồn", false, o.nguon_id), kenh ? [nhan("Kênh", true, kenh.kenh), nhan("Mã khách trên kênh", true, kenh.ma), nhan("Tên hiển thị", false, kenh.ten, true)] : null,
+    nhan("Ghi chú", false, o.ghi_chu, true), !moi ? h("p", { class: "nho rong", style: "margin:0" }, "Thêm SĐT: số đã là khách cũ thì hộp chờ này được GỘP vào khách đó.") : null);
+  await hop(moi ? "Thêm khách vào Hộp chờ" : "Sửa khách Hộp chờ", than, [{ ten: "Lưu", lam: async () => {
+    const d = { ten: o.ten.value, sdt: o.sdt.value || null, ghi_chu: o.ghi_chu.value, nguon_ids: o.nguon_id.value ? [+o.nguon_id.value] : [] };
     if (kenh) d.kenh = [{ kenh: kenh.kenh.value, ma: kenh.ma.value, ten_hien_thi: kenh.ten.value }];
     const r = await thu(() => moi ? api("POST", "/api/khach", d) : api("PUT", "/api/khach/" + k.id, d));
     if (r.gop_vao !== undefined) { thongBao(`Đã gộp vào khách ${r.ma_kh} (cùng SĐT)`); dieuHuong(r.gop_vao ? "#/khach/" + r.gop_vao : "#/hop-cho"); }
-    else { thongBao(moi ? "Đã thêm khách" : "Đã lưu"); dieuHuong("#/khach/" + r.id); }
+    else { thongBao(moi ? "Đã thêm vào Hộp chờ" : "Đã lưu"); dieuHuong("#/khach/" + r.id); }
     chay();
-  };
-  await hop(moi ? (laHopCho ? "Thêm khách vào Hộp chờ" : "Thêm khách hàng") : "Sửa thông tin khách", than, [{ ten: "Lưu", lam: luu }]);
+  } }]);
 }
 
 // ---------------------------------------------------------------- chi tiết khách
@@ -334,13 +448,22 @@ async function trangCtKhach(id, tab) {
       h("span", {}, "Người phụ trách"), oPhuTrach, h("span", {}, "Người liên quan"), lienQuan),
     h("div", { class: "khoi ba-so" }, h("div", {}, h("b", {}, k.lien_he_cuoi ? ngay(k.lien_he_cuoi) : "—"), h("span", { class: "nho" }, "Liên hệ cuối")),
       h("div", {}, h("b", {}, k.so_tuong_tac), h("span", { class: "nho" }, "Tương tác")), h("div", {}, h("b", {}, "—"), h("span", { class: "nho" }, "Đơn hàng (đợt 4)"))),
-    h("div", { class: "khoi dong-tt" }, dong("Nguồn", k.nguon_id ? tenNguon(k.nguon_id) : ""), dong("Nhóm khách", k.nhom_id ? tenNhom(k.nhom_id) : ""),
-      dong("Loại khách", LOAI_KHACH[k.loai_khach]), dong("SĐT khác", k.sdt_phu), dong("Tỉnh / TP", k.tinh), dong("Địa chỉ", k.dia_chi),
+    (k.lien_he || []).length ? h("div", { class: "khoi" }, h("div", { class: "nho", style: "margin-bottom:6px" }, "Người liên hệ"),
+      k.lien_he.map((x) => h("div", { style: "margin-bottom:6px" }, h("b", {}, [x.danh_xung, x.ten].filter(Boolean).join(" ") || "—"), x.chinh ? h("span", { class: "nho" }, " · liên hệ chính") : "",
+        x.chuc_vu ? h("div", { class: "nho" }, x.chuc_vu) : null, x.sdt ? h("div", {}, h("a", { href: "tel:" + x.sdt }, "📞 " + x.sdt)) : null, x.email ? h("div", {}, "✉ " + x.email) : null))) : null,
+    h("div", { class: "khoi dong-tt" }, dong(tenTr("nguon_ids", "Nguồn"), (k.nguon_ids || []).map((n, i) => tenNguon(n) + (i === 0 && n === k.nguon_id ? " (đầu tiên)" : "")).join(", ")),
+      dong(tenTr("nhom_id", "Nhóm khách hàng"), k.nhom_id ? tenNhom(k.nhom_id) : ""), dong(tenTr("mo_hinh_id", "Mô hình hoạt động"), k.mo_hinh_id ? tenMoHinh(k.mo_hinh_id) : ""),
+      dong(tenTr("sdt_phu", "Số ĐT khác"), k.sdt_phu), dong(tenTr("dia_chi", "Địa chỉ"), [k.dia_chi, k.phuong_xa, k.quan_huyen, k.tinh].filter(Boolean).join(", ")),
+      k.quoc_gia && k.quoc_gia !== "Việt Nam" ? dong(tenTr("quoc_gia", "Quốc gia"), k.quoc_gia) : null,
+      dong(tenTr("gioi_tinh", "Giới tính"), GT[k.gioi_tinh || ""]), dong(tenTr("ngay_sinh", "Sinh nhật / Ngày thành lập"), k.ngay_sinh ? ngay(k.ngay_sinh) : ""),
+      dong(tenTr("ma_so_thue", "Mã số thuế"), k.ma_so_thue),
+      dong(tenTr("gioi_thieu", "Người giới thiệu"), k.gioi_thieu_khach ? (k.gioi_thieu_khach.id ? h("a", { href: "#/khach/" + k.gioi_thieu_khach.id }, `${k.gioi_thieu_khach.ma_kh} — ${k.gioi_thieu_khach.ten}`) : k.gioi_thieu_khach.ma_kh)
+        : k.gioi_thieu_nguoi_id ? tenNguoi(k.gioi_thieu_nguoi_id) : ""),
       dangDung(S.ch.truong_rieng).map((t) => dong(t.ten, giaTriTruong(t))), dong("Ghi chú", k.ghi_chu),
       dong("Người tạo", k.tao_boi_id ? tenNguoi(k.tao_boi_id) : ""), dong("Ngày tạo", ngayGio(k.tao_luc)),
       k.ly_do_giai_doan ? dong("Lý do (giai đoạn)", k.ly_do_giai_doan) : null),
     h("div", { class: "khoi", style: "display:flex;gap:8px;flex-wrap:wrap" },
-      k.sua_duoc ? h("button", { class: "nut", onclick: () => formKhach(k) }, "Sửa thông tin") : null,
+      k.sua_duoc ? h("button", { class: "nut", onclick: () => hopCho ? formKhach(k) : dieuHuong(`#/khach/${k.id}/sua`) }, "Sửa thông tin") : null,
       co("merge_khach") ? h("button", { class: "nut", onclick: () => gopKhach(k) }, "Gộp khách trùng") : null,
       co("khach_hang", "xoa") || co("khach_phong_ban", "xoa") ? h("button", { class: "nut do", onclick: async () => { if (!(await xacNhan(`Xoá khách ${k.ten}? (vào thùng rác, người có quyền khôi phục được)`))) return; await thu(() => api("DELETE", "/api/khach/" + k.id)); thongBao("Đã xoá"); dieuHuong(hopCho ? "#/hop-cho" : "#/khach"); } }, "Xoá") : null));
 
@@ -376,10 +499,13 @@ function tabKenh(k) {
 }
 
 const TEN_HD = { tao: "Tạo khách", sua: "Sửa thông tin", doi_giai_doan: "Đổi mối quan hệ", doi_phu_trach: "Đổi người phụ trách", them_lien_quan: "Thêm người liên quan", bo_lien_quan: "Bỏ người liên quan", them_kenh: "Thêm mã kênh", xoa: "Xoá", khoi_phuc: "Khôi phục", gop: "Gộp khách" };
-const TEN_TRUONG = { ten: "Tên", sdt: "SĐT", sdt_phu: "SĐT khác", email: "Email", dia_chi: "Địa chỉ", tinh: "Tỉnh", loai_khach: "Loại khách", nhom_id: "Nhóm", nguon_id: "Nguồn", ghi_chu: "Ghi chú", trang_thai: "Trạng thái", giai_doan_id: "Mối quan hệ", phu_trach_id: "Người phụ trách", truong_rieng: "Trường riêng" };
+const TEN_TRUONG = { ten: "Tên", sdt: "SĐT", sdt_phu: "SĐT khác", email: "Email", dia_chi: "Địa chỉ", tinh: "Tỉnh", loai_khach: "Loại khách", nhom_id: "Nhóm khách hàng", nguon_id: "Nguồn đầu tiên", nguon_ids: "Nguồn", ghi_chu: "Ghi chú", trang_thai: "Trạng thái", giai_doan_id: "Mối quan hệ", phu_trach_id: "Người phụ trách", truong_rieng: "Trường riêng",
+  gioi_tinh: "Giới tính", ngay_sinh: "Sinh nhật / Ngày thành lập", ma_so_thue: "Mã số thuế", quoc_gia: "Quốc gia", quan_huyen: "Quận/Huyện", phuong_xa: "Phường/Xã", mo_hinh_id: "Mô hình hoạt động", gioi_thieu_khach_id: "Khách giới thiệu", gioi_thieu_nguoi_id: "Người dùng giới thiệu", lien_he: "Người liên hệ" };
 function moTaGiaTri(f, v) {
   if (v === null || v === undefined || v === "") return "—";
   if (f === "giai_doan_id") return tenGd(v); if (f === "phu_trach_id" || f === "nguoi_dung_id") return tenNguoi(v);
+  if (f === "nguon_ids") return v.map(tenNguon).join(", "); if (f === "mo_hinh_id") return tenMoHinh(v); if (f === "gioi_thieu_nguoi_id") return tenNguoi(v);
+  if (f === "gioi_tinh") return GT[v] || v; if (f === "lien_he") return v.map((x) => [x.ten, x.sdt].filter(Boolean).join(" ")).join("; ") || "—";
   if (f === "nguon_id") return tenNguon(v); if (f === "nhom_id") return tenNhom(v); if (f === "loai_khach") return LOAI_KHACH[v] || v;
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
@@ -410,13 +536,14 @@ async function gopKhach(k) {
 
 // ---------------------------------------------------------------- cài đặt (05/12/2026 Lượt 0: hiện theo ô quyền của nhóm)
 const DM = {
-  giai_doan: ["Mối quan hệ (giai đoạn)", [["ten", "Tên", "chu"], ["mau", "Màu", "mau"], ["dinh_nghia", "Định nghĩa (hiện khi rê chuột)", "chu_dai"], ["thu_tu", "Thứ tự", "so"], ["mac_dinh", "Mặc định cho khách mới", "co"], ["can_ly_do", "Bắt buộc ghi lý do", "co"], ["an", "Ẩn", "co"]]],
-  nguon: ["Nguồn khách", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
-  nhom: ["Nhóm khách", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
-  truong_rieng: ["Trường riêng", [["ten", "Tên trường", "chu"], ["kieu", "Kiểu", "kieu"], ["lua_chon", "Danh sách chọn (mỗi dòng 1 lựa chọn)", "ds"], ["bat_buoc", "Bắt buộc", "co"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  giai_doan: ["Mối quan hệ", [["ten", "Tên", "chu"], ["mau", "Màu", "mau"], ["so_ngay_dung_quen", "Số ngày đừng quên", "so_trong"], ["dinh_nghia", "Mô tả / định nghĩa (hiện khi rê chuột)", "chu_dai"], ["thu_tu", "Thứ tự", "so"], ["mac_dinh", "Mặc định cho khách mới", "co"], ["can_ly_do", "Bắt buộc ghi lý do", "co"], ["an", "Ẩn", "co"]]],
+  nguon: ["Nguồn khách hàng", [["ten", "Tên", "chu"], ["cha_id", "Nguồn cha", "nguon_cha"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  nhom: ["Nhóm khách hàng", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  mo_hinh: ["Mô hình hoạt động", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  truong_rieng: ["Định nghĩa dữ liệu", [["ten", "Tên thuộc tính", "chu"], ["ma", "Mã", "ma"], ["kieu", "Dạng dữ liệu", "kieu"], ["lua_chon", "Danh sách chọn (mỗi dòng 1 lựa chọn; dạng Nhãn: chữ hiển thị)", "ds"], ["bat_buoc", "Bắt buộc", "co"], ["an_khi_them", "Ẩn khi thêm mới", "co"], ["do_rong", "Độ rộng cột (1x = 100px)", "so"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
   mau_trao_doi: ["Khung trao đổi mẫu", [["ten", "Tên", "chu"], ["noi_dung", "Nội dung", "chu_dai"]]],
 };
-const KIEU = { chu: "Chữ", chu_dai: "Chữ dài", so: "Số", ngay: "Ngày", chon_1: "Chọn 1", chon_nhieu: "Chọn nhiều" };
+const KIEU = { chu: "Chữ 1 dòng", so: "Số", chu_dai: "Chữ nhiều dòng", hop_tich: "Ô tích", chon_1: "Chọn 1", chon_nhieu: "Chọn nhiều", nhan: "Nhãn (chỉ hiện chữ)", lien_ket: "Đường link", ngay_gio: "Ngày giờ", ngay: "Ngày" };
 const GIOI_TINH = { nam: "Nam", nu: "Nữ", khac: "Khác" };
 const TAB_CD = [
   ["phan_quyen", "Phân quyền", () => co("quan_ly_quyen")],
@@ -682,11 +809,27 @@ function caiDatHeThong() {
       h("div", { class: "nho" }, "Không tắt được — để 1 số điện thoại chỉ có 1 khách (chống trùng).")));
 }
 
+function bangTruongHeThong() {
+  const sua = co("cai_dat_crm", "sua"), ch = S.ch.cau_hinh_truong || {};
+  const o = {};
+  const bang = h("table", { class: "bang" }, h("thead", {}, h("tr", {}, ["Trường hệ thống", "Tên hiển thị", "Bắt buộc", "Ẩn"].map((t) => h("th", {}, t)))),
+    h("tbody", {}, Object.entries(ch).map(([ma, c]) => {
+      o[ma] = { ten: h("input", { value: c.ten, disabled: !sua }), bat_buoc: h("input", { type: "checkbox", checked: c.bat_buoc, disabled: !sua || !c.doi_bat_buoc }),
+        an: h("input", { type: "checkbox", checked: c.an, disabled: !sua || !c.doi_bat_buoc }) };
+      return h("tr", {}, h("td", { class: "nho" }, ma), h("td", {}, o[ma].ten), h("td", {}, o[ma].bat_buoc), h("td", {}, o[ma].an));
+    })));
+  return h("div", { class: "the", style: "margin-bottom:14px" }, h("div", { class: "dau-nhom" }, h("b", { style: "flex:1" }, "Trường hệ thống của khách (chỉ đổi tên hiển thị / bắt buộc / ẩn)"),
+    sua ? h("button", { class: "nut chinh", onclick: async () => {
+      const d = Object.fromEntries(Object.entries(o).map(([ma, e]) => [ma, ch[ma].doi_bat_buoc ? { ten: e.ten.value, bat_buoc: e.bat_buoc.checked, an: e.an.checked } : { ten: e.ten.value }]));
+      await thu(() => api("PUT", "/api/cau-hinh-truong", d)); thongBao("Đã lưu"); await napCauHinh(); chay();
+    } }, "Lưu trường hệ thống") : null), h("div", { class: "bang-cuon" }, bang));
+}
+
 function caiDatDanhMuc(ma) {
   const [, truong] = DM[ma];
   const ds = S.ch[ma], sua = co("cai_dat_crm", "sua");
-  const hien = (x, [f, , kieu]) => kieu === "co" ? (x[f] ? "✓" : "") : kieu === "mau" ? h("span", { class: "nhan-gd", style: `background:${x[f]}` }, x[f]) : kieu === "kieu" ? KIEU[x[f]] : kieu === "ds" ? (x[f] || []).join(", ") : x[f];
-  return [h("div", { class: "thanh-loc" }, h("div", { style: "flex:1" }, ma === "truong_rieng" ? h("span", { class: "nho" }, "Xoá trường = ẩn đi (dữ liệu khách cũ vẫn giữ).") : null), sua ? h("button", { class: "nut chinh", onclick: () => formDanhMuc(ma) }, "+ Thêm") : null),
+  const hien = (x, [f, , kieu]) => kieu === "nguon_cha" ? (x[f] ? tenNguon(x[f]) : "") : kieu === "co" ? (x[f] ? "✓" : "") : kieu === "mau" ? h("span", { class: "nhan-gd", style: `background:${x[f]}` }, x[f]) : kieu === "kieu" ? KIEU[x[f]] : kieu === "ds" ? (x[f] || []).join(", ") : x[f];
+  return [ma === "truong_rieng" ? bangTruongHeThong() : null, h("div", { class: "thanh-loc" }, h("div", { style: "flex:1" }, ma === "truong_rieng" ? h("span", { class: "nho" }, "Trường tự tạo. Xoá trường = ẩn đi (dữ liệu khách cũ vẫn giữ).") : null), sua ? h("button", { class: "nut chinh", onclick: () => formDanhMuc(ma) }, "+ Thêm") : null),
     h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {}, truong.map(([, t]) => h("th", {}, t)), h("th", {}))),
       h("tbody", {}, ds.map((x) => h("tr", { onclick: sua ? () => formDanhMuc(ma, x) : null }, truong.map((t) => h("td", { style: t[2] === "chu_dai" ? "white-space:normal;max-width:360px" : "" }, hien(x, t))),
         h("td", {}, sua ? h("button", { class: "nut do", onclick: async (e) => { e.stopPropagation(); if (!(await xacNhan(`Xoá "${x.ten}"? Đang có khách dùng thì chỉ ẩn đi.`))) return; await thu(() => api("DELETE", `/api/cai-dat/${ma}/${x.id}`)); await napCauHinh(); chay(); } }, "Xoá") : null))))))];
@@ -700,7 +843,10 @@ async function formDanhMuc(ma, x) {
     let e;
     if (kieu === "co") e = h("input", { type: "checkbox", checked: x[f] });
     else if (kieu === "mau") e = h("input", { type: "color", value: x[f] || "#0f766e" });
-    else if (kieu === "so") e = h("input", { type: "number", value: x[f] ?? (S.ch[ma].length) });
+    else if (kieu === "so") e = h("input", { type: "number", value: x[f] ?? (f === "do_rong" ? 1 : S.ch[ma].length) });
+    else if (kieu === "so_trong") e = h("input", { type: "number", min: 1, value: x[f] ?? "", placeholder: "Để trống = không nhắc" });
+    else if (kieu === "ma") e = h("input", { value: x[f] || "(tự sinh từ tên, không đổi được)", disabled: true });
+    else if (kieu === "nguon_cha") e = chonCay(S.ch.nguon, x[f], "— (không có)", x.id ? conChau(S.ch.nguon, x.id) : null);
     else if (kieu === "chu_dai") e = h("textarea", { rows: 4 }, x[f] || "");
     else if (kieu === "ds") e = h("textarea", { rows: 4 }, (x[f] || []).join("\n"));
     else if (kieu === "kieu") e = h("select", {}, Object.entries(KIEU).map(([v, tt]) => h("option", { value: v, selected: (x[f] || "chu") === v }, tt)));
@@ -710,7 +856,10 @@ async function formDanhMuc(ma, x) {
   }));
   await hop((x.id ? "Sửa " : "Thêm ") + ten.toLowerCase(), than, [{ ten: "Lưu", lam: async () => {
     const d = {};
-    for (const [f, [e, kieu]] of Object.entries(o)) d[f] = kieu === "co" ? e.checked : kieu === "so" ? +e.value : kieu === "ds" ? e.value.split("\n").map((s) => s.trim()).filter(Boolean) : e.value;
+    for (const [f, [e, kieu]] of Object.entries(o)) {
+      if (kieu === "ma") continue;
+      d[f] = kieu === "co" ? e.checked : kieu === "so" ? +e.value : kieu === "so_trong" || kieu === "nguon_cha" ? (e.value ? +e.value : null) : kieu === "ds" ? e.value.split("\n").map((s) => s.trim()).filter(Boolean) : e.value;
+    }
     await thu(() => x.id ? api("PUT", `/api/cai-dat/${ma}/${x.id}`, d) : api("POST", `/api/cai-dat/${ma}`, d));
     thongBao("Đã lưu"); await napCauHinh(); chay();
   } }]);
@@ -743,6 +892,8 @@ async function chay() {
     if (!S.toi) { try { await napToi(); } catch (_) { return; } }
     if (luot !== dangChay) return;
     if (!S.toi.cong_ty_id) { document.getElementById("app").replaceChildren(h("div", { class: "trong" }, "Tài khoản chưa được thêm vào công ty nào. Nhờ Quản trị thêm.")); return; }
+    if (p[0] === "khach" && p[1] === "them") return await trangFormKhach(null);
+    if (p[0] === "khach" && p[1] && p[2] === "sua") { const k = await thu(() => api("GET", "/api/khach/" + p[1])); return k.trang_thai === "cho" ? trangCtKhach(k.id) : await trangFormKhach(k); }
     if (p[0] === "khach" && p[1]) return await trangCtKhach(+p[1], p[2]);
     if (p[0] === "hop-cho") return await trangDsKhach(true);
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);

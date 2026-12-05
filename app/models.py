@@ -25,6 +25,8 @@ class CongTy(Base):
     # 05/12/2026 Lượt 0: dấu ngăn mã khách (Getfly: KH/2026/019233), bộ đếm mã tiếp thị liên kết UC0001.
     ngan_ma_kh: Mapped[str | None] = mapped_column(String(3), default="/", nullable=True)
     so_dem_tiep_thi: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
+    # 05/12/2026 Lượt 1: trường hệ thống của khách — đổi tên hiển thị / bắt buộc / ẩn. {mã: {"ten", "bat_buoc", "an"}}
+    cau_hinh_truong: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
 
 
 class BoPhan(Base):
@@ -115,10 +117,23 @@ class GiaiDoan(Base):
     mac_dinh: Mapped[bool] = mapped_column(Boolean, default=False)  # khách mới vào giai đoạn này
     can_ly_do: Mapped[bool] = mapped_column(Boolean, default=False)  # vd "Thất bại": bắt buộc ghi lý do
     an: Mapped[bool] = mapped_column(Boolean, default=False)
+    # 05/12/2026 Lượt 1: quá số ngày này không liên hệ -> lọc "Đừng quên".
+    so_ngay_dung_quen: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class NguonKhach(Base):
     __tablename__ = "nguon_khach"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+    cha_id: Mapped[int | None] = mapped_column(ForeignKey("nguon_khach.id"), nullable=True)  # 05/12/2026 Lượt 1: nguồn cha
+
+
+class MoHinhKhach(Base):
+    """MÔ HÌNH HOẠT ĐỘNG (05/12/2026 Lượt 1) — thay 'Loại khách' cố định của 0.1.0."""
+    __tablename__ = "mo_hinh_khach"
     id: Mapped[int] = mapped_column(primary_key=True)
     cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
     ten: Mapped[str] = mapped_column(String(120))
@@ -135,7 +150,8 @@ class NhomKhach(Base):
     an: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
-KIEU_TRUONG = ("chu", "chu_dai", "so", "ngay", "chon_1", "chon_nhieu")
+# 05/12/2026 Lượt 1: 10 dạng như "Định nghĩa dữ liệu" (Text Input, Numeric, Text Area, Checkbox, Select 1 / nhiều, Label, Weblink, Datetime, Date).
+KIEU_TRUONG = ("chu", "so", "chu_dai", "hop_tich", "chon_1", "chon_nhieu", "nhan", "lien_ket", "ngay_gio", "ngay")
 
 
 class TruongRieng(Base):
@@ -151,6 +167,8 @@ class TruongRieng(Base):
     bat_buoc: Mapped[bool] = mapped_column(Boolean, default=False)
     thu_tu: Mapped[int] = mapped_column(Integer, default=0)
     an: Mapped[bool] = mapped_column(Boolean, default=False)
+    an_khi_them: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # Lượt 1
+    do_rong: Mapped[int | None] = mapped_column(Integer, default=1, nullable=True)  # cột danh sách: 1x = 100px
 
 
 class MauTraoDoi(Base):
@@ -201,8 +219,46 @@ class KhachHang(Base):
     lien_he_cuoi: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     so_tuong_tac: Mapped[int] = mapped_column(Integer, default=0)
     xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # thùng rác
+    # 05/12/2026 Lượt 1 (form "Tạo khách hàng" 3 cột). nguon_id = NGUỒN ĐẦU TIÊN (cố định); mọi nguồn ở bảng khach_nguon.
+    gioi_tinh: Mapped[str | None] = mapped_column(String(10), default="", nullable=True)
+    ngay_sinh: Mapped[str | None] = mapped_column(String(10), default="", nullable=True)  # Sinh nhật / Ngày thành lập
+    ma_so_thue: Mapped[str | None] = mapped_column(String(20), default="", nullable=True, index=True)
+    quoc_gia: Mapped[str | None] = mapped_column(String(80), default="Việt Nam", nullable=True)
+    quan_huyen: Mapped[str | None] = mapped_column(String(100), default="", nullable=True)
+    phuong_xa: Mapped[str | None] = mapped_column(String(100), default="", nullable=True)
+    mo_hinh_id: Mapped[int | None] = mapped_column(ForeignKey("mo_hinh_khach.id"), nullable=True)
+    gioi_thieu_khach_id: Mapped[int | None] = mapped_column(ForeignKey("khach_hang.id"), nullable=True)
+    gioi_thieu_nguoi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
 
     kenh: Mapped[list["MaKenh"]] = relationship(back_populates="khach", cascade="all, delete-orphan")
+
+
+class KhachNguon(Base):
+    """1 khách nhiều nguồn (05/12/2026 Lượt 1)."""
+    __tablename__ = "khach_nguon"
+    __table_args__ = (UniqueConstraint("khach_id", "nguon_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id", ondelete="CASCADE"), index=True)
+    nguon_id: Mapped[int] = mapped_column(ForeignKey("nguon_khach.id"), index=True)
+
+
+class NguoiLienHe(Base):
+    """Người liên hệ của khách (cột 2 form "Tạo khách hàng") — 05/12/2026 Lượt 1."""
+    __tablename__ = "nguoi_lien_he"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id", ondelete="CASCADE"), index=True)
+    danh_xung: Mapped[str] = mapped_column(String(20), default="")
+    ten: Mapped[str] = mapped_column(String(200), default="")
+    chuc_vu: Mapped[str] = mapped_column(String(120), default="")
+    sdt: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    email: Mapped[str] = mapped_column(String(200), default="")
+    ngay_sinh: Mapped[str] = mapped_column(String(10), default="")
+    gioi_tinh: Mapped[str] = mapped_column(String(10), default="")
+    ghi_chu: Mapped[str] = mapped_column(Text, default="")
+    nhan_email: Mapped[bool] = mapped_column(Boolean, default=False)
+    chinh: Mapped[bool] = mapped_column(Boolean, default=False)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class NguoiLienQuan(Base):

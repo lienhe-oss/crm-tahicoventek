@@ -44,17 +44,20 @@ async def _bao_ve(request: Request, call_next):
 
 
 def phien_db():
+    # 05/12/2026: mọi API dùng scope="function" -> GHI XONG (commit) rồi mới trả lời trình duyệt. Mặc định của thư viện là
+    # commit SAU khi đã trả lời -> thao tác ngay sau (mở khách vừa tạo, vào trang sau đăng nhập) đôi khi không thấy dữ liệu,
+    # và nếu commit hỏng thì người dùng vẫn thấy "thành công" (bắt được khi thử Edge).
     with db.phien() as s:
         yield s
 
 
-def nguoi(request: Request, s: Session = Depends(phien_db)) -> bao_mat.NguoiDangDung:
+def nguoi(request: Request, s: Session = Depends(phien_db, scope="function")) -> bao_mat.NguoiDangDung:
     return bao_mat.lay_nguoi(request, s)
 
 
 # ================================================================ đăng nhập
 @app.post("/api/dang-nhap")
-def dang_nhap(request: Request, response: Response, body: dict = Body(...), s: Session = Depends(phien_db)):
+def dang_nhap(request: Request, response: Response, body: dict = Body(...), s: Session = Depends(phien_db, scope="function")):
     ten = str(body.get("ten_dang_nhap", "")).strip().lower()
     if bao_mat.bi_khoa(ten):
         raise HTTPException(429, "Sai mật khẩu nhiều lần. Đợi 15 phút rồi thử lại.")
@@ -75,14 +78,14 @@ def dang_nhap(request: Request, response: Response, body: dict = Body(...), s: S
 
 
 @app.post("/api/dang-xuat")
-def dang_xuat(request: Request, response: Response, s: Session = Depends(phien_db)):
+def dang_xuat(request: Request, response: Response, s: Session = Depends(phien_db, scope="function")):
     bao_mat.huy_phien(s, request.cookies.get(config.TEN_COOKIE))
     response.delete_cookie(config.TEN_COOKIE, path="/")
     return {"ok": True}
 
 
 @app.get("/api/toi")
-def toi(nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def toi(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     ten_nhom = dict(s.execute(select(NhomQuyen.id, NhomQuyen.ten)).all())
     cts = [{"id": ct.id, "ma": ct.ma, "ten": ct.ten, "nhom_quyen": ten_nhom.get(tv.nhom_quyen_id, "")}
            for tv, ct in s.execute(select(ThanhVien, CongTy).join(CongTy, CongTy.id == ThanhVien.cong_ty_id)
@@ -95,7 +98,7 @@ def toi(nd=Depends(nguoi), s: Session = Depends(phien_db)):
 
 
 @app.post("/api/chon-cong-ty")
-def chon_cong_ty(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def chon_cong_ty(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     cid = int(body.get("cong_ty_id", 0))
     tv = s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == nd.nguoi.id, ThanhVien.cong_ty_id == cid,
                                           ThanhVien.dang_dung.is_(True)))
@@ -107,7 +110,7 @@ def chon_cong_ty(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends
 
 
 @app.post("/api/doi-mat-khau")
-def doi_mat_khau(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def doi_mat_khau(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     if not bao_mat.kiem_mat_khau(str(body.get("mat_khau_cu", "")), nd.nguoi.mat_khau):
         raise HTTPException(400, "Mật khẩu cũ không đúng.")
     bao_mat.kiem_do_manh(str(body.get("mat_khau_moi", "")))
@@ -119,7 +122,7 @@ def doi_mat_khau(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends
 
 # ================================================================ cấu hình (ai cũng đọc được để hiện danh sách chọn)
 @app.get("/api/cau-hinh")
-def cau_hinh(nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def cau_hinh(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     if not nd.thanh_vien:
         raise HTTPException(403, "Bạn chưa thuộc công ty nào.")
     ch = cai_dat.doc_cau_hinh(s, nd)
@@ -129,38 +132,38 @@ def cau_hinh(nd=Depends(nguoi), s: Session = Depends(phien_db)):
 
 
 @app.post("/api/cai-dat/{ten}")
-def tao_danh_muc(ten: str, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def tao_danh_muc(ten: str, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_danh_muc(s, nd, ten, body)
 
 
 @app.put("/api/cai-dat/{ten}/{id_}")
-def sua_danh_muc(ten: str, id_: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def sua_danh_muc(ten: str, id_: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_danh_muc(s, nd, ten, body, id_)
 
 
 @app.delete("/api/cai-dat/{ten}/{id_}")
-def xoa_danh_muc(ten: str, id_: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def xoa_danh_muc(ten: str, id_: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.xoa_danh_muc(s, nd, ten, id_)
 
 
 @app.post("/api/nguoi-dung")
-def tao_nguoi_dung(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def tao_nguoi_dung(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_nguoi_dung(s, nd, body)
 
 
 @app.put("/api/nguoi-dung/{nguoi_id}")
-def sua_nguoi_dung(nguoi_id: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def sua_nguoi_dung(nguoi_id: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_nguoi_dung(s, nd, body, nguoi_id)
 
 
 @app.post("/api/nguoi-dung/{nguoi_id}/nghi-viec")
-def nghi_viec(nguoi_id: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def nghi_viec(nguoi_id: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     nhan = body.get("nhan_id")
     return cai_dat.cho_nghi_viec(s, nd, nguoi_id, int(nhan) if nhan else None)
 
 
 @app.get("/api/nguoi-dung/{nguoi_id}/so-khach")
-def so_khach_phu_trach(nguoi_id: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def so_khach_phu_trach(nguoi_id: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     nd.can("quan_ly_nguoi_dung", Q.T, "Nhóm quyền của bạn không xem được người dùng.")
     return {"so_khach": s.scalar(select(func.count()).select_from(KhachHang).where(
         KhachHang.cong_ty_id == nd.cong_ty_id, KhachHang.phu_trach_id == nguoi_id, KhachHang.xoa_luc.is_(None)))}
@@ -168,22 +171,27 @@ def so_khach_phu_trach(nguoi_id: int, nd=Depends(nguoi), s: Session = Depends(ph
 
 # ================================================================ nhóm quyền (Cài đặt -> Phân quyền)
 @app.post("/api/nhom-quyen")
-def tao_nhom_quyen(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def tao_nhom_quyen(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_nhom_quyen(s, nd, body)
 
 
 @app.put("/api/nhom-quyen/{id_}")
-def sua_nhom_quyen(id_: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def sua_nhom_quyen(id_: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_nhom_quyen(s, nd, body, id_)
 
 
 @app.delete("/api/nhom-quyen/{id_}")
-def xoa_nhom_quyen(id_: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def xoa_nhom_quyen(id_: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.xoa_nhom_quyen(s, nd, id_)
 
 
+@app.put("/api/cau-hinh-truong")
+def cau_hinh_truong(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return cai_dat.luu_cau_hinh_truong(s, nd, body)
+
+
 @app.put("/api/quy-tac-ma")
-def quy_tac_ma(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def quy_tac_ma(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return cai_dat.luu_quy_tac_ma(s, nd, body)
 
 
@@ -192,19 +200,19 @@ def quy_tac_ma(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(p
 def ds_khach(q: str = "", giai_doan_id: int | None = None, phu_trach_id: int | None = None,
              nguon_id: int | None = None, nhom_id: int | None = None, hop_cho: bool = False, cua_toi: bool = False,
              trang: int = 1, so_dong: int = 50, sap_xep: str = "moi", nd=Depends(nguoi),
-             s: Session = Depends(phien_db)):
+             s: Session = Depends(phien_db, scope="function")):
     return khach.danh_sach(s, nd, q, giai_doan_id, phu_trach_id, nguon_id, nhom_id, hop_cho, cua_toi, trang,
                            so_dong, sap_xep)
 
 
 @app.post("/api/khach")
-def tao_khach(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def tao_khach(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.tao_khach(s, nd, body)
     return khach.khach_dict(k, day_du=True)
 
 
 @app.get("/api/khach/kiem-sdt")
-def kiem_sdt(sdt: str, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def kiem_sdt(sdt: str, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     """Gõ SĐT ở form thêm khách -> báo ngay nếu đã có (không lộ tên khách người khác phụ trách)."""
     try:
         so = khach.sdt_lib.chuan_hoa(sdt)
@@ -219,20 +227,44 @@ def kiem_sdt(sdt: str, nd=Depends(nguoi), s: Session = Depends(phien_db)):
                                        "ten": k.ten if xem else None, "phu_trach": ng.ho_ten if ng else None}}
 
 
+@app.get("/api/khach/kiem-trung")
+def kiem_trung(sdt: str = "", email: str = "", mst: str = "", tru_id: int | None = None, nd=Depends(nguoi),
+               s: Session = Depends(phien_db, scope="function")):
+    """05/12/2026 Lượt 1: gõ SĐT / email / MST (khách hoặc người liên hệ) ở form -> báo ngay nếu trùng khách khác."""
+    try:
+        so = khach.sdt_lib.chuan_hoa(sdt) if sdt.strip() else None
+    except ValueError as e:
+        return {"hop_le": False, "loi": str(e)}
+    tr = khach.tim_trung(s, nd.cong_ty_id, so, email.strip(), mst.strip(), tru_id=tru_id)
+    if not tr:
+        return {"hop_le": True, "trung": None}
+    k, ly_do = tr
+    xem = khach._co_the_xem(s, nd, k)
+    ng = s.get(NguoiDung, k.phu_trach_id) if k.phu_trach_id else None
+    return {"hop_le": True, "trung": {"ly_do": ly_do, "khach_id": k.id if xem else None, "ma_kh": k.ma_kh,
+                                       "ten": k.ten if xem else None, "phu_trach": ng.ho_ten if ng else None}}
+
+
 def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:
     d = khach.khach_dict(k, day_du=True)
+    d["nguon_ids"] = khach.nguon_cua(s, k.id)
+    d["lien_he"] = khach.lien_he_cua(s, k.id)
+    if k.gioi_thieu_khach_id:
+        g = s.get(KhachHang, k.gioi_thieu_khach_id)
+        xem = bool(g) and khach._co_the_xem(s, nd, g)
+        d["gioi_thieu_khach"] = {"id": g.id if xem else None, "ma_kh": g.ma_kh, "ten": g.ten if xem else None} if g else None
     d["lien_quan"] = list(s.scalars(select(NguoiLienQuan.nguoi_dung_id).where(NguoiLienQuan.khach_id == k.id)))
     d["sua_duoc"] = khach._sua_duoc(s, nd, k)
     return d
 
 
 @app.get("/api/khach/{kid}")
-def xem_khach(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def xem_khach(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return _chi_tiet(s, nd, khach.lay_khach(s, nd, kid))
 
 
 @app.put("/api/khach/{kid}")
-def sua_khach(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def sua_khach(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
     ra = khach.sua_khach(s, nd, k, body)
     if ra.id != k.id:
@@ -243,20 +275,20 @@ def sua_khach(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = 
 
 
 @app.post("/api/khach/{kid}/giai-doan")
-def doi_giai_doan(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def doi_giai_doan(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.doi_giai_doan(s, nd, khach.lay_khach(s, nd, kid), int(body.get("giai_doan_id", 0)), body.get("ly_do", ""))
     return _chi_tiet(s, nd, k)
 
 
 @app.post("/api/khach/{kid}/phu-trach")
-def doi_phu_trach(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def doi_phu_trach(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.doi_phu_trach(s, nd, khach.lay_khach(s, nd, kid), int(body.get("nguoi_dung_id", 0)))
     s.flush()
     return _chi_tiet(s, nd, k) if khach._co_the_xem(s, nd, k) else {"ok": True}
 
 
 @app.post("/api/khach/{kid}/lien-quan")
-def lien_quan(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def lien_quan(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
     khach.them_lien_quan(s, nd, k, int(body.get("nguoi_dung_id", 0)), bo=bool(body.get("bo")))
     s.flush()
@@ -264,7 +296,7 @@ def lien_quan(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = 
 
 
 @app.post("/api/khach/{kid}/kenh")
-def them_kenh(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def them_kenh(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
     khach.can_sua(s, nd, k)
     khach.them_ma_kenh(s, nd, k, body.get("kenh"), body.get("ma"), body.get("ten_hien_thi", ""))
@@ -274,19 +306,19 @@ def them_kenh(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = 
 
 
 @app.delete("/api/khach/{kid}")
-def xoa_khach(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def xoa_khach(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     khach.xoa_khach(s, nd, khach.lay_khach(s, nd, kid))
     return {"ok": True}
 
 
 @app.post("/api/khach/{kid}/khoi-phuc")
-def khoi_phuc(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def khoi_phuc(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     khach.khoi_phuc_khach(s, nd, khach.lay_khach(s, nd, kid, ca_thung_rac=True))
     return {"ok": True}
 
 
 @app.get("/api/thung-rac")
-def thung_rac(nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def thung_rac(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     nd.can("xoa_han_khach", Q.T, "Nhóm quyền của bạn không xem được thùng rác.")
     ds = s.scalars(select(KhachHang).where(KhachHang.cong_ty_id == nd.cong_ty_id, KhachHang.xoa_luc.is_not(None))
                    .order_by(KhachHang.xoa_luc.desc()).limit(500)).all()
@@ -294,7 +326,7 @@ def thung_rac(nd=Depends(nguoi), s: Session = Depends(phien_db)):
 
 
 @app.post("/api/khach/{kid}/gop")
-def gop(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def gop(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     giu = khach.lay_khach(s, nd, kid)
     bo = khach.lay_khach(s, nd, int(body.get("bo_id", 0)))
     khach.gop_khach(s, nd, giu, bo)
@@ -304,12 +336,12 @@ def gop(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depend
 
 
 @app.post("/api/khach/hang-loat")
-def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return khach.hang_loat(s, nd, [int(i) for i in body.get("ids", [])], body.get("hanh_dong", ""), body.get("gia_tri"))
 
 
 @app.get("/api/khach/{kid}/trao-doi")
-def ds_trao_doi(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def ds_trao_doi(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
     ten = dict(s.execute(select(NguoiDung.id, NguoiDung.ho_ten)).all())
     return [{"id": t.id, "loai": t.loai, "noi_dung": t.noi_dung, "nguoi": ten.get(t.nguoi_dung_id, "Hệ thống"),
@@ -319,7 +351,7 @@ def ds_trao_doi(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
 
 
 @app.post("/api/khach/{kid}/trao-doi")
-def them_trao_doi(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def them_trao_doi(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
     t = khach.them_trao_doi(s, nd, k, body.get("noi_dung", ""), body.get("loai", "ghi_chu"))
     s.flush()
@@ -327,7 +359,7 @@ def them_trao_doi(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Sessio
 
 
 @app.get("/api/khach/{kid}/nhat-ky")
-def nhat_ky(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+def nhat_ky(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
     ten = dict(s.execute(select(NguoiDung.id, NguoiDung.ho_ten)).all())
     return [{"hanh_dong": n.hanh_dong, "truoc": n.truoc, "sau": n.sau, "nguoi": ten.get(n.nguoi_dung_id, "Hệ thống"),

@@ -60,6 +60,21 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       Khởi động tự THÊM cột còn thiếu vào CSDL cũ (không xoá / sửa dữ liệu). Kiểm: `test_khach.py` 97 điểm qua; Edge máy tính + điện thoại
       0 lỗi JS, chạy 4 lần liền qua (đã sửa: bảng quyền tràn ngang trên điện thoại; khung đăng nhập bị vẽ lại làm mất chữ đang gõ). Chưa: Duy dùng thử; nhóm / phòng ban mặc định vẫn tạm theo TAHICO chờ anh Tuấn.
 
+- [x] **05/12/2026 — Lượt 1A: thông tin khách, form 3 cột, người liên hệ, định nghĩa dữ liệu** (Claude). Đặc tả `DAC_TA_LUOT_1.md`
+      (Lượt 1 chia 1A–1G). Khách thêm: giới tính, sinh nhật / ngày thành lập, mã số thuế (kiểm 10 / 10-3 / 12 số), quốc gia, quận / huyện,
+      phường / xã, **mô hình hoạt động** (danh mục mới), **nhiều nguồn** (bảng `khach_nguon`, nguồn đầu tiên giữ cố định cho báo cáo),
+      **người giới thiệu** (khách khác hoặc người dùng). **Người liên hệ** nhiều người / khách (bảng `nguoi_lien_he`, có liên hệ chính).
+      **Chống trùng khi gõ** SĐT khách / SĐT người liên hệ / email / MST (`GET /api/khach/kiem-trung`; không được xem thì chỉ thấy mã + người
+      phụ trách) và chặn lưu. Form **trang riêng 3 cột** (`#/khach/them`, `#/khach/{id}/sua`; nút Huỷ / Lưu và thêm KH khác / Thêm mới).
+      Mối quan hệ có **số ngày đừng quên**; nguồn có nguồn cha. **Định nghĩa dữ liệu**: trường hệ thống đổi tên hiển thị / bắt buộc / ẩn
+      (`PUT /api/cau-hinh-truong`), trường riêng 10 dạng + ẩn khi thêm + độ rộng cột. Gộp khách chuyển cả người liên hệ + nguồn.
+- [x] **05/12/2026 — Sửa lỗi: ghi xong đọc lại không thấy** (Claude). FastAPI 0.141 commit phiên CSDL SAU khi đã trả lời → tạo khách
+      xong mở ngay báo "Không tìm thấy khách", đăng nhập xong báo "Phiên đã hết" (chập chờn). Sửa: `Depends(phien_db, scope="function")`
+      ở cả 37 chỗ (commit trước khi trả lời) + test kiểm cấu trúc để chỗ mới không quên.
+- [x] **05/12/2026 — Tài liệu hướng dẫn mỗi lượt** (Duy: "mỗi lượt làm 1 file tài liệu hướng dẫn, sửa được"). `tai_lieu/HUONG_DAN_LUOT_0.md`,
+      `HUONG_DAN_LUOT_1.md` (đã điền phần 1A, mục còn lại ghi "sắp có") + ảnh thật dữ liệu thử ở `tai_lieu/anh/`.
+      Kiểm 1A: `test_khach.py` 97 điểm + `test_khach_luot1.py` qua; Edge máy tính + điện thoại 4 lần liền 0 lỗi JS. Chưa: Duy dùng thử.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
