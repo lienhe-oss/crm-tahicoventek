@@ -21,16 +21,27 @@ class CongTy(Base):
     ma: Mapped[str] = mapped_column(String(30), unique=True)  # vd "ventek", "tahico"
     ten: Mapped[str] = mapped_column(String(200))
     tien_to_ma_kh: Mapped[str] = mapped_column(String(10), default="KH")
-    so_dem_kh: Mapped[int] = mapped_column(Integer, default=0)  # đếm để sinh mã khách KH-2026-000001
+    so_dem_kh: Mapped[int] = mapped_column(Integer, default=0)  # đếm để sinh mã khách KH/2026/000001
+    # 05/12/2026 Lượt 0: dấu ngăn mã khách (Getfly: KH/2026/019233), bộ đếm mã tiếp thị liên kết UC0001.
+    ngan_ma_kh: Mapped[str | None] = mapped_column(String(3), default="/", nullable=True)
+    so_dem_tiep_thi: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
 
 
 class BoPhan(Base):
+    """Phòng ban — cây nhiều cấp như Getfly (BAN GIÁM ĐỐC -> P. KINH DOANH -> Team...)."""
     __tablename__ = "bo_phan"
     id: Mapped[int] = mapped_column(primary_key=True)
     cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
     ten: Mapped[str] = mapped_column(String(200))
     cha_id: Mapped[int | None] = mapped_column(ForeignKey("bo_phan.id"), nullable=True)
     thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    # 05/12/2026 Lượt 0 (form "Thêm mới phòng ban" Getfly; bỏ Fax / đính kèm / chấm công).
+    truong_phong_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    dia_chi: Mapped[str | None] = mapped_column(String(400), default="", nullable=True)
+    thanh_pho: Mapped[str | None] = mapped_column(String(100), default="", nullable=True)
+    dien_thoai: Mapped[str | None] = mapped_column(String(50), default="", nullable=True)
+    mo_ta: Mapped[str | None] = mapped_column(Text, default="", nullable=True)
+    chuc_vu: Mapped[list | None] = mapped_column(JSON, default=list, nullable=True)  # chức vụ riêng từng phòng
 
 
 class NguoiDung(Base):
@@ -41,23 +52,46 @@ class NguoiDung(Base):
     mat_khau: Mapped[str] = mapped_column(String(300))  # đã băm (scrypt), không bao giờ lưu mật khẩu thật
     dang_dung: Mapped[bool] = mapped_column(Boolean, default=True)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    # 05/12/2026 Lượt 0 (form "Thêm mới Người dùng" Getfly).
+    ho_dem: Mapped[str | None] = mapped_column(String(150), default="", nullable=True)
+    ten: Mapped[str | None] = mapped_column(String(60), default="", nullable=True)
+    gioi_tinh: Mapped[str | None] = mapped_column(String(10), default="", nullable=True)  # nam / nu / khac
+    email: Mapped[str | None] = mapped_column(String(200), default="", nullable=True)
+    di_dong: Mapped[str | None] = mapped_column(String(20), default="", nullable=True)
+    dang_nhap_cuoi: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ip_cuoi: Mapped[str | None] = mapped_column(String(64), default="", nullable=True)
 
 
-# Vai trò trong 1 công ty (xem THIET_KE_CRM_V0.md mục 2)
-QUAN_TRI, TRUONG_BO_PHAN, NHAN_VIEN, KE_TOAN_KHO = "quan_tri", "truong_bo_phan", "nhan_vien", "ke_toan_kho"
-VAI_TRO = (QUAN_TRI, TRUONG_BO_PHAN, NHAN_VIEN, KE_TOAN_KHO)
+class NhomQuyen(Base):
+    """Nhóm quyền (Cài đặt -> Phân quyền, như Getfly). quyen = {mã dòng: [mã cột đã tích]} — xem app/quyen.py.
+
+    05/12/2026 Lượt 0: thay 4 vai trò cố định của bản 0.1.0.
+    """
+    __tablename__ = "nhom_quyen"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(150))
+    cha_id: Mapped[int | None] = mapped_column(ForeignKey("nhom_quyen.id"), nullable=True)  # chỉ để xếp cây
+    mo_ta: Mapped[str | None] = mapped_column(Text, default="", nullable=True)
+    khoa: Mapped[bool] = mapped_column(Boolean, default=False)  # Nhóm Admin: đủ quyền, không sửa / xoá
+    quyen: Mapped[dict] = mapped_column(JSON, default=dict)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class ThanhVien(Base):
-    """1 người làm ở công ty nào, vai trò gì, bộ phận nào (1 người có thể làm cho cả 2 công ty)."""
+    """1 người làm ở công ty nào, nhóm quyền gì, phòng ban nào (1 người có thể làm cho cả 2 công ty)."""
     __tablename__ = "thanh_vien"
     __table_args__ = (UniqueConstraint("nguoi_dung_id", "cong_ty_id"),)
     id: Mapped[int] = mapped_column(primary_key=True)
     nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
     cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
-    vai_tro: Mapped[str] = mapped_column(String(30), default=NHAN_VIEN)
+    nhom_quyen_id: Mapped[int | None] = mapped_column(ForeignKey("nhom_quyen.id"), nullable=True)
     bo_phan_id: Mapped[int | None] = mapped_column(ForeignKey("bo_phan.id"), nullable=True)
+    chuc_vu: Mapped[str | None] = mapped_column(String(120), default="", nullable=True)
+    may_le: Mapped[str | None] = mapped_column(String(20), default="", nullable=True)  # máy lẻ OmiCall
+    ma_tiep_thi: Mapped[str | None] = mapped_column(String(20), default="", nullable=True)  # UC0001
     dang_dung: Mapped[bool] = mapped_column(Boolean, default=True)
+    nghi_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class PhienDangNhap(Base):

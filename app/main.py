@@ -6,11 +6,12 @@ from datetime import datetime, timezone
 from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import bao_mat, cai_dat, config, db, khach
-from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, ThanhVien, TraoDoi
+from . import quyen as Q
+from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, TraoDoi, bay_gio
 
 log = logging.getLogger("crm")
 TINH = config.GOC / "static"
@@ -53,7 +54,7 @@ def nguoi(request: Request, s: Session = Depends(phien_db)) -> bao_mat.NguoiDang
 
 # ================================================================ đăng nhập
 @app.post("/api/dang-nhap")
-def dang_nhap(response: Response, body: dict = Body(...), s: Session = Depends(phien_db)):
+def dang_nhap(request: Request, response: Response, body: dict = Body(...), s: Session = Depends(phien_db)):
     ten = str(body.get("ten_dang_nhap", "")).strip().lower()
     if bao_mat.bi_khoa(ten):
         raise HTTPException(429, "Sai mật khẩu nhiều lần. Đợi 15 phút rồi thử lại.")
@@ -65,6 +66,8 @@ def dang_nhap(response: Response, body: dict = Body(...), s: Session = Depends(p
     tv = s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == n.id, ThanhVien.dang_dung.is_(True))
                   .order_by(ThanhVien.id))
     ma = bao_mat.tao_phien(s, n, tv.cong_ty_id if tv else None)
+    # Lần đăng nhập cuối (giờ + IP) hiện ở bảng người dùng.
+    n.dang_nhap_cuoi, n.ip_cuoi = bay_gio(), (request.client.host if request.client else "")[:64]
     response.set_cookie(config.TEN_COOKIE, ma, httponly=True, samesite="lax", secure=config.COOKIE_HTTPS,
                         max_age=config.PHIEN_GIO * 3600, path="/")
     khach.ghi_nhat_ky(s, None, "nguoi_dung", n.id, "dang_nhap", cong_ty_id=tv.cong_ty_id if tv else None)
@@ -80,11 +83,14 @@ def dang_xuat(request: Request, response: Response, s: Session = Depends(phien_d
 
 @app.get("/api/toi")
 def toi(nd=Depends(nguoi), s: Session = Depends(phien_db)):
-    cts = [{"id": ct.id, "ma": ct.ma, "ten": ct.ten, "vai_tro": tv.vai_tro}
+    ten_nhom = dict(s.execute(select(NhomQuyen.id, NhomQuyen.ten)).all())
+    cts = [{"id": ct.id, "ma": ct.ma, "ten": ct.ten, "nhom_quyen": ten_nhom.get(tv.nhom_quyen_id, "")}
            for tv, ct in s.execute(select(ThanhVien, CongTy).join(CongTy, CongTy.id == ThanhVien.cong_ty_id)
                                    .where(ThanhVien.nguoi_dung_id == nd.nguoi.id, ThanhVien.dang_dung.is_(True)))]
     return {"id": nd.nguoi.id, "ho_ten": nd.nguoi.ho_ten, "ten_dang_nhap": nd.nguoi.ten_dang_nhap,
-            "cong_ty_id": nd.thanh_vien.cong_ty_id if nd.thanh_vien else None, "vai_tro": nd.vai_tro,
+            "cong_ty_id": nd.thanh_vien.cong_ty_id if nd.thanh_vien else None,
+            "nhom_quyen": nd.nhom.ten if nd.nhom else "", "nhom_quyen_id": nd.nhom.id if nd.nhom else None, "admin": nd.la_admin(), "quyen": nd.quyen,
+            "bo_phan_id": nd.thanh_vien.bo_phan_id if nd.thanh_vien else None,
             "cong_ty": cts, "version": config.VERSION}
 
 
@@ -114,10 +120,11 @@ def doi_mat_khau(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends
 # ================================================================ cấu hình (ai cũng đọc được để hiện danh sách chọn)
 @app.get("/api/cau-hinh")
 def cau_hinh(nd=Depends(nguoi), s: Session = Depends(phien_db)):
-    ch = cai_dat.doc_cau_hinh(s, nd.cong_ty_id)
-    if not nd.la_quan_tri():
-        ch["nguoi_dung"] = [{k: u[k] for k in ("id", "ho_ten", "bo_phan_id", "dang_dung")} for u in ch["nguoi_dung"]]
+    if not nd.thanh_vien:
+        raise HTTPException(403, "Bạn chưa thuộc công ty nào.")
+    ch = cai_dat.doc_cau_hinh(s, nd)
     ch["kenh"] = list(KENH)
+    ch["bang_quyen"] = cai_dat.bang_quyen()
     return ch
 
 
@@ -144,6 +151,40 @@ def tao_nguoi_dung(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depen
 @app.put("/api/nguoi-dung/{nguoi_id}")
 def sua_nguoi_dung(nguoi_id: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
     return cai_dat.luu_nguoi_dung(s, nd, body, nguoi_id)
+
+
+@app.post("/api/nguoi-dung/{nguoi_id}/nghi-viec")
+def nghi_viec(nguoi_id: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+    nhan = body.get("nhan_id")
+    return cai_dat.cho_nghi_viec(s, nd, nguoi_id, int(nhan) if nhan else None)
+
+
+@app.get("/api/nguoi-dung/{nguoi_id}/so-khach")
+def so_khach_phu_trach(nguoi_id: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+    nd.can("quan_ly_nguoi_dung", Q.T, "Nhóm quyền của bạn không xem được người dùng.")
+    return {"so_khach": s.scalar(select(func.count()).select_from(KhachHang).where(
+        KhachHang.cong_ty_id == nd.cong_ty_id, KhachHang.phu_trach_id == nguoi_id, KhachHang.xoa_luc.is_(None)))}
+
+
+# ================================================================ nhóm quyền (Cài đặt -> Phân quyền)
+@app.post("/api/nhom-quyen")
+def tao_nhom_quyen(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+    return cai_dat.luu_nhom_quyen(s, nd, body)
+
+
+@app.put("/api/nhom-quyen/{id_}")
+def sua_nhom_quyen(id_: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+    return cai_dat.luu_nhom_quyen(s, nd, body, id_)
+
+
+@app.delete("/api/nhom-quyen/{id_}")
+def xoa_nhom_quyen(id_: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
+    return cai_dat.xoa_nhom_quyen(s, nd, id_)
+
+
+@app.put("/api/quy-tac-ma")
+def quy_tac_ma(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db)):
+    return cai_dat.luu_quy_tac_ma(s, nd, body)
 
 
 # ================================================================ khách hàng
@@ -246,7 +287,7 @@ def khoi_phuc(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db)):
 
 @app.get("/api/thung-rac")
 def thung_rac(nd=Depends(nguoi), s: Session = Depends(phien_db)):
-    nd.can_quan_tri()
+    nd.can("xoa_han_khach", Q.T, "Nhóm quyền của bạn không xem được thùng rác.")
     ds = s.scalars(select(KhachHang).where(KhachHang.cong_ty_id == nd.cong_ty_id, KhachHang.xoa_luc.is_not(None))
                    .order_by(KhachHang.xoa_luc.desc()).limit(500)).all()
     return [khach.khach_dict(k, day_du=True) for k in ds]

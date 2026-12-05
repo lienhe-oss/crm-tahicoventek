@@ -117,8 +117,32 @@ table.bang { width: 100%; border-collapse: collapse; }
 #thong-bao div.loi { background: var(--do); color: #fff; }
 .trong { padding: 40px 16px; text-align: center; color: var(--chu-phu); }
 
+/* cài đặt: phân quyền / phòng ban (05/12/2026 Lượt 0) */
+.phan-quyen { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 14px; align-items: start; }
+.phan-quyen > * { min-width: 0; }
+.cay-nhom { display: flex; flex-direction: column; padding-bottom: 6px; }
+.cay-dau { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid var(--vien); }
+.cay-nhom a { display: flex; gap: 6px; align-items: center; padding: 8px 10px; color: var(--chu); border-left: 3px solid transparent; }
+.cay-nhom a > span:first-child { flex: 1; }
+.cay-nhom a.dang { background: var(--hang-chon); border-left-color: var(--chinh); font-weight: 600; }
+.cham-do { background: var(--do); color: #fff; border-radius: 50%; width: 16px; height: 16px; font-size: 11px; display: grid; place-items: center; font-weight: 700; }
+.dau-nhom { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px; }
+.bang-quyen td:first-child { white-space: normal; min-width: 220px; }
+.bang-quyen td.o, .bang-quyen th:not(:first-child) { text-align: center; width: 84px; }
+.bang-quyen tr.tieu-de td { background: var(--nen); font-weight: 600; }
+.bang-quyen tbody tr:hover { cursor: default; }
+.bang-quyen input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; }
+.canh-bao.do { background: #fee2e2; color: #7f1d1d; }
+.so-do { padding: 12px 16px; overflow-x: auto; }
+.so-do ul { list-style: none; padding-left: 26px; margin: 0; border-left: 1px dashed var(--chu-phu); }
+.so-do > ul { border-left: 0; padding-left: 0; }
+.so-do li { margin: 8px 0; }
+.o-so-do { display: inline-block; border: 1px solid var(--vien); border-left: 4px solid var(--chinh); border-radius: 6px; padding: 8px 12px; background: var(--the); cursor: pointer; }
+.o-so-do:hover { border-color: var(--chinh); }
+
 @media (max-width: 900px) {
   .ct { grid-template-columns: 1fr; }
+  .phan-quyen { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
   .khung { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }

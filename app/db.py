@@ -41,6 +41,32 @@ def dat_lai(url: str):
 def tao_bang():
     from . import models  # noqa: F401  (nạp model để Base biết các bảng)
     Base.metadata.create_all(engine)
+    nang_cap()
+
+
+def nang_cap():
+    """CSDL cũ thiếu cột mới (bản sau thêm cột) -> tự thêm cột (chỉ THÊM, không xoá / sửa dữ liệu).
+
+    05/12/2026 Lượt 0. Chỉ thêm cột cho phép trống; cột bắt buộc mới phải viết bước nâng cấp riêng.
+    """
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    them = []
+    for bang in Base.metadata.sorted_tables:
+        if not insp.has_table(bang.name):
+            continue
+        co = {c["name"] for c in insp.get_columns(bang.name)}
+        for cot in bang.columns:
+            if cot.name in co:
+                continue
+            if not cot.nullable:
+                raise RuntimeError(f"CSDL cũ thiếu cột bắt buộc {bang.name}.{cot.name} — cần bước nâng cấp riêng.")
+            kieu = cot.type.compile(dialect=engine.dialect)
+            them.append(f'ALTER TABLE {bang.name} ADD COLUMN {cot.name} {kieu}')
+    if them:
+        with engine.begin() as c:
+            for lenh in them:
+                c.execute(text(lenh))
 
 
 @contextmanager

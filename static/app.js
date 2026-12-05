@@ -59,9 +59,10 @@ const tenNguon = (id) => (timTheoId(S.ch.nguon, id) || {}).ten || "—";
 const tenNhom = (id) => (timTheoId(S.ch.nhom, id) || {}).ten || "—";
 const LOAI_KHACH = { ca_nhan: "Cá nhân", tiem: "Tiệm / cửa hàng", doanh_nghiep: "Doanh nghiệp", dai_ly: "Đại lý" };
 const TEN_KENH = { facebook: "Facebook", zalo_oa: "Zalo OA", zalo_ca_nhan: "Zalo cá nhân", tiktok: "TikTok", youtube: "YouTube", shopee: "Shopee", website: "Website", khac: "Khác" };
-const VAI_TRO = { quan_tri: "Quản trị", truong_bo_phan: "Trưởng bộ phận", nhan_vien: "Nhân viên", ke_toan_kho: "Kế toán / Kho" };
-const laQT = () => S.toi && S.toi.vai_tro === "quan_tri";
-const laTruong = () => S.toi && (S.toi.vai_tro === "truong_bo_phan" || S.toi.vai_tro === "quan_tri");
+// 05/12/2026 Lượt 0: quyền theo ô tích của nhóm quyền (máy chủ kiểm lại mọi lệnh; ở đây chỉ ẩn nút cho gọn).
+const co = (dong, cot) => !!S.toi && (S.toi.admin || ((S.toi.quyen || {})[dong] || []).includes(cot || "truy_cap"));
+const xemNhieuKhach = () => co("khach_hang", "xem_tat_ca") || co("khach_phong_ban");
+const chuyenKhachDuoc = () => co("chuyen_phu_trach");
 const dangDung = (ds) => (ds || []).filter((x) => !x.an && x.dang_dung !== false);
 
 function chon(ds, giaTri, rong, ten) {
@@ -118,7 +119,7 @@ function khung(menuDang, tieuDe, tabs, noiDung) {
     h("nav", { class: "menu", "aria-label": "Menu chính" },
       MENU.map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
       h("div", { class: "gian" }),
-      laQT() ? h("a", { href: "#/cai-dat/nguoi_dung", class: menuDang === "cai_dat" ? "dang" : "" }, bieuTuong("cai_dat"), "Cài đặt") : null),
+      tabCaiDatDuoc().length ? h("a", { href: "#/cai-dat", class: menuDang === "cai_dat" ? "dang" : "" }, bieuTuong("cai_dat"), "Cài đặt") : null),
     h("div", { class: "than" },
       h("header", { class: "dau" }, h("h1", {}, tieuDe),
         h("nav", { class: "tab-dau" }, (tabs || []).map(([ten, link, dang]) => h("a", { href: link, class: dang ? "dang" : "" }, ten))),
@@ -135,7 +136,7 @@ async function doiCongTy(id) {
 }
 async function menuNguoi() {
   const cu = h("input", { type: "password", autocomplete: "current-password" }), moi = h("input", { type: "password", autocomplete: "new-password" });
-  await hop(`${S.toi.ho_ten} (${S.toi.ten_dang_nhap}) — ${VAI_TRO[S.toi.vai_tro] || ""}`,
+  await hop(`${S.toi.ho_ten} (${S.toi.ten_dang_nhap}) — ${S.toi.nhom_quyen || ""}`,
     [h("p", { class: "nho", style: "margin:0" }, `Phiên bản ${S.toi.version}`),
       h("label", { class: "o-form" }, "Mật khẩu cũ", cu), h("label", { class: "o-form" }, "Mật khẩu mới (ít nhất 8 ký tự)", moi)],
     [{ ten: "Đổi mật khẩu", lam: async () => { await thu(() => api("POST", "/api/doi-mat-khau", { mat_khau_cu: cu.value, mat_khau_moi: moi.value })); thongBao("Đã đổi mật khẩu"); } },
@@ -204,7 +205,7 @@ async function trangDsKhach(hopCho) {
 
   khung("khach", "Khách hàng", tabKhach(hopCho ? "cho" : "ds"), [
     h("div", { class: "thanh-loc" }, o_tim, loc("nguon_id", dangDung(S.ch.nguon), "Mọi nguồn"), loc("nhom_id", dangDung(S.ch.nhom), "Mọi nhóm khách"),
-      laTruong() ? loc("phu_trach_id", dangDung(S.ch.nguoi_dung), "Mọi người phụ trách") : null, cuaToi, sapXep,
+      xemNhieuKhach() ? loc("phu_trach_id", dangDung(S.ch.nguoi_dung), "Mọi người phụ trách") : null, cuaToi, sapXep,
       h("div", { style: "flex:1" }), h("button", { class: "nut chinh", onclick: () => formKhach(null, hopCho) }, hopCho ? "+ Thêm vào Hộp chờ" : "+ Thêm khách hàng")),
     chipGd, h("div", { class: "the" }, bang, chan, S.chon.size ? thanhHangLoat() : null)]);
 }
@@ -220,7 +221,7 @@ function thanhHangLoat() {
   const s1 = chon(dangDung(S.ch.nguoi_dung), "", "Đổi người phụ trách…"); s1.onchange = () => lam("doi_phu_trach", +s1.value, `Đổi người phụ trách thành ${tenNguoi(+s1.value)}`);
   const s2 = chon(dangDung(S.ch.giai_doan).filter((g) => !g.can_ly_do), "", "Đổi mối quan hệ…"); s2.onchange = () => lam("doi_giai_doan", +s2.value, `Đổi mối quan hệ thành "${tenGd(+s2.value)}"`);
   const s3 = chon(dangDung(S.ch.nhom), "", "Đổi nhóm khách…"); s3.onchange = () => lam("doi_nhom", +s3.value, `Đổi nhóm thành "${tenNhom(+s3.value)}"`);
-  return h("div", { class: "thanh-hang-loat" }, h("b", {}, `Đã chọn ${S.chon.size}`), laTruong() ? s1 : null, s2, s3,
+  return h("div", { class: "thanh-hang-loat" }, h("b", {}, `Đã chọn ${S.chon.size}`), chuyenKhachDuoc() ? s1 : null, s2, s3,
     h("button", { class: "nut", onclick: () => { S.chon.clear(); chay(); } }, "Bỏ chọn"));
 }
 
@@ -250,7 +251,7 @@ async function formKhach(k, hopCho) {
     nhom_id: chon(dangDung(S.ch.nhom), k.nhom_id, "—"), nguon_id: chon(dangDung(S.ch.nguon), k.nguon_id, "—"),
     ghi_chu: h("textarea", { rows: 2 }, k.ghi_chu || ""),
   };
-  const phuTrach = moi && laTruong() && !laHopCho ? chon(dangDung(S.ch.nguoi_dung), S.toi.id) : null;
+  const phuTrach = moi && chuyenKhachDuoc() && !laHopCho ? chon(dangDung(S.ch.nguoi_dung), S.toi.id) : null;
   const kenh = moi && laHopCho ? { kenh: h("select", {}, Object.entries(TEN_KENH).map(([v, t]) => h("option", { value: v }, t))), ma: h("input", { placeholder: "Mã / ID khách trên kênh" }), ten: h("input", { placeholder: "Tên hiển thị trên kênh" }) } : null;
   const truong = dangDung(S.ch.truong_rieng).map((t) => [t, oTruongRieng(t, (k.truong_rieng || {})[t.ma])]);
   const baoSdt = h("div");
@@ -312,7 +313,7 @@ async function trangCtKhach(id, tab) {
   };
   let oPhuTrach;
   if (hopCho && !k.phu_trach_id) oPhuTrach = h("button", { class: "nut chinh", onclick: async () => { await thu(() => api("POST", `/api/khach/${k.id}/phu-trach`, { nguoi_dung_id: S.toi.id })); thongBao("Đã nhận khách"); chay(); } }, "Nhận khách này");
-  else if (laTruong()) { oPhuTrach = chon(dangDung(S.ch.nguoi_dung), k.phu_trach_id, k.phu_trach_id ? undefined : "—"); oPhuTrach.onchange = async () => { if (!(await xacNhan(`Chuyển khách cho ${tenNguoi(+oPhuTrach.value)}?`))) { oPhuTrach.value = k.phu_trach_id; return; } await thu(() => api("POST", `/api/khach/${k.id}/phu-trach`, { nguoi_dung_id: +oPhuTrach.value })); thongBao("Đã chuyển người phụ trách"); chay(); }; }
+  else if (chuyenKhachDuoc() && k.sua_duoc) { oPhuTrach = chon(dangDung(S.ch.nguoi_dung), k.phu_trach_id, k.phu_trach_id ? undefined : "—"); oPhuTrach.onchange = async () => { if (!(await xacNhan(`Chuyển khách cho ${tenNguoi(+oPhuTrach.value)}?`))) { oPhuTrach.value = k.phu_trach_id; return; } await thu(() => api("POST", `/api/khach/${k.id}/phu-trach`, { nguoi_dung_id: +oPhuTrach.value })); thongBao("Đã chuyển người phụ trách"); chay(); }; }
   else oPhuTrach = h("span", {}, k.phu_trach_id ? tenNguoi(k.phu_trach_id) : "—");
 
   const themLq = chon(dangDung(S.ch.nguoi_dung).filter((u) => u.id !== k.phu_trach_id && !k.lien_quan.includes(u.id)), "", "+ Thêm người liên quan");
@@ -338,8 +339,8 @@ async function trangCtKhach(id, tab) {
       k.ly_do_giai_doan ? dong("Lý do (giai đoạn)", k.ly_do_giai_doan) : null),
     h("div", { class: "khoi", style: "display:flex;gap:8px;flex-wrap:wrap" },
       k.sua_duoc ? h("button", { class: "nut", onclick: () => formKhach(k) }, "Sửa thông tin") : null,
-      laTruong() ? h("button", { class: "nut", onclick: () => gopKhach(k) }, "Gộp khách trùng") : null,
-      laTruong() ? h("button", { class: "nut do", onclick: async () => { if (!(await xacNhan(`Xoá khách ${k.ten}? (vào thùng rác, Quản trị khôi phục được)`))) return; await thu(() => api("DELETE", "/api/khach/" + k.id)); thongBao("Đã xoá"); dieuHuong(hopCho ? "#/hop-cho" : "#/khach"); } }, "Xoá") : null));
+      co("merge_khach") ? h("button", { class: "nut", onclick: () => gopKhach(k) }, "Gộp khách trùng") : null,
+      co("khach_hang", "xoa") || co("khach_phong_ban", "xoa") ? h("button", { class: "nut do", onclick: async () => { if (!(await xacNhan(`Xoá khách ${k.ten}? (vào thùng rác, người có quyền khôi phục được)`))) return; await thu(() => api("DELETE", "/api/khach/" + k.id)); thongBao("Đã xoá"); dieuHuong(hopCho ? "#/hop-cho" : "#/khach"); } }, "Xoá") : null));
 
   const tabs = [["trao-doi", "Trao đổi"], ["kenh", `Kênh (${k.kenh.length})`], ["nhat-ky", "Nhật ký thay đổi"]];
   const vungTab = h("div", {});
@@ -390,7 +391,7 @@ async function tabNhatKy(k) {
 }
 
 async function gopKhach(k) {
-  const o = h("input", { placeholder: "Mã khách (KH-…) hoặc SĐT của hồ sơ trùng" }), kq = h("div");
+  const o = h("input", { placeholder: "Mã khách (KH/…) hoặc SĐT của hồ sơ trùng" }), kq = h("div");
   let bo = null;
   o.oninput = async () => {
     bo = null; kq.replaceChildren();
@@ -405,36 +406,288 @@ async function gopKhach(k) {
     [{ ten: "Gộp", lam: async () => { if (!bo) { thongBao("Chọn hồ sơ cần gộp", true); return false; } await thu(() => api("POST", `/api/khach/${k.id}/gop`, { bo_id: bo.id })); thongBao("Đã gộp"); chay(); } }]);
 }
 
-// ---------------------------------------------------------------- cài đặt (Quản trị)
+// ---------------------------------------------------------------- cài đặt (05/12/2026 Lượt 0: hiện theo ô quyền của nhóm)
 const DM = {
   giai_doan: ["Mối quan hệ (giai đoạn)", [["ten", "Tên", "chu"], ["mau", "Màu", "mau"], ["dinh_nghia", "Định nghĩa (hiện khi rê chuột)", "chu_dai"], ["thu_tu", "Thứ tự", "so"], ["mac_dinh", "Mặc định cho khách mới", "co"], ["can_ly_do", "Bắt buộc ghi lý do", "co"], ["an", "Ẩn", "co"]]],
   nguon: ["Nguồn khách", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
   nhom: ["Nhóm khách", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
   truong_rieng: ["Trường riêng", [["ten", "Tên trường", "chu"], ["kieu", "Kiểu", "kieu"], ["lua_chon", "Danh sách chọn (mỗi dòng 1 lựa chọn)", "ds"], ["bat_buoc", "Bắt buộc", "co"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
-  bo_phan: ["Bộ phận", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"]]],
   mau_trao_doi: ["Khung trao đổi mẫu", [["ten", "Tên", "chu"], ["noi_dung", "Nội dung", "chu_dai"]]],
 };
 const KIEU = { chu: "Chữ", chu_dai: "Chữ dài", so: "Số", ngay: "Ngày", chon_1: "Chọn 1", chon_nhieu: "Chọn nhiều" };
-const tabCaiDat = (dang) => [["Người dùng", "#/cai-dat/nguoi_dung", dang === "nguoi_dung"], ...Object.entries(DM).map(([m, [t]]) => [t, "#/cai-dat/" + m, dang === m]), ["Thùng rác", "#/cai-dat/thung_rac", dang === "thung_rac"]];
+const GIOI_TINH = { nam: "Nam", nu: "Nữ", khac: "Khác" };
+const TAB_CD = [
+  ["phan_quyen", "Phân quyền", () => co("quan_ly_quyen")],
+  ["nguoi_dung", "Người dùng", () => co("quan_ly_nguoi_dung")],
+  ["phong_ban", "Phòng ban", () => co("quan_ly_phong_ban")],
+  ["he_thong", "Cấu hình hệ thống", () => co("cai_dat_crm")],
+  ...Object.entries(DM).map(([m, [t]]) => [m, t, () => co("cai_dat_crm")]),
+  ["thung_rac", "Thùng rác", () => co("xoa_han_khach")],
+];
+const tabCaiDatDuoc = () => TAB_CD.filter((t) => t[2]());
+const tabCaiDat = (dang) => tabCaiDatDuoc().map(([m, t]) => [t, "#/cai-dat/" + m, dang === m]);
+const tenPhong = (id) => (timTheoId(S.ch.bo_phan, id) || {}).ten || "—";
+const tenNhomQ = (id) => (timTheoId(S.ch.nhom_quyen, id) || {}).ten || "—";
 
-async function trangCaiDat(tab) {
-  if (!laQT()) { dieuHuong("#/khach"); return; }
-  tab = tab || "nguoi_dung";
+// Xếp danh sách có cha_id thành cây: [[mục, cấp], ...] theo thứ tự hiển thị.
+function xepCay(ds) {
+  const ids = new Set(ds.map((x) => x.id)), con = new Map(), ra = [], da = new Set();
+  for (const x of ds) { const c = x.cha_id && ids.has(x.cha_id) ? x.cha_id : 0; if (!con.has(c)) con.set(c, []); con.get(c).push(x); }
+  const di = (id, cap) => { for (const x of con.get(id) || []) { if (da.has(x.id)) continue; da.add(x.id); ra.push([x, cap]); di(x.id, cap + 1); } };
+  di(0, 0);
+  for (const x of ds) if (!da.has(x.id)) ra.push([x, 0]);
+  return ra;
+}
+function conChau(ds, id) {
+  const ra = new Set([id]); let them = true;
+  while (them) { them = false; for (const x of ds) if (x.cha_id && ra.has(x.cha_id) && !ra.has(x.id)) { ra.add(x.id); them = true; } }
+  return ra;
+}
+const chonCay = (ds, giaTri, rong, bo) => chon(xepCay(ds.filter((x) => !bo || !bo.has(x.id))).map(([x, cap]) => ({ id: x.id, ten: "   ".repeat(cap) + x.ten })), giaTri, rong);
+
+async function trangCaiDat(tab, phu) {
+  const duoc = tabCaiDatDuoc();
+  if (!duoc.length) { dieuHuong("#/khach"); return; }
+  if (!duoc.some((t) => t[0] === tab)) tab = duoc[0][0];
   let nd;
-  if (tab === "nguoi_dung") nd = caiDatNguoi();
+  if (tab === "phan_quyen") nd = caiDatQuyen(+phu || null);
+  else if (tab === "nguoi_dung") nd = caiDatNguoi();
+  else if (tab === "phong_ban") nd = caiDatPhongBan(phu === "so-do");
+  else if (tab === "he_thong") nd = caiDatHeThong();
   else if (tab === "thung_rac") nd = await caiDatThungRac();
   else nd = caiDatDanhMuc(tab);
   khung("cai_dat", "Cài đặt", tabCaiDat(tab), nd);
 }
 
+// ---------- Phân quyền: cây nhóm bên trái, bảng ô tích bên phải
+function caiDatQuyen(dangId) {
+  const ds = S.ch.nhom_quyen || [], bq = S.ch.bang_quyen;
+  const n = timTheoId(ds, dangId) || ds[0];
+  const trai = h("div", { class: "the cay-nhom" },
+    h("div", { class: "cay-dau" }, h("b", {}, "Nhóm quyền"), co("quan_ly_quyen", "them") ? h("button", { class: "nut", onclick: () => formNhomQuyen() }, "+ Thêm") : null),
+    xepCay(ds).map(([x, cap]) => h("a", { href: "#/cai-dat/phan_quyen/" + x.id, class: n && x.id === n.id ? "dang" : "", style: `padding-left:${10 + cap * 16}px` },
+      h("span", {}, x.ten), x.canh_bao ? h("span", { class: "cham-do", title: x.canh_bao }, "!") : null, h("span", { class: "nho", title: "Số người đang dùng" }, x.so_nguoi))));
+  if (!n) return h("div", { class: "phan-quyen" }, trai);
+  const suaDuoc = co("quan_ly_quyen", "sua") && !n.khoa && !(n.id === S.toi.nhom_quyen_id && !S.toi.admin);
+  const tich = {};
+  for (const d of bq.dong) tich[d.ma] = new Set(n.khoa ? d.cot : (n.quyen[d.ma] || []));
+  const tenCot = Object.fromEntries(bq.cot.map((c) => [c.ma, c.ten]));
+  const bang = h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-quyen" },
+    h("thead", {}, h("tr", {}, h("th", {}, "Chức năng"), bq.cot.map((c) => h("th", {}, c.ten)))),
+    h("tbody", {}, bq.dong.map((d) => h("tr", { class: d.cot.length ? "" : "tieu-de" },
+      h("td", { style: `padding-left:${10 + d.cap * 18}px` }, d.ten, d.ghi_chu ? h("div", { class: "nho" }, d.ghi_chu) : null),
+      bq.cot.map((c) => h("td", { class: "o" }, d.cot.includes(c.ma) ? h("input", { type: "checkbox", checked: tich[d.ma].has(c.ma), disabled: !suaDuoc, "aria-label": `${d.ten} — ${c.ten}`,
+        onchange: (e) => { if (e.target.checked) tich[d.ma].add(c.ma); else tich[d.ma].delete(c.ma); } }) : null)))))));
+  const luu = async () => {
+    const moi = {}, doi = [];
+    for (const d of bq.dong) {
+      if (tich[d.ma].size) moi[d.ma] = [...tich[d.ma]];
+      for (const c of d.cot) { const a = (n.quyen[d.ma] || []).includes(c), b = tich[d.ma].has(c); if (a !== b) doi.push(`${b ? "Bật" : "Tắt"}: ${d.ten} — ${tenCot[c]}`); }
+    }
+    if (!doi.length) { thongBao("Chưa thay đổi ô nào"); return; }
+    const ok = await hop(`Lưu quyền nhóm "${n.ten}"?`, [h("p", { class: "nho", style: "margin:0" }, `${n.so_nguoi} người trong nhóm sẽ đổi quyền ngay khi lưu.`),
+      h("ul", { style: "margin:0;padding-left:18px" }, doi.map((x) => h("li", {}, x)))], [{ ten: "Lưu thay đổi", lam: () => true }]);
+    if (!ok) return;
+    await thu(() => api("PUT", "/api/nhom-quyen/" + n.id, { quyen: moi }));
+    thongBao("Đã lưu phân quyền"); await napCauHinh(); chay();
+  };
+  const nguoiTrong = co("quan_ly_nguoi_dung") ? S.ch.nguoi_dung.filter((u) => u.nhom_quyen_id === n.id && u.dang_dung) : null;
+  const phai = h("div", { class: "the" },
+    h("div", { class: "dau-nhom" }, h("div", { style: "flex:1;min-width:200px" }, h("h3", { style: "margin:0" }, n.ten), n.mo_ta ? h("div", { class: "nho" }, n.mo_ta) : null),
+      co("quan_ly_quyen", "sua") && !n.khoa ? h("button", { class: "nut", onclick: () => formNhomQuyen(n) }, "Sửa tên / nhóm cha") : null,
+      co("quan_ly_quyen", "xoa") && !n.khoa ? h("button", { class: "nut do", onclick: async () => { if (!(await xacNhan(`Xoá nhóm quyền "${n.ten}"? (chỉ xoá được khi không còn ai trong nhóm)`))) return; await thu(() => api("DELETE", "/api/nhom-quyen/" + n.id)); thongBao("Đã xoá nhóm"); await napCauHinh(); dieuHuong("#/cai-dat/phan_quyen"); } }, "Xoá nhóm") : null,
+      suaDuoc ? h("button", { class: "nut chinh", onclick: luu }, "Lưu thay đổi") : null),
+    n.khoa ? h("div", { class: "canh-bao", style: "margin:0 12px 10px" }, "Nhóm Admin luôn có đủ mọi quyền, không sửa / xoá được. Luôn phải còn ít nhất 1 người trong nhóm này.") : null,
+    !n.khoa && n.id === S.toi.nhom_quyen_id && !S.toi.admin ? h("div", { class: "canh-bao", style: "margin:0 12px 10px" }, "Đây là nhóm của chính bạn — không tự sửa được (nhờ người trong Nhóm Admin).") : null,
+    n.canh_bao ? h("div", { class: "canh-bao do", style: "margin:0 12px 10px" }, n.canh_bao) : null,
+    bang,
+    nguoiTrong ? h("div", { style: "padding:12px" }, h("b", {}, `Người trong nhóm (${nguoiTrong.length})`), h("div", { class: "nho", style: "margin-top:4px" },
+      nguoiTrong.length ? nguoiTrong.map((u) => u.ho_ten).join(" · ") : "Chưa có ai.")) : null);
+  return h("div", { class: "phan-quyen" }, trai, phai);
+}
+
+async function formNhomQuyen(n) {
+  n = n || {};
+  const ds = S.ch.nhom_quyen || [];
+  const ten = h("input", { value: n.ten || "", maxlength: 150 }), moTa = h("textarea", { rows: 2 }, n.mo_ta || "");
+  const cha = chonCay(ds, n.cha_id, "— (không có)", n.id ? conChau(ds, n.id) : null);
+  const chep = n.id ? null : chon(ds.filter((x) => !x.khoa), "", "— (để trống, tích ô sau)");
+  await hop(n.id ? "Sửa nhóm quyền" : "Thêm nhóm quyền", h("div", { class: "luoi-form" },
+    h("label", { class: "rong" }, h("span", { class: "bat-buoc" }, "Tên nhóm quyền"), ten), h("label", {}, "Nhóm cha (chỉ để xếp cây)", cha),
+    chep ? h("label", {}, "Chép ô quyền từ nhóm", chep) : null, h("label", { class: "rong" }, "Mô tả", moTa)),
+    [{ ten: "Lưu", lam: async () => {
+      const d = { ten: ten.value, mo_ta: moTa.value, cha_id: cha.value ? +cha.value : null };
+      if (chep && chep.value) d.quyen = timTheoId(ds, +chep.value).quyen;
+      const r = await thu(() => n.id ? api("PUT", "/api/nhom-quyen/" + n.id, d) : api("POST", "/api/nhom-quyen", d));
+      thongBao("Đã lưu"); await napCauHinh(); dieuHuong("#/cai-dat/phan_quyen/" + r.id);
+    } }]);
+}
+
+// ---------- Người dùng
+S.locND = { bo_phan_id: "", trang_thai: "dang", q: "" };
+function caiDatNguoi() {
+  const L = S.locND;
+  const tbody = h("tbody");
+  const ve = () => {
+    const phong = L.bo_phan_id ? conChau(S.ch.bo_phan, +L.bo_phan_id) : null, q = L.q.trim().toLowerCase();
+    const ds = S.ch.nguoi_dung.filter((u) => (L.trang_thai === "dang" ? u.dang_dung : !u.dang_dung) && (!phong || phong.has(u.bo_phan_id))
+      && (!q || `${u.ho_ten} ${u.ten_dang_nhap || ""} ${u.email || ""} ${u.di_dong || ""}`.toLowerCase().includes(q)));
+    tbody.replaceChildren(...(ds.length ? ds.map((u, i) => h("tr", { onclick: () => formNguoi(u) }, h("td", {}, i + 1), h("td", {}, u.ten_dang_nhap), h("td", {}, h("b", {}, u.ho_ten)),
+      h("td", {}, u.email || ""), h("td", {}, u.bo_phan_id ? tenPhong(u.bo_phan_id) : "—"), h("td", {}, u.chuc_vu || ""), h("td", {}, u.may_le || ""), h("td", {}, u.ma_tiep_thi || ""),
+      h("td", {}, u.nhom_quyen_id ? tenNhomQ(u.nhom_quyen_id) : h("span", { class: "loi-o" }, "Chưa có nhóm")),
+      h("td", {}, u.dang_nhap_cuoi ? [ngayGio(u.dang_nhap_cuoi), h("div", { class: "nho" }, u.ip_cuoi || "")] : "—")))
+      : [h("tr", {}, h("td", { colspan: 10, class: "trong" }, "Không có người dùng nào."))]));
+  };
+  const sPhong = chonCay(S.ch.bo_phan, L.bo_phan_id, "Chọn phòng ban"); sPhong.onchange = () => { L.bo_phan_id = sPhong.value; ve(); };
+  const sTT = h("select", {}, h("option", { value: "dang", selected: L.trang_thai === "dang" }, "Đang sử dụng"), h("option", { value: "nghi", selected: L.trang_thai === "nghi" }, "Đã nghỉ / khoá"));
+  sTT.onchange = () => { L.trang_thai = sTT.value; ve(); };
+  const tim = h("input", { type: "search", placeholder: "Tìm tên, tên đăng nhập, email…", value: L.q }); tim.oninput = () => { L.q = tim.value; ve(); };
+  ve();
+  return [h("div", { class: "thanh-loc" }, tim, sPhong, sTT, h("div", { style: "flex:1" }),
+    co("quan_ly_nguoi_dung", "them") ? h("button", { class: "nut chinh", onclick: () => formNguoi() }, "+ Thêm mới") : null),
+  h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {},
+    ["#", "Tên đăng nhập", "Họ và tên", "Email", "Phòng ban", "Chức vụ", "Máy lẻ", "Mã tiếp thị liên kết", "Nhóm quyền", "Lần đăng nhập cuối"].map((t) => h("th", {}, t)))), tbody)),
+  h("p", { class: "nho" }, "Người đã có tài khoản ở công ty khác: chỉ cần gõ đúng tên đăng nhập + phòng ban / chức vụ / nhóm quyền, giữ mật khẩu cũ.")];
+}
+
+async function formNguoi(u) {
+  const moi = !u; u = u || {};
+  const sua = moi ? co("quan_ly_nguoi_dung", "them") : co("quan_ly_nguoi_dung", "sua");
+  let hoDem = u.ho_dem || "", tenRieng = u.ten || "";
+  if (!moi && !hoDem && !tenRieng && u.ho_ten) { const p = u.ho_ten.trim().split(/\s+/); tenRieng = p.pop(); hoDem = p.join(" "); }
+  const o = {
+    ten_dang_nhap: h("input", { value: u.ten_dang_nhap || "", disabled: !moi, autocomplete: "off" }),
+    ho_dem: h("input", { value: hoDem }), ten: h("input", { value: tenRieng }),
+    mat_khau: h("input", { type: "password", autocomplete: "new-password", placeholder: moi ? "Ít nhất 8 ký tự" : "Để trống = giữ mật khẩu cũ" }),
+    nhap_lai_mat_khau: h("input", { type: "password", autocomplete: "new-password" }),
+    gioi_tinh: h("select", {}, h("option", { value: "" }, "— Chọn —"), Object.entries(GIOI_TINH).map(([v, t]) => h("option", { value: v, selected: u.gioi_tinh === v }, t))),
+    bo_phan_id: chonCay(S.ch.bo_phan, u.bo_phan_id, "— Chọn phòng ban —"),
+    chuc_vu: h("select"), email: h("input", { type: "email", value: u.email || "" }), di_dong: h("input", { inputmode: "tel", value: u.di_dong || "" }),
+    may_le: h("input", { value: u.may_le || "" }), nhom_quyen_id: chonCay(S.ch.nhom_quyen || [], u.nhom_quyen_id, "— Chọn nhóm quyền —"),
+  };
+  const veChucVu = () => {
+    const b = timTheoId(S.ch.bo_phan, +o.bo_phan_id.value), ds = [...((b && b.chuc_vu) || [])];
+    if (u.chuc_vu && !ds.includes(u.chuc_vu)) ds.push(u.chuc_vu);
+    o.chuc_vu.replaceChildren(h("option", { value: "" }, ds.length ? "— Chọn chức vụ —" : "Phòng này chưa có chức vụ"), ds.map((c) => h("option", { value: c, selected: c === u.chuc_vu }, c)));
+  };
+  o.bo_phan_id.onchange = veChucVu; veChucVu();
+  if (!sua) for (const e of Object.values(o)) e.disabled = true;
+  const nhan = (t, bb, e, rong) => h("label", { class: rong ? "rong" : "" }, h("span", { class: bb ? "bat-buoc" : "" }, t), e);
+  const nut = [];
+  if (sua) nut.push({ ten: "Lưu", lam: async () => {
+    const d = {};
+    for (const [f, e] of Object.entries(o)) if (!(f === "ten_dang_nhap" && !moi)) d[f] = f.endsWith("_id") ? (e.value ? +e.value : null) : e.value;
+    if (!moi && !d.mat_khau) { delete d.mat_khau; delete d.nhap_lai_mat_khau; }
+    if (!d.gioi_tinh) delete d.gioi_tinh;
+    await thu(() => moi ? api("POST", "/api/nguoi-dung", d) : api("PUT", "/api/nguoi-dung/" + u.id, d));
+    thongBao("Đã lưu"); await napCauHinh(); chay();
+  } });
+  if (!moi && sua && u.id !== S.toi.id) {
+    if (u.dang_dung) nut.push({ ten: "Cho nghỉ việc", lop: "do", lam: async () => { await formNghiViec(u); return true; } });
+    else nut.push({ ten: "Cho làm lại", lam: async () => { await thu(() => api("PUT", "/api/nguoi-dung/" + u.id, { dang_dung: true })); thongBao("Đã mở khoá"); await napCauHinh(); chay(); } });
+  }
+  await hop(moi ? "Thêm mới người dùng" : `Người dùng: ${u.ho_ten}`, h("div", { class: "luoi-form" },
+    nhan("Tên đăng nhập", true, o.ten_dang_nhap, true), nhan("Họ đệm", true, o.ho_dem), nhan("Tên", true, o.ten),
+    nhan(moi ? "Mật khẩu" : "Đặt lại mật khẩu", moi, o.mat_khau), nhan("Nhập lại mật khẩu", moi, o.nhap_lai_mat_khau),
+    nhan("Giới tính", true, o.gioi_tinh), nhan("Phòng ban", true, o.bo_phan_id), nhan("Chức vụ", true, o.chuc_vu), nhan("Email", false, o.email),
+    nhan("Di động", false, o.di_dong), nhan("Máy lẻ (tổng đài)", false, o.may_le), nhan("Nhóm quyền", true, o.nhom_quyen_id, true),
+    !moi && u.ma_tiep_thi ? h("div", { class: "nho rong" }, `Mã tiếp thị liên kết: ${u.ma_tiep_thi}`, u.nghi_luc ? ` · Nghỉ từ ${ngay(u.nghi_luc)}` : "") : null), nut);
+}
+
+async function formNghiViec(u) {
+  const r = await thu(() => api("GET", `/api/nguoi-dung/${u.id}/so-khach`));
+  const nhan = chon(dangDung(S.ch.nguoi_dung).filter((x) => x.id !== u.id), "", "— Chọn người nhận khách —");
+  await hop(`Cho ${u.ho_ten} nghỉ việc`, [
+    h("p", { style: "margin:0" }, r.so_khach ? `${u.ho_ten} đang phụ trách ${r.so_khach.toLocaleString("vi-VN")} khách. Toàn bộ khách sẽ chuyển sang người nhận (ghi nhật ký từng khách).`
+      : `${u.ho_ten} không còn phụ trách khách nào.`),
+    r.so_khach ? h("label", { class: "o-form" }, h("span", { class: "bat-buoc" }, "Người nhận khách"), nhan) : null,
+    h("p", { class: "nho", style: "margin:0" }, "Sau đó tài khoản bị khoá ở công ty này ngay; tên vẫn còn trong lịch sử. Muốn mở lại: mở người dùng ở mục \"Đã nghỉ / khoá\" → Cho làm lại.")],
+  [{ ten: "Cho nghỉ việc", lop: "do", lam: async () => {
+    if (r.so_khach && !nhan.value) { thongBao("Chọn người nhận khách", true); return false; }
+    const kq = await thu(() => api("POST", `/api/nguoi-dung/${u.id}/nghi-viec`, { nhan_id: nhan.value ? +nhan.value : null }));
+    thongBao(`Đã cho nghỉ, chuyển ${kq.so_khach_chuyen} khách`); await napCauHinh(); chay();
+  } }]);
+}
+
+// ---------- Phòng ban: danh sách thụt lề / sơ đồ
+function caiDatPhongBan(soDo) {
+  const ds = S.ch.bo_phan, dem = {};
+  for (const u of S.ch.nguoi_dung) if (u.dang_dung && u.bo_phan_id) dem[u.bo_phan_id] = (dem[u.bo_phan_id] || 0) + 1;
+  const dau = h("div", { class: "thanh-loc" }, h("div", { class: "chip-gd", style: "margin:0;padding:0" },
+    h("button", { class: soDo ? "" : "dang", onclick: () => dieuHuong("#/cai-dat/phong_ban") }, "Danh sách"),
+    h("button", { class: soDo ? "dang" : "", onclick: () => dieuHuong("#/cai-dat/phong_ban/so-do") }, "Sơ đồ")),
+  h("div", { style: "flex:1" }), co("quan_ly_phong_ban", "them") ? h("button", { class: "nut chinh", onclick: () => formPhong() }, "+ Thêm mới") : null);
+  if (soDo) {
+    const con = (id) => ds.filter((b) => (b.cha_id || 0) === id || (id === 0 && b.cha_id && !timTheoId(ds, b.cha_id)));
+    const nut = (b, da) => da.has(b.id) ? null : (da.add(b.id), h("li", {}, h("div", { class: "o-so-do", onclick: () => formPhong(b) }, h("b", {}, b.ten),
+      h("div", { class: "nho" }, b.truong_phong_id ? tenNguoi(b.truong_phong_id) + " · " : "", `${dem[b.id] || 0} người`)),
+      con(b.id).length ? h("ul", {}, con(b.id).map((c) => nut(c, da))) : null));
+    const da = new Set();
+    return [dau, h("div", { class: "the so-do" }, h("ul", {}, con(0).map((b) => nut(b, da))))];
+  }
+  return [dau, h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {}, ["Tên phòng ban", "Trưởng phòng", "Số người", "Điện thoại", "Thành phố"].map((t) => h("th", {}, t)))),
+    h("tbody", {}, xepCay(ds).map(([b, cap]) => h("tr", { onclick: () => formPhong(b) }, h("td", { style: `padding-left:${10 + cap * 22}px` }, cap ? "└ " : "", h("b", {}, b.ten)),
+      h("td", {}, b.truong_phong_id ? tenNguoi(b.truong_phong_id) : "—"), h("td", {}, dem[b.id] || 0), h("td", {}, b.dien_thoai || ""), h("td", {}, b.thanh_pho || ""))))))];
+}
+
+async function formPhong(b) {
+  const moi = !b; b = b || {};
+  const sua = moi ? co("quan_ly_phong_ban", "them") : co("quan_ly_phong_ban", "sua");
+  const ds = S.ch.bo_phan;
+  const o = {
+    ten: h("input", { value: b.ten || "" }), cha_id: chonCay(ds, b.cha_id, "— (cấp cao nhất)", b.id ? conChau(ds, b.id) : null),
+    truong_phong_id: chon(dangDung(S.ch.nguoi_dung), b.truong_phong_id, "— Chưa có —"),
+    dia_chi: h("input", { value: b.dia_chi || "" }), thanh_pho: h("input", { value: b.thanh_pho || "" }), dien_thoai: h("input", { value: b.dien_thoai || "" }),
+    chuc_vu: h("textarea", { rows: 4 }, (b.chuc_vu || (moi ? ["Trưởng phòng", "Nhân viên"] : [])).join("\n")),
+    mo_ta: h("textarea", { rows: 2 }, b.mo_ta || ""), thu_tu: h("input", { type: "number", value: b.thu_tu ?? ds.length }),
+  };
+  if (!sua) for (const e of Object.values(o)) e.disabled = true;
+  const nhan = (t, bb, e, rong) => h("label", { class: rong ? "rong" : "" }, h("span", { class: bb ? "bat-buoc" : "" }, t), e);
+  const nut = [];
+  if (sua) nut.push({ ten: "Lưu", lam: async () => {
+    const d = { ten: o.ten.value, cha_id: o.cha_id.value ? +o.cha_id.value : null, truong_phong_id: o.truong_phong_id.value ? +o.truong_phong_id.value : null,
+      dia_chi: o.dia_chi.value, thanh_pho: o.thanh_pho.value, dien_thoai: o.dien_thoai.value, mo_ta: o.mo_ta.value, thu_tu: +o.thu_tu.value || 0,
+      chuc_vu: o.chuc_vu.value.split("\n").map((x) => x.trim()).filter(Boolean) };
+    await thu(() => moi ? api("POST", "/api/cai-dat/bo_phan", d) : api("PUT", "/api/cai-dat/bo_phan/" + b.id, d));
+    thongBao("Đã lưu"); await napCauHinh(); chay();
+  } });
+  if (!moi && co("quan_ly_phong_ban", "xoa")) nut.unshift({ ten: "Xoá", lop: "do", lam: async () => {
+    if (!(await xacNhan(`Xoá phòng ban "${b.ten}"? (chỉ xoá được khi không còn người và không còn phòng con)`))) return false;
+    await thu(() => api("DELETE", "/api/cai-dat/bo_phan/" + b.id)); thongBao("Đã xoá"); await napCauHinh(); chay();
+  } });
+  await hop(moi ? "Thêm mới phòng ban" : `Phòng ban: ${b.ten}`, h("div", { class: "luoi-form" },
+    nhan("Tên phòng ban", true, o.ten, true), nhan("Trực thuộc", false, o.cha_id), nhan("Trưởng phòng", false, o.truong_phong_id),
+    nhan("Địa chỉ", false, o.dia_chi, true), nhan("Thành phố", false, o.thanh_pho), nhan("Điện thoại", false, o.dien_thoai),
+    nhan("Chức vụ trong phòng (mỗi dòng 1 chức vụ)", false, o.chuc_vu), nhan("Mô tả", false, o.mo_ta), nhan("Thứ tự", false, o.thu_tu)), nut);
+}
+
+// ---------- Cấu hình hệ thống
+function caiDatHeThong() {
+  const ct = S.ch.cong_ty, sua = co("cai_dat_crm", "sua");
+  const tt = h("input", { value: ct.tien_to_ma_kh, maxlength: 10, disabled: !sua });
+  const ng = h("select", { disabled: !sua }, [["/", "Dấu /"], ["-", "Dấu -"], [".", "Dấu ."], ["", "Không có"]].map(([v, t]) => h("option", { value: v, selected: ct.ngan_ma_kh === v }, t)));
+  const xem = h("b");
+  const ve = () => { xem.textContent = `${tt.value.toUpperCase()}${ng.value}${new Date().getFullYear()}${ng.value}000001`; };
+  tt.oninput = ve; ng.onchange = ve; ve();
+  return h("div", { class: "the", style: "padding:16px;display:grid;gap:18px;max-width:680px" },
+    h("section", { style: "display:grid;gap:10px" }, h("h3", { style: "margin:0" }, "Quy tắc sinh mã khách hàng"),
+      h("div", { class: "luoi-form" }, h("label", {}, "Tiền tố", tt), h("label", {}, "Dấu ngăn", ng)),
+      h("div", {}, "Mã khách mới sẽ có dạng: ", xem),
+      h("div", { class: "nho" }, "Chỉ áp dụng cho khách thêm sau khi lưu; mã khách cũ giữ nguyên."),
+      sua ? h("div", {}, h("button", { class: "nut chinh", onclick: async () => { await thu(() => api("PUT", "/api/quy-tac-ma", { tien_to_ma_kh: tt.value, ngan_ma_kh: ng.value })); thongBao("Đã lưu quy tắc mã"); await napCauHinh(); chay(); } }, "Lưu")) : null),
+    h("section", { style: "display:grid;gap:6px" }, h("h3", { style: "margin:0" }, "Cơ chế lưu số điện thoại"),
+      h("div", {}, "Luôn chuẩn hoá trước khi lưu: +84 / 84 → 0, bỏ dấu cách / chấm / gạch. Ví dụ: +84 912.345.678 → 0912345678."),
+      h("div", { class: "nho" }, "Không tắt được — để 1 số điện thoại chỉ có 1 khách (chống trùng).")));
+}
+
 function caiDatDanhMuc(ma) {
-  const [ten, truong] = DM[ma];
-  const ds = S.ch[ma];
+  const [, truong] = DM[ma];
+  const ds = S.ch[ma], sua = co("cai_dat_crm", "sua");
   const hien = (x, [f, , kieu]) => kieu === "co" ? (x[f] ? "✓" : "") : kieu === "mau" ? h("span", { class: "nhan-gd", style: `background:${x[f]}` }, x[f]) : kieu === "kieu" ? KIEU[x[f]] : kieu === "ds" ? (x[f] || []).join(", ") : x[f];
-  return [h("div", { class: "thanh-loc" }, h("div", { style: "flex:1" }, ma === "truong_rieng" ? h("span", { class: "nho" }, "Xoá trường = ẩn đi (dữ liệu khách cũ vẫn giữ).") : null), h("button", { class: "nut chinh", onclick: () => formDanhMuc(ma) }, "+ Thêm")),
+  return [h("div", { class: "thanh-loc" }, h("div", { style: "flex:1" }, ma === "truong_rieng" ? h("span", { class: "nho" }, "Xoá trường = ẩn đi (dữ liệu khách cũ vẫn giữ).") : null), sua ? h("button", { class: "nut chinh", onclick: () => formDanhMuc(ma) }, "+ Thêm") : null),
     h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {}, truong.map(([, t]) => h("th", {}, t)), h("th", {}))),
-      h("tbody", {}, ds.map((x) => h("tr", { onclick: () => formDanhMuc(ma, x) }, truong.map((t) => h("td", { style: t[2] === "chu_dai" ? "white-space:normal;max-width:360px" : "" }, hien(x, t))),
-        h("td", {}, h("button", { class: "nut do", onclick: async (e) => { e.stopPropagation(); if (!(await xacNhan(`Xoá "${x.ten}"? Đang có khách dùng thì chỉ ẩn đi.`))) return; await thu(() => api("DELETE", `/api/cai-dat/${ma}/${x.id}`)); await napCauHinh(); chay(); } }, "Xoá")))))))];
+      h("tbody", {}, ds.map((x) => h("tr", { onclick: sua ? () => formDanhMuc(ma, x) : null }, truong.map((t) => h("td", { style: t[2] === "chu_dai" ? "white-space:normal;max-width:360px" : "" }, hien(x, t))),
+        h("td", {}, sua ? h("button", { class: "nut do", onclick: async (e) => { e.stopPropagation(); if (!(await xacNhan(`Xoá "${x.ten}"? Đang có khách dùng thì chỉ ẩn đi.`))) return; await thu(() => api("DELETE", `/api/cai-dat/${ma}/${x.id}`)); await napCauHinh(); chay(); } }, "Xoá") : null))))))];
 }
 
 async function formDanhMuc(ma, x) {
@@ -459,32 +712,6 @@ async function formDanhMuc(ma, x) {
     await thu(() => x.id ? api("PUT", `/api/cai-dat/${ma}/${x.id}`, d) : api("POST", `/api/cai-dat/${ma}`, d));
     thongBao("Đã lưu"); await napCauHinh(); chay();
   } }]);
-}
-
-function caiDatNguoi() {
-  return [h("div", { class: "thanh-loc" }, h("div", { style: "flex:1" }, h("span", { class: "nho" }, "Người đã có ở công ty khác: chỉ cần gõ đúng tên đăng nhập, giữ mật khẩu cũ.")), h("button", { class: "nut chinh", onclick: () => formNguoi() }, "+ Thêm người dùng")),
-    h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {}, ["Họ tên", "Tên đăng nhập", "Vai trò", "Bộ phận", "Trạng thái"].map((t) => h("th", {}, t)))),
-      h("tbody", {}, S.ch.nguoi_dung.map((u) => h("tr", { onclick: () => formNguoi(u) }, h("td", {}, h("b", {}, u.ho_ten)), h("td", {}, u.ten_dang_nhap), h("td", {}, VAI_TRO[u.vai_tro]),
-        h("td", {}, u.bo_phan_id ? (timTheoId(S.ch.bo_phan, u.bo_phan_id) || {}).ten : "—"), h("td", {}, u.dang_dung ? "Đang dùng" : h("span", { class: "loi-o" }, "Đã khoá"))))))),
-    h("p", { class: "nho" }, "Quyền: Quản trị thấy hết + cài đặt · Trưởng bộ phận thấy khách cả bộ phận, chia / chuyển khách · Nhân viên thấy khách mình phụ trách + được thêm làm người liên quan · Kế toán / Kho: dùng từ đợt đơn hàng.")];
-}
-
-async function formNguoi(u) {
-  u = u || {};
-  const o = { ho_ten: h("input", { value: u.ho_ten || "" }), ten_dang_nhap: h("input", { value: u.ten_dang_nhap || "", disabled: !!u.id, autocomplete: "off" }),
-    vai_tro: h("select", {}, Object.entries(VAI_TRO).map(([v, t]) => h("option", { value: v, selected: (u.vai_tro || "nhan_vien") === v }, t))),
-    bo_phan_id: chon(S.ch.bo_phan, u.bo_phan_id, "—"), mat_khau: h("input", { type: "password", autocomplete: "new-password", placeholder: u.id ? "Để trống = giữ mật khẩu cũ" : "Ít nhất 8 ký tự" }) };
-  const dung = h("input", { type: "checkbox", checked: u.id ? u.dang_dung : true });
-  await hop(u.id ? "Sửa người dùng" : "Thêm người dùng", h("div", { class: "luoi-form" },
-    h("label", {}, "Họ tên", o.ho_ten), h("label", {}, "Tên đăng nhập", o.ten_dang_nhap), h("label", {}, "Vai trò", o.vai_tro), h("label", {}, "Bộ phận", o.bo_phan_id),
-    h("label", {}, u.id ? "Đặt lại mật khẩu" : "Mật khẩu", o.mat_khau), u.id ? h("label", { style: "flex-direction:row" }, h("span", {}, "Đang dùng (bỏ tích = khoá, nghỉ việc)"), dung) : null),
-    [{ ten: "Lưu", lam: async () => {
-      const d = { ho_ten: o.ho_ten.value, vai_tro: o.vai_tro.value, bo_phan_id: o.bo_phan_id.value ? +o.bo_phan_id.value : null };
-      if (o.mat_khau.value) d.mat_khau = o.mat_khau.value;
-      if (u.id) d.dang_dung = dung.checked; else d.ten_dang_nhap = o.ten_dang_nhap.value;
-      await thu(() => u.id ? api("PUT", "/api/nguoi-dung/" + u.id, d) : api("POST", "/api/nguoi-dung", d));
-      thongBao("Đã lưu"); await napCauHinh(); chay();
-    } }]);
 }
 
 async function caiDatThungRac() {
@@ -516,7 +743,7 @@ async function chay() {
     if (!S.toi.cong_ty_id) { document.getElementById("app").replaceChildren(h("div", { class: "trong" }, "Tài khoản chưa được thêm vào công ty nào. Nhờ Quản trị thêm.")); return; }
     if (p[0] === "khach" && p[1]) return await trangCtKhach(+p[1], p[2]);
     if (p[0] === "hop-cho") return await trangDsKhach(true);
-    if (p[0] === "cai-dat") return await trangCaiDat(p[1]);
+    if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);
     if (p[0] === "sap-co") return trangSapCo(p[1]);
     return await trangDsKhach(false);
   } catch (e) { if (e && e.ma !== 401) console.error(e); }

@@ -9,15 +9,15 @@ import hashlib
 import hmac
 import secrets
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from . import config
-from .models import KE_TOAN_KHO, QUAN_TRI, TRUONG_BO_PHAN, NguoiDung, PhienDangNhap, ThanhVien
+from . import config, quyen as Q
+from .models import NguoiDung, NhomQuyen, PhienDangNhap, ThanhVien
 
 _N, _R, _P = 2 ** 14, 8, 1
 
@@ -81,9 +81,12 @@ def huy_phien(s: Session, ma: str | None):
 
 @dataclass
 class NguoiDangDung:
+    """Người đang dùng + quyền ở công ty đang chọn (05/12/2026 Lượt 0: theo nhóm quyền, không còn 4 vai trò cố định)."""
     nguoi: NguoiDung
-    phien: PhienDangNhap
+    phien: PhienDangNhap | None
     thanh_vien: ThanhVien | None  # None = chưa chọn công ty / không còn quyền ở công ty đó
+    nhom: NhomQuyen | None = None
+    quyen: dict = field(default_factory=dict)
 
     @property
     def cong_ty_id(self) -> int:
@@ -91,22 +94,26 @@ class NguoiDangDung:
             raise HTTPException(403, "Chưa chọn công ty hoặc không có quyền ở công ty này.")
         return self.thanh_vien.cong_ty_id
 
-    @property
-    def vai_tro(self) -> str:
-        return self.thanh_vien.vai_tro if self.thanh_vien else ""
+    def la_admin(self) -> bool:
+        """Nhóm Admin (khoá, đủ quyền)."""
+        return bool(self.nhom and self.nhom.khoa)
 
-    def la_quan_tri(self) -> bool:
-        return self.vai_tro == QUAN_TRI
+    def co(self, dong: str, cot: str = Q.T) -> bool:
+        return cot in self.quyen.get(dong, [])
 
-    def can_quan_tri(self):
-        if not self.la_quan_tri():
-            raise HTTPException(403, "Chỉ Quản trị được làm việc này.")
+    def can(self, dong: str, cot: str = Q.T, loi: str = "Bạn không có quyền làm việc này."):
+        if not self.co(dong, cot):
+            raise HTTPException(403, loi)
 
-    def xem_duoc_khach(self) -> bool:
-        return self.vai_tro != KE_TOAN_KHO
+    def xem_tat_ca_khach(self) -> bool:
+        return self.co("khach_hang", Q.A)
 
-    def la_truong(self) -> bool:
-        return self.vai_tro == TRUONG_BO_PHAN
+
+def nguoi_tu_thanh_vien(s: Session, nguoi: NguoiDung, phien, tv: ThanhVien | None) -> NguoiDangDung:
+    nhom = s.get(NhomQuyen, tv.nhom_quyen_id) if tv and tv.nhom_quyen_id else None
+    if nhom and tv and nhom.cong_ty_id != tv.cong_ty_id:
+        nhom = None
+    return NguoiDangDung(nguoi, phien, tv, nhom, Q.quyen_cua(nhom))
 
 
 def lay_nguoi(request: Request, s: Session) -> NguoiDangDung:
@@ -123,7 +130,7 @@ def lay_nguoi(request: Request, s: Session) -> NguoiDangDung:
     if p.cong_ty_id:
         tv = s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == nguoi.id,
                                               ThanhVien.cong_ty_id == p.cong_ty_id, ThanhVien.dang_dung.is_(True)))
-    return NguoiDangDung(nguoi, p, tv)
+    return nguoi_tu_thanh_vien(s, nguoi, p, tv)
 
 
 def _utc(d: datetime) -> datetime:

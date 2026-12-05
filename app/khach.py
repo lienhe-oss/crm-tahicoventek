@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from . import quyen as Q
 from . import sdt as sdt_lib
 from .bao_mat import NguoiDangDung
 from .models import (CHINH, HOP_CHO, KENH, LOAI_KHACH, CongTy, GiaiDoan, KhachHang, MaKenh, NguoiDung,
@@ -44,29 +45,25 @@ def _he_thong(s: Session, khach: KhachHang, nd: NguoiDangDung | None, noi_dung: 
 
 
 # ---------------------------------------------------------------- quyền xem
-def _id_cung_bo_phan(s: Session, nd: NguoiDangDung) -> list[int]:
-    tv = nd.thanh_vien
-    if not tv or not tv.bo_phan_id:
-        return [nd.nguoi.id]
-    return list(s.scalars(select(ThanhVien.nguoi_dung_id).where(
-        ThanhVien.cong_ty_id == tv.cong_ty_id, ThanhVien.bo_phan_id == tv.bo_phan_id)))
+# 05/12/2026 Lượt 0: theo nhóm quyền kiểu Getfly (app/quyen.py) — 3 mức: của mình -> phòng ban trực thuộc -> tất cả.
+def _nguoi_phong(s: Session, nd: NguoiDangDung) -> list[int]:
+    return Q.nguoi_phong_truc_thuoc(s, nd.thanh_vien) if nd.thanh_vien else [nd.nguoi.id]
 
 
 def dieu_kien_xem(s: Session, nd: NguoiDangDung):
     """Điều kiện SQL: khách nào người này được thấy."""
-    if not nd.xem_duoc_khach():
-        raise HTTPException(403, "Vai trò Kế toán / Kho chưa xem danh sách khách (đợt sau mới có phần đơn hàng).")
+    nd.can("khach_hang", Q.T, "Nhóm quyền của bạn chưa được vào Khách hàng.")
     co_ban = [KhachHang.cong_ty_id == nd.cong_ty_id, KhachHang.xoa_luc.is_(None)]
-    if nd.la_quan_tri():
+    if nd.xem_tat_ca_khach():
         return co_ban
     la_lien_quan = exists().where(NguoiLienQuan.khach_id == KhachHang.id, NguoiLienQuan.nguoi_dung_id == nd.nguoi.id)
-    nguoi_phu_trach = [nd.nguoi.id] if not nd.la_truong() else _id_cung_bo_phan(s, nd)
+    nguoi_phu_trach = _nguoi_phong(s, nd) if nd.co("khach_phong_ban", Q.T) else [nd.nguoi.id]
     return co_ban + [or_(KhachHang.trang_thai == HOP_CHO, KhachHang.phu_trach_id.in_(nguoi_phu_trach), la_lien_quan)]
 
 
 def lay_khach(s: Session, nd: NguoiDangDung, khach_id: int, ca_thung_rac: bool = False) -> KhachHang:
     if ca_thung_rac:
-        nd.can_quan_tri()
+        nd.can("xoa_han_khach", Q.T, "Chỉ nhóm có quyền 'Xóa hẳn khách hàng' được vào thùng rác.")
         k = s.get(KhachHang, khach_id)
         if not k or k.cong_ty_id != nd.cong_ty_id:
             raise HTTPException(404, "Không tìm thấy khách.")
@@ -77,15 +74,27 @@ def lay_khach(s: Session, nd: NguoiDangDung, khach_id: int, ca_thung_rac: bool =
     return k
 
 
-def _sua_duoc(s: Session, nd: NguoiDangDung, k: KhachHang) -> bool:
-    if nd.la_quan_tri() or k.trang_thai == HOP_CHO or k.phu_trach_id == nd.nguoi.id:
+def _trong_pham_vi(s: Session, nd: NguoiDangDung, k: KhachHang, cot: str) -> bool:
+    """Khách này có thuộc phạm vi người này được làm 'cot' (sửa / xoá) không."""
+    if not nd.co("khach_hang", cot):
+        return False
+    if nd.xem_tat_ca_khach() or k.trang_thai == HOP_CHO or k.phu_trach_id == nd.nguoi.id:
         return True
-    return nd.la_truong() and k.phu_trach_id in _id_cung_bo_phan(s, nd)
+    return nd.co("khach_phong_ban", cot) and k.phu_trach_id in _nguoi_phong(s, nd)
+
+
+def _sua_duoc(s: Session, nd: NguoiDangDung, k: KhachHang) -> bool:
+    return _trong_pham_vi(s, nd, k, Q.S)
 
 
 def can_sua(s: Session, nd: NguoiDangDung, k: KhachHang):
     if not _sua_duoc(s, nd, k):
-        raise HTTPException(403, "Chỉ người phụ trách, trưởng bộ phận hoặc Quản trị được sửa khách này.")
+        raise HTTPException(403, "Bạn không có quyền sửa khách này (chỉ người phụ trách hoặc người quản lý phòng ban).")
+
+
+def _co_the_giao_cho(s: Session, nd: NguoiDangDung, nguoi_id: int) -> bool:
+    """Được giao khách cho người này không: xem tất cả -> ai cũng được; không thì chỉ người trong phòng mình + phòng con."""
+    return nd.xem_tat_ca_khach() or nguoi_id in _nguoi_phong(s, nd)
 
 
 # ---------------------------------------------------------------- kiểm dữ liệu
@@ -160,7 +169,8 @@ def _ma_kh_moi(s: Session, cong_ty_id: int) -> str:
     s.execute(update(CongTy).where(CongTy.id == cong_ty_id).values(so_dem_kh=CongTy.so_dem_kh + 1))
     ct = s.get(CongTy, cong_ty_id)
     s.refresh(ct)
-    return f"{ct.tien_to_ma_kh}-{datetime.now().year}-{ct.so_dem_kh:06d}"
+    ngan = ct.ngan_ma_kh if ct.ngan_ma_kh is not None else "/"  # 05/12/2026: mặc định như Getfly KH/2026/000001
+    return f"{ct.tien_to_ma_kh}{ngan}{datetime.now().year}{ngan}{ct.so_dem_kh:06d}"
 
 
 def giai_doan_mac_dinh(s: Session, cong_ty_id: int) -> int | None:
@@ -171,8 +181,7 @@ def giai_doan_mac_dinh(s: Session, cong_ty_id: int) -> int | None:
 # ---------------------------------------------------------------- tạo / sửa
 def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
     ct = nd.cong_ty_id
-    if not nd.xem_duoc_khach():
-        raise HTTPException(403, "Vai trò này không tạo khách.")
+    nd.can("khach_hang", Q.TH, "Nhóm quyền của bạn không được thêm khách.")
     ten = (du_lieu.get("ten") or "").strip()
     if not ten:
         raise HTTPException(400, "Chưa nhập tên khách.")
@@ -193,8 +202,8 @@ def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict) -> KhachHang:
     phu_trach = None
     if trang_thai == CHINH:
         phu_trach = du_lieu.get("phu_trach_id") or nd.nguoi.id
-        if phu_trach != nd.nguoi.id and not (nd.la_quan_tri() or nd.la_truong()):
-            raise HTTPException(403, "Nhân viên chỉ tạo khách cho chính mình phụ trách.")
+        if phu_trach != nd.nguoi.id and not (nd.co("chuyen_phu_trach") and _co_the_giao_cho(s, nd, phu_trach)):
+            raise HTTPException(403, "Bạn chỉ tạo khách cho chính mình phụ trách.")
         _nguoi_trong_cong_ty(s, phu_trach, ct)
 
     k = KhachHang(cong_ty_id=ct, ma_kh=_ma_kh_moi(s, ct), trang_thai=trang_thai, ten=ten, sdt=so,
@@ -284,12 +293,10 @@ def doi_giai_doan(s: Session, nd: NguoiDangDung, k: KhachHang, giai_doan_id: int
 
 def doi_phu_trach(s: Session, nd: NguoiDangDung, k: KhachHang, nguoi_id: int) -> KhachHang:
     nhan_hop_cho = k.trang_thai == HOP_CHO and not k.phu_trach_id and nguoi_id == nd.nguoi.id
-    if not (nd.la_quan_tri() or nd.la_truong() or nhan_hop_cho):
-        raise HTTPException(403, "Chỉ trưởng bộ phận hoặc Quản trị được chuyển người phụ trách.")
-    if nd.la_truong() and not nd.la_quan_tri() and not nhan_hop_cho:
-        cung = _id_cung_bo_phan(s, nd)
-        if nguoi_id not in cung or (k.phu_trach_id and k.phu_trach_id not in cung):
-            raise HTTPException(403, "Trưởng bộ phận chỉ chuyển khách trong bộ phận mình.")
+    if not nhan_hop_cho:
+        nd.can("chuyen_phu_trach", Q.T, "Nhóm quyền của bạn không được chuyển người phụ trách.")
+        if not _sua_duoc(s, nd, k) or not _co_the_giao_cho(s, nd, nguoi_id):
+            raise HTTPException(403, "Chỉ chuyển khách trong phạm vi bạn quản lý (phòng mình + phòng con).")
     _nguoi_trong_cong_ty(s, nguoi_id, k.cong_ty_id)
     if nguoi_id == k.phu_trach_id:
         return k
@@ -347,14 +354,14 @@ def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, lo
 
 
 def xoa_khach(s: Session, nd: NguoiDangDung, k: KhachHang):
-    if not (nd.la_quan_tri() or (nd.la_truong() and _sua_duoc(s, nd, k))):
-        raise HTTPException(403, "Chỉ trưởng bộ phận hoặc Quản trị được xoá khách.")
+    if not _trong_pham_vi(s, nd, k, Q.X):
+        raise HTTPException(403, "Nhóm quyền của bạn không được xoá khách này.")
     k.xoa_luc = bay_gio()
     ghi_nhat_ky(s, nd, "khach", k.id, "xoa", truoc={"ten": k.ten, "sdt": k.sdt})
 
 
 def khoi_phuc_khach(s: Session, nd: NguoiDangDung, k: KhachHang):
-    nd.can_quan_tri()
+    nd.can("xoa_han_khach", Q.T, "Chỉ nhóm có quyền 'Xóa hẳn khách hàng' được khôi phục.")
     if k.xoa_luc is None:
         return
     if k.sdt and tim_theo_sdt(s, k.cong_ty_id, k.sdt, tru_id=k.id):
@@ -367,8 +374,8 @@ def gop_khach(s: Session, nd: NguoiDangDung, giu: KhachHang, bo: KhachHang, kiem
     """Gộp 'bo' vào 'giu': chuyển mã kênh, trao đổi, người liên quan; 'bo' vào thùng rác."""
     if giu.id == bo.id or giu.cong_ty_id != bo.cong_ty_id:
         raise HTTPException(400, "Không gộp được 2 khách này.")
-    if kiem_quyen and not (nd.la_quan_tri() or nd.la_truong()):
-        raise HTTPException(403, "Chỉ trưởng bộ phận hoặc Quản trị được gộp khách.")
+    if kiem_quyen and not nd.co("merge_khach"):
+        raise HTTPException(403, "Nhóm quyền của bạn không được gộp (merge) khách.")
     s.execute(update(MaKenh).where(MaKenh.khach_id == bo.id).values(khach_id=giu.id))
     s.execute(update(TraoDoi).where(TraoDoi.khach_id == bo.id).values(khach_id=giu.id))
     da_co = set(s.scalars(select(NguoiLienQuan.nguoi_dung_id).where(NguoiLienQuan.khach_id == giu.id)))

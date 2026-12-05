@@ -1,4 +1,4 @@
-"""Test đợt 1: đăng nhập, quyền xem theo vai trò, chống trùng SĐT, Hộp chờ, gộp, giai đoạn, nhật ký, 2 công ty tách riêng.
+"""Test: đăng nhập, quyền theo nhóm quyền (Lượt 0), phòng ban trực thuộc, chống trùng SĐT, Hộp chờ, gộp, giai đoạn, nhật ký, 2 công ty tách riêng.
 
 Chạy: .venv\\Scripts\\python tests\\test_khach.py
 """
@@ -15,9 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
-from app import db, mac_dinh  # noqa: E402
+from app import db, mac_dinh, quyen as Q  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import BoPhan, ThanhVien  # noqa: E402
+from app.models import BoPhan, NhatKy, NhomQuyen, ThanhVien  # noqa: E402
 
 MK = "matkhau123"
 LOI = []
@@ -29,23 +29,26 @@ def kiem(dk, ten):
         LOI.append(ten)
 
 
+def _them(s, ct_id, ten, nhom, phong):
+    n = mac_dinh.tao_nguoi(s, ten, ten.upper(), MK)
+    nq = s.scalar(select(NhomQuyen).where(NhomQuyen.cong_ty_id == ct_id, NhomQuyen.ten == nhom))
+    bp = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ct_id, BoPhan.ten == phong))
+    s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ct_id, nhom_quyen_id=nq.id, bo_phan_id=bp.id, chuc_vu="Nhân viên"))
+    return n.id
+
+
 def chuan_bi():
     db.tao_bang()
     with db.phien() as s:
         ven = mac_dinh.tao_cong_ty(s, "ventek", "VENTEK")
         tah = mac_dinh.tao_cong_ty(s, "tahico", "TAHICO")
-        kd = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ven.id, BoPhan.ten == "Kinh doanh"))
-        tmdt = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ven.id, BoPhan.ten == "Thương mại điện tử"))
-        ds = {"qt": ("quan_tri", None), "truong": ("truong_bo_phan", kd.id), "nv1": ("nhan_vien", kd.id),
-              "nv2": ("nhan_vien", kd.id), "nv3": ("nhan_vien", tmdt.id), "kho": ("ke_toan_kho", None)}
-        ids = {}
-        for ten, (vt, bp) in ds.items():
-            n = mac_dinh.tao_nguoi(s, ten, ten.upper(), MK)
-            s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ven.id, vai_tro=vt, bo_phan_id=bp))
-            ids[ten] = n.id
-        n = mac_dinh.tao_nguoi(s, "tah", "TAH", MK)
-        s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=tah.id, vai_tro="quan_tri"))
-        ids["tah"] = n.id
+        # Team Bán lẻ + Team TMĐT là 2 phòng con ngang hàng của P. KINH DOANH.
+        ds = {"qt": (Q.NHOM_ADMIN, "BAN GIÁM ĐỐC"), "truong": ("Trưởng nhóm kinh doanh", "Team Bán lẻ"),
+              "nv1": ("Nhân viên kinh doanh", "Team Bán lẻ"), "nv2": ("Nhân viên kinh doanh", "Team Bán lẻ"),
+              "nv3": ("Nhân viên kinh doanh", "Team Thương mại điện tử"), "kho": ("Marketing", "KHO - VẬN"),
+              "truongkd": ("Trưởng nhóm kinh doanh", "P. KINH DOANH"), "ketoan": ("Kế toán", "P. KẾ TOÁN")}
+        ids = {ten: _them(s, ven.id, ten, nhom, phong) for ten, (nhom, phong) in ds.items()}
+        ids["tah"] = _them(s, tah.id, "tah", Q.NHOM_ADMIN, "BAN GIÁM ĐỐC")
     return ids
 
 
@@ -61,9 +64,12 @@ def main():
     ids = chuan_bi()
     with TestClient(app):
         pass
-    qt, truong, nv1, nv2, nv3, kho, tah = (vao(t) for t in ("qt", "truong", "nv1", "nv2", "nv3", "kho", "tah"))
+    qt, truong, nv1, nv2, nv3, kho, tah, truongkd, ketoan = (
+        vao(t) for t in ("qt", "truong", "nv1", "nv2", "nv3", "kho", "tah", "truongkd", "ketoan"))
     ch = qt.get("/api/cau-hinh").json()
     gd = {g["ten"]: g["id"] for g in ch["giai_doan"]}
+    nhom = {n["ten"]: n["id"] for n in ch["nhom_quyen"]}
+    phong = {b["ten"]: b["id"] for b in ch["bo_phan"]}
 
     print("Đăng nhập / bảo vệ")
     c = TestClient(app)
@@ -81,7 +87,7 @@ def main():
     kiem(r.status_code == 200 and r.json()["sdt"] == "0912345678", "SĐT chuẩn hoá về 0912345678")
     a = r.json()
     kiem(a["giai_doan_id"] == gd["Mới tiếp nhận"] and a["phu_trach_id"] == ids["nv1"], "giai đoạn mặc định + tự phụ trách")
-    kiem(a["ma_kh"].startswith("KH-") and a["ma_kh"].endswith("000001"), "mã khách tự sinh")
+    kiem(a["ma_kh"].startswith("KH/") and a["ma_kh"].endswith("/000001"), "mã khách tự sinh dạng KH/2026/000001")
     r = nv2.post("/api/khach", json={"ten": "Trùng", "sdt": "0912 345 678"})
     kiem(r.status_code == 409 and r.json()["detail"]["ten"] is None, "trùng SĐT -> 409, không lộ tên khách người khác")
     kiem(nv2.get("/api/khach/kiem-sdt", params={"sdt": "84912345678"}).json()["trung"]["phu_trach"] == "NV1",
@@ -96,9 +102,13 @@ def main():
     print("Quyền xem")
     kiem(nv1.get(f"/api/khach/{b['id']}").status_code == 404, "nv1 không thấy khách của nv2")
     kiem(nv1.get("/api/khach").json()["tong"] == 1, "nv1 chỉ thấy 1 khách của mình")
-    kiem(truong.get("/api/khach").json()["tong"] == 2, "trưởng bộ phận thấy khách cả bộ phận (không thấy bộ phận khác)")
-    kiem(qt.get("/api/khach").json()["tong"] == 3, "quản trị thấy hết")
-    kiem(kho.get("/api/khach").status_code == 403, "kế toán / kho chưa xem khách")
+    kiem(truong.get("/api/khach").json()["tong"] == 2, "trưởng Team Bán lẻ thấy khách cả team (không thấy Team TMĐT)")
+    kiem(truongkd.get("/api/khach").json()["tong"] == 3, "trưởng P. KINH DOANH thấy khách các team con (phòng ban trực thuộc)")
+    kiem(qt.get("/api/khach").json()["tong"] == 3, "Nhóm Admin thấy hết")
+    kiem(kho.get("/api/khach").status_code == 403, "nhóm không có quyền Khách hàng (Marketing) -> 403")
+    kiem(ketoan.get("/api/khach").json()["tong"] == 3, "Kế toán (Xem tất cả) thấy hết")
+    kiem(ketoan.put(f"/api/khach/{a['id']}", json={"ten": "sửa"}).status_code == 403, "Kế toán chỉ đọc, không sửa")
+    kiem(ketoan.delete(f"/api/khach/{a['id']}").status_code == 403, "Kế toán không xoá")
     kiem(tah.get("/api/khach").json()["tong"] == 0, "TAHICO không thấy khách VENTEK")
     kiem(tah.post("/api/khach", json={"ten": "Anh A bên TAHICO", "sdt": "0912345678"}).status_code == 200,
          "cùng SĐT tạo được ở công ty khác (2 công ty tách riêng)")
@@ -172,15 +182,108 @@ def main():
          "SĐT khách trong thùng rác dùng lại được")
     kiem(qt.post(f"/api/khach/{b['id']}/khoi-phuc").status_code == 409, "khôi phục bị chặn khi SĐT đã có khách khác")
 
+    kiem(nv1.get("/api/thung-rac").status_code == 403 and qt.get("/api/thung-rac").status_code == 200,
+         "thùng rác chỉ nhóm có quyền Xóa hẳn khách")
+
     print("Người dùng")
-    kiem(qt.put(f"/api/nguoi-dung/{ids['qt']}", json={"vai_tro": "nhan_vien"}).status_code == 400, "không tự bỏ quyền QT")
-    kiem(qt.post("/api/nguoi-dung", json={"ten_dang_nhap": "moi", "ho_ten": "Mới", "mat_khau": "123"}).status_code == 400,
-         "mật khẩu < 8 ký tự -> 400")
-    r = qt.post("/api/nguoi-dung", json={"ten_dang_nhap": "tah", "vai_tro": "nhan_vien"})
+    kiem(qt.put(f"/api/nguoi-dung/{ids['qt']}", json={"nhom_quyen_id": nhom["Nhân viên kinh doanh"]}).status_code == 400,
+         "không tự đổi nhóm quyền của mình")
+    kiem(qt.put(f"/api/nguoi-dung/{ids['qt']}", json={"dang_dung": False}).status_code == 400, "không tự khoá mình")
+    moi = {"ten_dang_nhap": "moi", "ho_dem": "Nguyễn Văn", "ten": "Mới", "gioi_tinh": "nam", "mat_khau": "123",
+           "nhap_lai_mat_khau": "123", "bo_phan_id": phong["Team Bán lẻ"], "chuc_vu": "Nhân viên",
+           "nhom_quyen_id": nhom["Nhân viên kinh doanh"]}
+    kiem(qt.post("/api/nguoi-dung", json=moi).status_code == 400, "mật khẩu < 8 ký tự -> 400")
+    kiem(qt.post("/api/nguoi-dung", json=dict(moi, mat_khau=MK, nhap_lai_mat_khau="khac12345")).status_code == 400,
+         "nhập lại mật khẩu không khớp -> 400")
+    kiem(qt.post("/api/nguoi-dung", json=dict(moi, mat_khau=MK, nhap_lai_mat_khau=MK, nhom_quyen_id=None)).status_code == 400,
+         "thiếu nhóm quyền -> 400")
+    r = qt.post("/api/nguoi-dung", json=dict(moi, mat_khau=MK, nhap_lai_mat_khau=MK))
+    kiem(r.status_code == 200, "thêm người dùng đủ ô")
+    u = next(x for x in qt.get("/api/cau-hinh").json()["nguoi_dung"] if x["id"] == r.json()["id"])
+    kiem(u["ho_ten"] == "Nguyễn Văn Mới" and u["ma_tiep_thi"].startswith("UC"), "họ tên ghép + mã tiếp thị UCxxxx")
+    kiem("ten_dang_nhap" not in nv1.get("/api/cau-hinh").json()["nguoi_dung"][0], "nhân viên không thấy chi tiết người dùng")
+    r = qt.post("/api/nguoi-dung", json={"ten_dang_nhap": "tah", "nhom_quyen_id": nhom["Nhân viên kinh doanh"],
+                                         "bo_phan_id": phong["Team Bán lẻ"], "chuc_vu": "Nhân viên"})
     kiem(r.status_code == 200, "thêm người công ty kia vào VENTEK (giữ mật khẩu cũ)")
     kiem(len(tah.get("/api/toi").json()["cong_ty"]) == 2, "người làm 2 công ty thấy cả 2")
     qt.put(f"/api/nguoi-dung/{ids['nv2']}", json={"dang_dung": False})
-    kiem(nv2.get("/api/khach").status_code == 403, "nghỉ việc -> mất quyền công ty ngay")
+    kiem(nv2.get("/api/khach").status_code == 403, "khoá -> mất quyền công ty ngay")
+    qt.put(f"/api/nguoi-dung/{ids['nv2']}", json={"dang_dung": True})
+
+    print("Nhóm quyền (Phân quyền)")
+    ad = nhom[Q.NHOM_ADMIN]
+    kiem(qt.put(f"/api/nhom-quyen/{ad}", json={"quyen": {}}).status_code == 400, "không sửa ô quyền Nhóm Admin")
+    kiem(qt.delete(f"/api/nhom-quyen/{ad}").status_code == 400, "không xoá Nhóm Admin")
+    kiem(qt.delete(f"/api/nhom-quyen/{nhom['Nhân viên kinh doanh']}").status_code == 409, "không xoá nhóm còn người")
+    r = qt.post("/api/nhom-quyen", json={"ten": "Chỉ xem 2", "quyen": {"khach_hang": ["truy_cap", "sua", "bay_ba"]}})
+    kiem(r.status_code == 200 and r.json()["canh_bao"] and r.json()["quyen"] == {"khach_hang": ["truy_cap", "sua"]},
+         "nhóm tên 'chỉ xem' có quyền sửa -> cảnh báo; ô lạ bị bỏ")
+    with db.phien() as s:
+        nk = s.scalars(select(NhatKy).where(NhatKy.doi_tuong == "nhom_quyen", NhatKy.doi_tuong_id == r.json()["id"])).all()
+        kiem(any("+khach_hang.sua" in (n.sau or {}).get("thay_doi", []) for n in nk), "nhật ký ghi ô quyền bật / tắt")
+    kiem(qt.put(f"/api/nhom-quyen/{nhom['Nhân viên kinh doanh']}", json={"cha_id": nhom["Nhân viên kinh doanh"]}
+                ).status_code == 400, "không chọn chính mình làm nhóm cha")
+    # Nhóm nhân sự: quản lý người dùng nhưng quyền khách nhỏ -> không được gán quyền lớn hơn mình.
+    ns_nhom = qt.post("/api/nhom-quyen", json={"ten": "Nhân sự", "quyen": {
+        "quan_ly_nguoi_dung": ["truy_cap", "them", "sua"], "quan_ly_quyen": ["truy_cap", "them", "sua"],
+        "khach_hang": ["truy_cap", "them", "sua"]}}).json()["id"]
+    r = qt.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu", mat_khau=MK, nhap_lai_mat_khau=MK, nhom_quyen_id=ns_nhom))
+    ns = vao("nhansu")
+    kiem(ns.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu2", mat_khau=MK, nhap_lai_mat_khau=MK,
+                                              nhom_quyen_id=ad)).status_code == 403, "không gán người vào Nhóm Admin khi mình không là Admin")
+    kiem(ns.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu2", mat_khau=MK, nhap_lai_mat_khau=MK,
+                                              nhom_quyen_id=nhom["Ban Giám Đốc"])).status_code == 403, "không gán nhóm quyền lớn hơn mình")
+    kiem(ns.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu2", mat_khau=MK, nhap_lai_mat_khau=MK,
+                                              nhom_quyen_id=nhom["Nhân viên kinh doanh"])).status_code == 200, "gán nhóm nhỏ hơn được")
+    kiem(ns.put(f"/api/nguoi-dung/{ids['qt']}", json={"mat_khau": "doimatkhau99"}).status_code == 403,
+         "không đổi mật khẩu người có quyền lớn hơn (chống chiếm tài khoản)")
+    kiem(ns.put(f"/api/nhom-quyen/{ns_nhom}", json={"quyen": {"khach_hang": ["truy_cap"]}}).status_code == 400,
+         "không tự sửa quyền nhóm của mình")
+    kiem(ns.post("/api/nhom-quyen", json={"ten": "Lớn", "quyen": {"khach_hang": ["truy_cap", "xem_tat_ca"]}}).status_code == 403,
+         "không tạo nhóm có quyền lớn hơn mình")
+    kiem(ns.post("/api/cai-dat/nguon", json={"ten": "x"}).status_code == 403, "không có Cài đặt CRM -> không sửa danh mục")
+    kiem(ns.put(f"/api/nhom-quyen/{nhom['Ban Giám Đốc']}", json={"ten": "BGĐ bị đổi"}).status_code == 403,
+         "không sửa nhóm có quyền lớn hơn mình")
+    kiem(qt.put(f"/api/nhom-quyen/{ad}", json={"ten": "Admin 2"}).status_code == 400, "không đổi tên Nhóm Admin")
+
+    print("Phòng ban")
+    kiem(qt.put(f"/api/cai-dat/bo_phan/{phong['P. KINH DOANH']}", json={"cha_id": phong["Team Bán lẻ"]}).status_code == 400,
+         "không chọn phòng con làm phòng trực thuộc (vòng lặp)")
+    kiem(qt.delete(f"/api/cai-dat/bo_phan/{phong['P. KINH DOANH']}").status_code == 409, "không xoá phòng còn người / phòng con")
+    r = qt.post("/api/cai-dat/bo_phan", json={"ten": "Team Dự án", "cha_id": phong["P. KINH DOANH"],
+                                              "chuc_vu": ["Trưởng nhóm", "Nhân viên", "Nhân viên"], "truong_phong_id": ids["truongkd"]})
+    kiem(r.status_code == 200 and r.json()["chuc_vu"] == ["Trưởng nhóm", "Nhân viên"], "thêm phòng con + chức vụ (bỏ trùng)")
+    kiem(nv1.post("/api/cai-dat/bo_phan", json={"ten": "x"}).status_code == 403, "nhân viên không thêm phòng ban")
+    kiem(qt.delete(f"/api/cai-dat/bo_phan/{r.json()['id']}").status_code == 200, "xoá phòng trống")
+
+    print("Cho nghỉ việc")
+    so = len(nv2.get("/api/khach", params={"cua_toi": True}).json()["khach"])
+    kiem(qt.post(f"/api/nguoi-dung/{ids['nv2']}/nghi-viec", json={}).status_code == 400 and so > 0,
+         "còn khách mà chưa chọn người nhận -> 400")
+    r = qt.post(f"/api/nguoi-dung/{ids['nv2']}/nghi-viec", json={"nhan_id": ids["nv1"]})
+    kiem(r.status_code == 200 and r.json()["so_khach_chuyen"] == so, f"chuyển hết {so} khách sang người nhận")
+    kiem(nv2.get("/api/khach").status_code == 403, "người nghỉ mất quyền ngay")
+    kiem(len(nv1.get("/api/khach", params={"cua_toi": True}).json()["khach"]) >= so, "người nhận thấy khách được chuyển")
+    kiem(qt.post(f"/api/nguoi-dung/{ids['qt']}/nghi-viec", json={}).status_code == 400, "không tự cho mình nghỉ")
+
+    print("Cấu hình hệ thống")
+    kiem(qt.put("/api/quy-tac-ma", json={"ngan_ma_kh": "x"}).status_code == 400, "dấu ngăn lạ -> 400")
+    qt.put("/api/quy-tac-ma", json={"tien_to_ma_kh": "VT", "ngan_ma_kh": "-"})
+    r = qt.post("/api/khach", json={"ten": "Mã mới", "sdt": "0955555555", "truong_rieng": {"mang_ban_hang": "Bán lẻ"}})
+    kiem(r.json()["ma_kh"].startswith("VT-"), "đổi quy tắc mã -> khách mới VT-2026-...")
+    kiem(nv1.put("/api/quy-tac-ma", json={"ngan_ma_kh": "-"}).status_code == 403, "nhân viên không đổi quy tắc mã")
+    toi = nv1.get("/api/toi").json()
+    kiem(toi["nhom_quyen"] == "Nhân viên kinh doanh" and not toi["admin"] and "khach_hang" in toi["quyen"],
+         "/api/toi trả nhóm quyền + ô quyền")
+
+    print("Nâng cấp CSDL cũ (tự thêm cột)")
+    from sqlalchemy import inspect, text
+    db.dat_lai(f"sqlite:///{Path(TMP, 'cu.db').as_posix()}")
+    db.tao_bang()
+    with db.engine.begin() as c:
+        c.execute(text("ALTER TABLE nguoi_dung DROP COLUMN ip_cuoi"))
+    db.tao_bang()
+    kiem("ip_cuoi" in {x["name"] for x in inspect(db.engine).get_columns("nguoi_dung")}, "khởi động tự thêm cột còn thiếu")
 
     print()
     print(f"{'XONG — tất cả qua' if not LOI else f'CÓ {len(LOI)} LỖI'}")

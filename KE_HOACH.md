@@ -48,6 +48,18 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       cho VENTEK (file mẫu Excel / app điện thoại để lúc chuyển TAHICO). CHƯA code — Duy bảo "chạy" lượt nào mới làm. Mục "Đề xuất thứ tự"
       bên dưới được thay bằng kế hoạch này.
 
+- [x] **05/12/2026 — Lượt 0: phân quyền theo nhóm, phòng ban dạng cây, người dùng (0.2.0)** (Claude, Duy bảo "làm theo thứ tự").
+      Đặc tả `DAC_TA_LUOT_0.md`. Thay 4 vai trò cố định bằng **Nhóm quyền** + bảng ô tích 7 cột (Truy cập / Thêm / Sửa / Xoá / Duyệt /
+      Thanh toán / Xem tất cả) như phần mềm cũ; 3 mức xem khách: của mình → phòng ban trực thuộc (phòng mình + phòng con) → tất cả.
+      10 nhóm mặc định (Nhóm Admin khoá + Ban Giám Đốc, Sales Admin, Trưởng nhóm KD, Nhân viên KD, Kế toán, Kho, Kỹ thuật, Marketing,
+      Chỉ xem). Thêm so với phần mềm cũ để an toàn: chống leo quyền (không gán / sửa nhóm lớn hơn quyền mình, không đổi mật khẩu người
+      quyền lớn hơn), dòng "Chuyển người phụ trách", cảnh báo đỏ nhóm tên "chỉ xem" mà có quyền ghi, nhật ký từng ô quyền bật / tắt,
+      luôn còn ≥ 1 Admin, **Cho nghỉ việc** = chuyển hết khách sang người nhận rồi khoá. Phòng ban: cây nhiều cấp, trưởng phòng, chức vụ
+      riêng từng phòng, xem Danh sách / Sơ đồ, chặn vòng lặp / xoá phòng còn người. Người dùng: form đủ ô (họ đệm, tên, giới tính,
+      chức vụ, máy lẻ, mã tiếp thị UCxxxx, lần đăng nhập cuối + IP). Cấu hình hệ thống: quy tắc mã `KH/2026/000001` đổi được tiền tố / dấu ngăn.
+      Khởi động tự THÊM cột còn thiếu vào CSDL cũ (không xoá / sửa dữ liệu). Kiểm: `test_khach.py` 97 điểm qua; Edge máy tính + điện thoại
+      0 lỗi JS (đã sửa bảng quyền làm tràn ngang trên điện thoại). Chưa: Duy dùng thử; nhóm / phòng ban mặc định vẫn tạm theo TAHICO chờ anh Tuấn.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

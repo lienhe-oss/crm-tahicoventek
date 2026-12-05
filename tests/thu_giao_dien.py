@@ -19,9 +19,9 @@ import uvicorn  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 from sqlalchemy import select  # noqa: E402
 
-from app import bao_mat, db, khach, mac_dinh  # noqa: E402
+from app import bao_mat, db, khach, mac_dinh, quyen as Q  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import BoPhan, ThanhVien  # noqa: E402
+from app.models import BoPhan, NhomQuyen, ThanhVien  # noqa: E402
 
 ANH = Path(sys.argv[1] if len(sys.argv) > 1 else Path(TMP, "anh"))
 ANH.mkdir(parents=True, exist_ok=True)
@@ -34,14 +34,16 @@ def du_lieu_mau():
     with db.phien() as s:
         ct = mac_dinh.tao_cong_ty(s, "ventek", "VENTEK")
         mac_dinh.tao_cong_ty(s, "tahico", "TAHICO")
-        kd = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ct.id, BoPhan.ten == "Kinh doanh"))
+        kd = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ct.id, BoPhan.ten == "Team Bán lẻ"))
+        nhom = lambda cid, ten: s.scalar(select(NhomQuyen).where(NhomQuyen.cong_ty_id == cid, NhomQuyen.ten == ten)).id  # noqa: E731
         qt = mac_dinh.tao_nguoi(s, "quantri", "Quản Trị Thử", MK)
         nv = mac_dinh.tao_nguoi(s, "sale1", "Sale Thử Một", MK)
-        for n, vt in ((qt, "quan_tri"), (nv, "nhan_vien")):
-            s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ct.id, vai_tro=vt, bo_phan_id=kd.id))
-        s.add(ThanhVien(nguoi_dung_id=qt.id, cong_ty_id=ct.id + 1, vai_tro="quan_tri"))
+        for n, ten_nhom in ((qt, Q.NHOM_ADMIN), (nv, "Nhân viên kinh doanh")):
+            s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ct.id, nhom_quyen_id=nhom(ct.id, ten_nhom), bo_phan_id=kd.id, chuc_vu="Nhân viên"))
+        s.add(ThanhVien(nguoi_dung_id=qt.id, cong_ty_id=ct.id + 1, nhom_quyen_id=nhom(ct.id + 1, Q.NHOM_ADMIN)))
         s.flush()
-        nd = bao_mat.NguoiDangDung(qt, None, s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == qt.id, ThanhVien.cong_ty_id == ct.id)))
+        tv = s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == qt.id, ThanhVien.cong_ty_id == ct.id))
+        nd = bao_mat.nguoi_tu_thanh_vien(s, qt, None, tv)
         ten = ["Tiệm rửa xe Minh Phát", "Garage Thành Công", "Anh Hùng chủ xe", "Car care Sài Gòn", "Đại lý Bình Dương",
                "Chị Lan", "Shop phụ tùng 79", "Anh Khoa", "Tiệm Rửa Xe 24h", "Công ty Vận tải ABC"]
         for i, t in enumerate(ten):
@@ -69,7 +71,7 @@ def main():
             trang = tr.new_page(**kho, locale="vi-VN")
             trang.on("pageerror", lambda e: loi.append(f"[{ten_kho}] lỗi JS: {e}"))
             trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text}") if m.type == "error" else None)
-            trang.goto(goc + "/#/dang-nhap")
+            trang.goto(goc + "/#/dang-nhap", wait_until="networkidle")
             trang.fill("input[autocomplete=username]", "quantri")
             trang.fill("input[type=password]", MK)
             trang.click("button[type=submit]")
@@ -96,6 +98,60 @@ def main():
             trang.goto(goc + "/#/cai-dat/giai_doan")
             trang.wait_for_selector("text=Mới tiếp nhận")
             trang.screenshot(path=ANH / f"{ten_kho}_5_cai_dat.png", full_page=True)
+            # Lượt 0: phân quyền / người dùng / phòng ban / cấu hình hệ thống
+            trang.goto(goc + "/#/cai-dat/phan_quyen")
+            trang.wait_for_selector("table.bang-quyen")
+            trang.click(".cay-nhom a:has-text('Nhân viên kinh doanh')")
+            trang.wait_for_selector(".cay-nhom a.dang:has-text('Nhân viên kinh doanh')")
+            trang.click("input[aria-label='Merge khách hàng — Truy cập']")  # đảo ô (lượt máy tính bật, lượt điện thoại tắt)
+            trang.click("text=Lưu thay đổi")
+            trang.wait_for_selector("text=/(Bật|Tắt): Merge khách hàng — Truy cập/")
+            trang.screenshot(path=ANH / f"{ten_kho}_6_phan_quyen_xac_nhan.png")
+            trang.click(".hop .nut.chinh")
+            trang.wait_for_selector("text=Đã lưu phân quyền")
+            trang.screenshot(path=ANH / f"{ten_kho}_6_phan_quyen.png", full_page=True)
+            trang.goto(goc + "/#/cai-dat/nguoi_dung")
+            trang.wait_for_selector("text=Sale Thử Một")
+            trang.screenshot(path=ANH / f"{ten_kho}_7_nguoi_dung.png", full_page=True)
+            trang.click("text=+ Thêm mới")
+            trang.wait_for_selector("text=Thêm mới người dùng")
+            trang.screenshot(path=ANH / f"{ten_kho}_7_form_nguoi_dung.png")
+            trang.keyboard.press("Escape")
+            trang.click("tbody tr:has-text('Sale Thử Một')")
+            trang.click(".hop >> text=Cho nghỉ việc")
+            trang.wait_for_selector("text=Người nhận khách")
+            trang.screenshot(path=ANH / f"{ten_kho}_7_nghi_viec.png")
+            trang.keyboard.press("Escape")
+            trang.keyboard.press("Escape")
+            trang.goto(goc + "/#/cai-dat/phong_ban")
+            trang.wait_for_selector("text=Team Thương mại điện tử")
+            trang.screenshot(path=ANH / f"{ten_kho}_8_phong_ban.png", full_page=True)
+            trang.goto(goc + "/#/cai-dat/phong_ban/so-do")
+            trang.wait_for_selector(".so-do")
+            trang.screenshot(path=ANH / f"{ten_kho}_8_so_do.png", full_page=True)
+            trang.goto(goc + "/#/cai-dat/he_thong")
+            trang.wait_for_selector("text=Quy tắc sinh mã khách hàng")
+            trang.screenshot(path=ANH / f"{ten_kho}_9_he_thong.png", full_page=True)
+            trang.close()
+            # Nhân viên kinh doanh: không thấy menu Cài đặt, gõ thẳng địa chỉ cũng bị đưa về danh sách khách.
+            trang = tr.new_page(**kho, locale="vi-VN")
+            trang.on("pageerror", lambda e: loi.append(f"[{ten_kho} sale] lỗi JS: {e}"))
+            trang.goto(goc + "/#/dang-nhap", wait_until="networkidle")
+            trang.fill("input[autocomplete=username]", "sale1")
+            trang.fill("input[type=password]", MK)
+            trang.click("button[type=submit]")
+            try:
+                trang.wait_for_selector("table.bang", timeout=8000)
+            except Exception:
+                trang.screenshot(path=ANH / f"LOI_{ten_kho}_sale.png", full_page=True)
+                raise
+            if trang.locator(".menu a[href='#/cai-dat']").count():
+                loi.append(f"[{ten_kho}] nhân viên vẫn thấy menu Cài đặt")
+            trang.goto(goc + "/#/cai-dat/nguoi_dung")
+            trang.wait_for_selector("text=Danh sách khách hàng")
+            if "cai-dat" in trang.url:
+                loi.append(f"[{ten_kho}] nhân viên vào được trang Cài đặt")
+            trang.screenshot(path=ANH / f"{ten_kho}_10_nhan_vien.png", full_page=True)
             trang.close()
         tr.close()
     may.should_exit = True

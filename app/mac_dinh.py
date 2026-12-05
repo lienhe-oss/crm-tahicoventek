@@ -10,8 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import db
+from . import quyen as Q
 from .bao_mat import bam_mat_khau, kiem_do_manh
-from .models import (QUAN_TRI, BoPhan, CongTy, GiaiDoan, MauTraoDoi, NguoiDung, NguonKhach, NhomKhach, ThanhVien)
+from .models import BoPhan, CongTy, GiaiDoan, MauTraoDoi, NguoiDung, NguonKhach, NhomKhach, ThanhVien
 
 # 9 giai đoạn + định nghĩa TAHICO đang dùng trên Getfly (khảo sát 03/11/2026), màu tự chọn.
 GIAI_DOAN = [
@@ -31,8 +32,12 @@ GIAI_DOAN = [
 NGUON = ["Facebook / Fanpage", "Zalo OA", "Zalo cá nhân", "TikTok", "YouTube", "Shopee", "Website", "Tổng đài",
          "Khách giới thiệu", "Sale tự tìm", "Khác"]
 NHOM = ["Cá nhân / chủ xe", "Tiệm rửa xe", "Garage / car care", "Đại lý", "Doanh nghiệp"]
-BO_PHAN = ["Ban Giám đốc", "Kinh doanh", "Thương mại điện tử", "CSKH", "Marketing", "Kế toán", "Kho – Vận", "Kỹ thuật",
-           "Hành chính nhân sự"]
+# 05/12/2026 Lượt 0: cây phòng ban như Getfly TAHICO rút gọn (xem bù A2) — tạm, chờ anh Tuấn nói VENTEK. (tên, phòng cha)
+BO_PHAN = [("BAN GIÁM ĐỐC", None), ("P. KINH DOANH", "BAN GIÁM ĐỐC"), ("Team Bán lẻ", "P. KINH DOANH"),
+           ("Team Thương mại điện tử", "P. KINH DOANH"), ("Team CSKH", "P. KINH DOANH"), ("P. MARKETING", "BAN GIÁM ĐỐC"),
+           ("P. KẾ TOÁN", "BAN GIÁM ĐỐC"), ("KHO - VẬN", "BAN GIÁM ĐỐC"), ("P. KỸ THUẬT", "BAN GIÁM ĐỐC"),
+           ("P. HÀNH CHÍNH NHÂN SỰ", "BAN GIÁM ĐỐC")]
+CHUC_VU = ["Giám đốc", "Trưởng phòng", "Trưởng nhóm", "Nhân viên"]
 MAU_TRAO_DOI = [("Chăm sóc (mẫu chuẩn)", "1. Chân dung & Rào cản: \n2. Kế hoạch nuôi dưỡng & HẸN: ")]
 
 
@@ -49,12 +54,23 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
         s.add(NguonKhach(cong_ty_id=ct.id, ten=t, thu_tu=i))
     for i, t in enumerate(NHOM):
         s.add(NhomKhach(cong_ty_id=ct.id, ten=t, thu_tu=i))
-    for i, t in enumerate(BO_PHAN):
-        s.add(BoPhan(cong_ty_id=ct.id, ten=t, thu_tu=i))
+    tao_phong_ban_mac_dinh(s, ct.id)
+    Q.tao_nhom_mac_dinh(s, ct.id)
     for t, nd in MAU_TRAO_DOI:
         s.add(MauTraoDoi(cong_ty_id=ct.id, ten=t, noi_dung=nd))
     s.flush()
     return ct
+
+
+def tao_phong_ban_mac_dinh(s: Session, cong_ty_id: int):
+    if s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == cong_ty_id)):
+        return
+    co: dict[str, BoPhan] = {}
+    for i, (ten, cha) in enumerate(BO_PHAN):
+        b = BoPhan(cong_ty_id=cong_ty_id, ten=ten, cha_id=co[cha].id if cha else None, thu_tu=i, chuc_vu=list(CHUC_VU))
+        s.add(b)
+        s.flush()
+        co[ten] = b
 
 
 def tao_nguoi(s: Session, ten_dang_nhap: str, ho_ten: str, mat_khau: str) -> NguoiDung:
@@ -82,7 +98,11 @@ def main():
                 n = tao_nguoi(s, ten, ho_ten, mk)
             for ct in (cts or s.scalars(select(CongTy)).all()):
                 if not s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == n.id, ThanhVien.cong_ty_id == ct.id)):
-                    s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ct.id, vai_tro=QUAN_TRI))
+                    nhom = Q.tao_nhom_mac_dinh(s, ct.id)[Q.NHOM_ADMIN]
+                    goc = s.scalar(select(BoPhan).where(BoPhan.cong_ty_id == ct.id, BoPhan.cha_id.is_(None))
+                                   .order_by(BoPhan.thu_tu, BoPhan.id))
+                    s.add(ThanhVien(nguoi_dung_id=n.id, cong_ty_id=ct.id, nhom_quyen_id=nhom.id,
+                                    bo_phan_id=goc.id if goc else None, chuc_vu="Giám đốc"))
             print(f"Quản trị: {n.ten_dang_nhap}")
 
 

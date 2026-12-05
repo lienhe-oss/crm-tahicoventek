@@ -1,0 +1,160 @@
+"""Phân quyền kiểu Getfly: Nhóm quyền + bảng ô tích (dòng = chức năng, cột = Truy cập / Thêm / Sửa / Xoá / Duyệt /
+Thanh toán / Xem tất cả).
+
+05/12/2026 Lượt 0 (chú: CRM bám sát Getfly để nhân viên đổi không bỡ ngỡ). Khảo sát: _getfly/quan_tri lượt 1 mục 1.2 + xem bù A1.
+Chỉ có dòng của phân hệ đã làm; lượt sau thêm dòng vào DONG (thứ tự giữ như Getfly).
+"""
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .models import BoPhan, NhomQuyen, ThanhVien
+
+T, TH, S, X, D, TT, A = "truy_cap", "them", "sua", "xoa", "duyet", "thanh_toan", "xem_tat_ca"
+COT = [(T, "Truy cập"), (TH, "Thêm mới"), (S, "Chỉnh sửa"), (X, "Xóa"), (D, "Duyệt"), (TT, "Thanh toán"), (A, "Xem tất cả")]
+MA_COT = [c for c, _ in COT]
+
+# (mã, tên, cấp thụt lề, các cột có ô, ghi chú). Dòng không có cột = tiêu đề nhóm.
+DONG = [
+    ("quan_ly_phong_ban", "Quản lý phòng ban", 0, [T, TH, S, X], ""),
+    ("quan_ly_nguoi_dung", "Quản lý người dùng", 0, [T, TH, S, X], ""),
+    ("quan_ly_quyen", "Quản lý quyền", 0, [T, TH, S, X], ""),
+    ("crm", "CRM", 0, [], ""),
+    ("cai_dat_crm", "Cài đặt CRM", 1, [T, S], "Danh mục khách, quy tắc sinh mã"),
+    ("dung_chung", "Dùng chung", 1, [], ""),
+    ("khach_hang", "Khách hàng", 2, [T, TH, S, X, A], "Không tích Xem tất cả = chỉ khách mình phụ trách / liên quan"),
+    ("xoa_han_khach", "Xóa hẳn khách hàng", 3, [T], "Xem + khôi phục thùng rác"),
+    ("merge_khach", "Merge khách hàng", 3, [T], "Gộp khách trùng"),
+    ("chuyen_phu_trach", "Chuyển người phụ trách khách hàng", 3, [T], "Không tích = nhân viên không tự đẩy khách cho người khác"),
+    ("download_khach", "Download khách hàng", 2, [T], "Xuất Excel (làm ở Lượt 1)"),
+    ("import_khach", "Import khách hàng", 2, [T], "Nhập Excel (làm ở Lượt 1)"),
+    ("khach_phong_ban", "Khách hàng của phòng ban trực thuộc", 2, [T, S, X], "Phòng mình + các phòng con"),
+    ("thong_ke", "Thống kê KPI (Báo cáo)", 0, [], ""),
+    ("bao_cao_khach", "Khách hàng", 1, [T, A], "Báo cáo (làm ở Lượt 5)"),
+]
+O_CUA_DONG = {ma: cot for ma, _, _, cot, _ in DONG}
+# Ô "nặng": tên nhóm có chữ "chỉ xem" mà tích các ô này -> cảnh báo đỏ (lỗi thấy ở Getfly TAHICO, xem bù A1).
+O_GHI = {TH, S, X, D, TT}
+DONG_QUAN_LY = {"quan_ly_phong_ban", "quan_ly_nguoi_dung", "quan_ly_quyen", "cai_dat_crm", "xoa_han_khach",
+                "merge_khach", "chuyen_phu_trach", "download_khach", "import_khach"}
+
+
+def day_du() -> dict:
+    return {ma: list(cot) for ma, cot in O_CUA_DONG.items() if cot}
+
+
+def lam_sach(q: dict | None) -> dict:
+    """Chỉ giữ dòng / ô có thật, theo đúng thứ tự cột."""
+    ra = {}
+    for ma, cot in (q or {}).items():
+        if ma in O_CUA_DONG and isinstance(cot, list):
+            giu = [c for c in MA_COT if c in cot and c in O_CUA_DONG[ma]]
+            if giu:
+                ra[ma] = giu
+    return ra
+
+
+def la_tap_con(con: dict, cha: dict) -> bool:
+    return all(set(cot) <= set(cha.get(ma, [])) for ma, cot in con.items())
+
+
+def canh_bao(ten: str, q: dict) -> str:
+    import unicodedata
+    goc = "".join(c for c in unicodedata.normalize("NFD", (ten or "").lower().replace("đ", "d"))
+                  if unicodedata.category(c) != "Mn")
+    if "chi xem" not in goc:
+        return ""
+    nang = [ma for ma, cot in q.items() if set(cot) & O_GHI or ma in DONG_QUAN_LY]
+    if not nang:
+        return ""
+    ten_dong = {m: t for m, t, *_ in DONG}
+    return ("Tên nhóm là \"chỉ xem\" nhưng đang có quyền ghi / quản lý: " + ", ".join(ten_dong[m] for m in nang)
+            + ". Kiểm lại (Getfly TAHICO từng có nhóm \"Chỉ xem\" mà quyền rộng).")
+
+
+def _q(*cap) -> dict:
+    """_q(("khach_hang", "T Th S"), ...) -> {"khach_hang": [...]} cho dễ đọc."""
+    ky = {"T": T, "Th": TH, "S": S, "X": X, "D": D, "TT": TT, "A": A}
+    return lam_sach({ma: [ky[x] for x in o.split()] for ma, o in cap})
+
+
+# Nhóm mặc định — quyền khách lấy theo Getfly TAHICO (xem bù A1). Tạm, chờ anh Tuấn nói VENTEK.
+NHOM_ADMIN = "Nhóm Admin"
+NHOM_MAC_DINH = [
+    (NHOM_ADMIN, None, "Đủ mọi quyền, không sửa / xoá được.", True, {}),
+    ("Ban Giám Đốc", NHOM_ADMIN, "Xem + sửa mọi khách, xoá, gộp, xuất; xem người dùng / phòng ban.", False,
+     _q(("quan_ly_phong_ban", "T"), ("quan_ly_nguoi_dung", "T"), ("cai_dat_crm", "T"), ("khach_hang", "T Th S X A"),
+        ("xoa_han_khach", "T"), ("merge_khach", "T"), ("chuyen_phu_trach", "T"), ("download_khach", "T"),
+        ("import_khach", "T"), ("khach_phong_ban", "T S X"), ("bao_cao_khach", "T A"))),
+    ("Sales Admin", NHOM_ADMIN, "Quản lý data khách toàn công ty, chia / chuyển khách, gộp trùng, danh mục khách.", False,
+     _q(("quan_ly_nguoi_dung", "T"), ("cai_dat_crm", "T S"), ("khach_hang", "T Th S X A"), ("xoa_han_khach", "T"),
+        ("merge_khach", "T"), ("chuyen_phu_trach", "T"), ("download_khach", "T"), ("import_khach", "T"),
+        ("khach_phong_ban", "T S X"), ("bao_cao_khach", "T A"))),
+    ("Trưởng nhóm kinh doanh", None, "Thấy + sửa khách của phòng mình và phòng con, chuyển khách trong phòng.", False,
+     _q(("khach_hang", "T Th S"), ("merge_khach", "T"), ("chuyen_phu_trach", "T"), ("khach_phong_ban", "T S X"),
+        ("bao_cao_khach", "T"))),
+    ("Nhân viên kinh doanh", "Trưởng nhóm kinh doanh", "Chỉ khách mình phụ trách / được thêm làm người liên quan.", False,
+     _q(("khach_hang", "T Th S"))),
+    ("Kế toán", None, "Xem tất cả khách (chỉ đọc) như Getfly TAHICO.", False,
+     _q(("khach_hang", "T A"), ("bao_cao_khach", "T"))),
+    ("Kho", None, "Chưa xem khách (phần đơn hàng làm ở Lượt 4).", False, _q(("khach_hang", "T"))),
+    ("Kỹ thuật", None, "Xem tất cả khách (chỉ đọc) để đi lắp / sửa.", False, _q(("khach_hang", "T A"))),
+    ("Marketing", None, "Chưa vào khách (Getfly TAHICO: nhóm truyền thông không có quyền khách).", False, {}),
+    ("Chỉ xem", None, "Chỉ xem, không thêm / sửa / xoá gì.", False, _q(("khach_hang", "T A"))),
+]
+
+
+def tao_nhom_mac_dinh(s: Session, cong_ty_id: int) -> dict[str, NhomQuyen]:
+    co = {n.ten: n for n in s.scalars(select(NhomQuyen).where(NhomQuyen.cong_ty_id == cong_ty_id))}
+    for i, (ten, cha, mo_ta, khoa, q) in enumerate(NHOM_MAC_DINH):
+        if ten not in co:
+            n = NhomQuyen(cong_ty_id=cong_ty_id, ten=ten, mo_ta=mo_ta, khoa=khoa, quyen=q, thu_tu=i)
+            s.add(n)
+            s.flush()
+            co[ten] = n
+    for ten, cha, *_ in NHOM_MAC_DINH:
+        if cha and co[ten].cha_id is None and cha in co:
+            co[ten].cha_id = co[cha].id
+    s.flush()
+    return co
+
+
+def quyen_cua(nhom: NhomQuyen | None) -> dict:
+    if not nhom:
+        return {}
+    return day_du() if nhom.khoa else lam_sach(nhom.quyen)
+
+
+# ---------------------------------------------------------------- phòng ban trực thuộc
+def phong_con(s: Session, cong_ty_id: int, goc_id: int | None) -> set[int]:
+    """Phòng goc_id + mọi phòng con cháu."""
+    if not goc_id:
+        return set()
+    con: dict[int, list[int]] = {}
+    for b in s.scalars(select(BoPhan).where(BoPhan.cong_ty_id == cong_ty_id)):
+        if b.cha_id:
+            con.setdefault(b.cha_id, []).append(b.id)
+    ra, hang = set(), [goc_id]
+    while hang:
+        x = hang.pop()
+        if x in ra:
+            continue
+        ra.add(x)
+        hang.extend(con.get(x, []))
+    return ra
+
+
+def nguoi_phong_truc_thuoc(s: Session, tv: ThanhVien) -> list[int]:
+    """Người (cả đã nghỉ — khách cũ của họ vẫn thuộc phòng) trong phòng của tv + phòng con."""
+    phong = phong_con(s, tv.cong_ty_id, tv.bo_phan_id)
+    if not phong:
+        return [tv.nguoi_dung_id]
+    return list(s.scalars(select(ThanhVien.nguoi_dung_id).where(ThanhVien.cong_ty_id == tv.cong_ty_id,
+                                                                ThanhVien.bo_phan_id.in_(phong))))
+
+
+def kiem_khong_leo_quyen(nguoi_lam_khoa: bool, quyen_nguoi_lam: dict, quyen_moi: dict, khoa_moi: bool = False):
+    if nguoi_lam_khoa:
+        return
+    if khoa_moi or not la_tap_con(quyen_moi, quyen_nguoi_lam):
+        raise HTTPException(403, "Không được gán / đặt quyền lớn hơn quyền của chính bạn (nhờ người trong Nhóm Admin).")
