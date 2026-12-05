@@ -70,13 +70,13 @@ function chon(ds, giaTri, rong, ten) {
     ds.map((x) => h("option", { value: x.id, selected: String(x.id) === String(giaTri ?? "") }, ten ? ten(x) : x.ten || x.ho_ten)));
 }
 
-function hop(tieuDe, than, nut) {
+function hop(tieuDe, than, nut, tenDong) {  // tenDong: chữ nút đóng (mặc định "Huỷ"; hộp chỉ để xem dùng "Đóng")
   return new Promise((xong) => {
     const dong = (v) => { lop.remove(); document.removeEventListener("keydown", phim); xong(v); };
     const phim = (e) => { if (e.key === "Escape") dong(null); };
     const lop = h("div", { class: "lop-phu", onclick: (e) => { if (e.target === lop) dong(null); } },
       h("div", { class: "hop", role: "dialog", "aria-modal": "true" }, h("h2", {}, tieuDe), h("div", { class: "than-hop" }, than),
-        h("div", { class: "chan-hop" }, h("button", { class: "nut", onclick: () => dong(null) }, "Huỷ"),
+        h("div", { class: "chan-hop" }, h("button", { class: "nut", onclick: () => dong(null) }, tenDong || "Huỷ"),
           (nut || []).map((n) => h("button", { class: "nut " + (n.lop || "chinh"), onclick: async (e) => {
             e.target.disabled = true;
             try { const v = await n.lam(); if (v !== false) dong(v === undefined ? true : v); } catch (_) { /* đã báo lỗi */ }
@@ -510,7 +510,8 @@ async function trangDsKhach(hopCho) {
 
   const soTrang = Math.max(1, Math.ceil(d.tong / d.so_dong));
   const chan = h("div", { class: "chan-bang" },
-    h("span", { class: "nho" }, `Hiển thị ${d.tong ? (d.trang - 1) * d.so_dong + 1 : 0}–${Math.min(d.trang * d.so_dong, d.tong)} / ${d.tong.toLocaleString("vi-VN")} khách`),
+    h("span", { class: "nho" }, `Hiển thị ${d.tong ? (d.trang - 1) * d.so_dong + 1 : 0}–${Math.min(d.trang * d.so_dong, d.tong)} / ${d.tong.toLocaleString("vi-VN")} khách`,
+      hopCho ? null : h("a", { href: "#", style: "margin-left:12px", onclick: (e) => { e.preventDefault(); hopLoGanDay(); } }, "↶ Thao tác hàng loạt gần đây")),
     h("div", { style: "display:flex;gap:6px;align-items:center" },
       h("button", { class: "nut", disabled: d.trang <= 1, onclick: () => { L.trang--; chay(); } }, "‹ Trước"), h("span", {}, `${d.trang} / ${soTrang}`),
       h("button", { class: "nut", disabled: d.trang >= soTrang, onclick: () => { L.trang++; chay(); } }, "Sau ›"),
@@ -525,19 +526,103 @@ async function trangDsKhach(hopCho) {
     chipGd, h("div", { class: "the" }, bang, chan, S.chon.size ? thanhHangLoat() : null)]);
 }
 
+// 05/12/2026 Lượt 1D: thao tác hàng loạt — mỗi việc 1 hộp chọn, xác nhận "Đổi N khách?", xong có nút Hoàn tác (24 giờ).
 function thanhHangLoat() {
-  const lam = async (hanh_dong, gia_tri, mo_ta) => {
-    if (!gia_tri) return;
-    if (!(await xacNhan(`${mo_ta} cho ${S.chon.size} khách đã chọn?`))) return;
-    const r = await thu(() => api("POST", "/api/khach/hang-loat", { ids: [...S.chon], hanh_dong, gia_tri }));
-    thongBao(`Xong ${r.thanh_cong} khách` + (r.loi.length ? `, ${r.loi.length} khách lỗi: ${r.loi[0].loi}` : ""), r.loi.length > 0);
-    S.chon.clear(); chay();
+  const n = S.chon.size;
+  // Hộp chọn -> "Tiếp tục" -> xác nhận "… Đổi N khách?" -> đóng hộp -> làm -> hộp kết quả có nút Hoàn tác.
+  const hopViec = async (tieuDe, than, lay) => {
+    let v = null;
+    const ok = await hop(tieuDe, than, [{ ten: "Tiếp tục", lam: async () => {
+      v = lay(); if (!v) return false;
+      if (!(await xacNhan(`${v[2]} Đổi ${n} khách đã chọn?`))) return false;
+    } }]);
+    if (!ok || !v) return;
+    const r = await thu(() => api("POST", "/api/khach/hang-loat", { ids: [...S.chon], hanh_dong: v[0], gia_tri: v[1] }));
+    S.chon.clear();
+    await ketQuaHangLoat(r);
+    chay();
   };
-  const s1 = chon(dangDung(S.ch.nguoi_dung), "", "Đổi người phụ trách…"); s1.onchange = () => lam("doi_phu_trach", +s1.value, `Đổi người phụ trách thành ${tenNguoi(+s1.value)}`);
-  const s2 = chon(dangDung(S.ch.giai_doan).filter((g) => !g.can_ly_do), "", "Đổi mối quan hệ…"); s2.onchange = () => lam("doi_giai_doan", +s2.value, `Đổi mối quan hệ thành "${tenGd(+s2.value)}"`);
-  const s3 = chon(dangDung(S.ch.nhom), "", "Đổi nhóm khách…"); s3.onchange = () => lam("doi_nhom", +s3.value, `Đổi nhóm thành "${tenNhom(+s3.value)}"`);
-  return h("div", { class: "thanh-hang-loat" }, h("b", {}, `Đã chọn ${S.chon.size}`), chuyenKhachDuoc() ? s1 : null, s2, s3,
+
+  const nutPhuTrach = () => {
+    const s1 = chon(dangDung(S.ch.nguoi_dung), "", "— Chọn người phụ trách mới —");
+    const giu = h("input", { type: "checkbox" });
+    hopViec("Đổi người phụ trách", [s1, h("label", { class: "dong-tich" }, giu, "Giữ người phụ trách cũ làm người liên quan (vẫn xem được khách)"),
+      h("p", { class: "nho", style: "margin:0" }, "Không tích: người cũ không còn thấy khách (trừ khi là quản lý của người mới).")],
+    () => { if (!s1.value) { thongBao("Chọn người phụ trách mới", true); return null; } return ["doi_phu_trach", { id: +s1.value, giu_nguoi_cu: giu.checked }, `Đổi người phụ trách thành ${tenNguoi(+s1.value)}${giu.checked ? " (giữ người cũ làm người liên quan)" : ""}.`]; });
+  };
+  const nutGd = () => {
+    const s2 = chon(dangDung(S.ch.giai_doan), "", "— Chọn mối quan hệ —");
+    const lyDo = h("textarea", { rows: 2, placeholder: "Lý do (bắt buộc với mối quan hệ này)" }); lyDo.style.display = "none";
+    s2.onchange = () => { const g = timTheoId(S.ch.giai_doan, +s2.value); lyDo.style.display = g && g.can_ly_do ? "" : "none"; };
+    hopViec("Đổi mối quan hệ", [s2, lyDo], () => {
+      const g = timTheoId(S.ch.giai_doan, +s2.value);
+      if (!g) { thongBao("Chọn mối quan hệ", true); return null; }
+      if (g.can_ly_do && !lyDo.value.trim()) { thongBao("Phải ghi lý do", true); return null; }
+      return ["doi_giai_doan", { id: g.id, ly_do: g.can_ly_do ? lyDo.value.trim() : "" }, `Đổi mối quan hệ thành "${g.ten}".`];
+    });
+  };
+  const nutNhom = () => {
+    const s3 = chon(dangDung(S.ch.nhom), "", "— Bỏ nhóm (để trống) —");
+    hopViec("Chỉ định nhóm khách hàng", [s3, h("p", { class: "nho", style: "margin:0" }, "Mỗi khách 1 nhóm: nhóm cũ được thay bằng nhóm này.")],
+      () => ["doi_nhom", s3.value ? +s3.value : null, s3.value ? `Chỉ định nhóm "${tenNhom(+s3.value)}".` : "Bỏ nhóm khách hàng."]);
+  };
+  const dsTich = (ds, ten) => h("div", { class: "ds-tich" }, ds.map((x) => h("label", {}, h("input", { type: "checkbox", value: x.id }), ten(x))));
+  const daTich = (o) => [...o.querySelectorAll("input:checked")].map((x) => +x.value);
+  const radio = (ten, ds) => h("div", { class: "cach-dk" }, ds.map(([v, t], i) => h("label", {}, h("input", { type: "radio", name: ten, value: v, checked: i === 0 }), t)));
+  const radioChon = (o) => o.querySelector("input:checked").value;
+  const nutNguon = () => {
+    const o = dsTich(dangDung(S.ch.nguon), (x) => x.ten), c = radio("cach_nguon", [["them", "Thêm vào nguồn đang có"], ["thay", "Thay nguồn cũ (vẫn giữ nguồn đầu tiên)"]]);
+    hopViec("Chỉ định nguồn", [o, c], () => {
+      const ids = daTich(o); if (!ids.length) { thongBao("Chọn ít nhất 1 nguồn", true); return null; }
+      const cach = radioChon(c);
+      return ["doi_nguon", { ids, cach }, `${cach === "thay" ? "Thay nguồn bằng" : "Thêm nguồn"}: ${ids.map(tenNguon).join(", ")}.`];
+    });
+  };
+  const nutNguoiXem = () => {
+    const o = dsTich(dangDung(S.ch.nguoi_dung), (x) => x.ho_ten);
+    const c = radio("cach_xem", [["them", "Thêm những người này"], ["chi", "Chỉ những người này (bỏ người khác)"], ["bo", "Bỏ những người này"]]);
+    hopViec("Đổi người liên quan (người xem)", [h("p", { class: "nho", style: "margin:0" }, "Người liên quan xem được và ghi trao đổi cho khách dù không phụ trách."), o, c], () => {
+      const ids = daTich(o), cach = radioChon(c);
+      if (!ids.length && cach !== "chi") { thongBao("Chọn ít nhất 1 người", true); return null; }
+      const ten = { them: "Thêm người liên quan", chi: "Chỉ để người liên quan", bo: "Bỏ người liên quan" }[cach];
+      return ["doi_nguoi_xem", { ids, cach }, `${ten}: ${ids.map(tenNguoi).join(", ") || "(không ai)"}.`];
+    });
+  };
+  return h("div", { class: "thanh-hang-loat" }, h("b", {}, `Đã chọn ${n}`),
+    chuyenKhachDuoc() ? h("button", { class: "nut", onclick: nutPhuTrach }, "Đổi người phụ trách") : null,
+    h("button", { class: "nut", onclick: nutGd }, "Đổi mối quan hệ"),
+    h("button", { class: "nut", onclick: nutNhom }, "Nhóm khách"),
+    h("button", { class: "nut", onclick: nutNguon }, "Nguồn"),
+    h("button", { class: "nut", onclick: nutNguoiXem }, "Người liên quan"),
     h("button", { class: "nut", onclick: () => { S.chon.clear(); chay(); } }, "Bỏ chọn"));
+}
+
+const TEN_KHACH_ID = (id) => `#${id}`;
+async function ketQuaHangLoat(r) {
+  const than = [h("p", { style: "margin:0" }, `Đã đổi ${r.thanh_cong} khách` + (r.so_thay_doi !== r.thanh_cong ? ` (${r.so_thay_doi} khách thực sự thay đổi, còn lại vốn đã đúng)` : "") + ".")];
+  if (r.loi.length) than.push(h("div", { class: "nho canh-bao-do" }, `${r.loi.length} khách không đổi được: `, r.loi.slice(0, 5).map((x) => `${TEN_KHACH_ID(x.id)} ${x.loi}`).join("; "), r.loi.length > 5 ? " …" : ""));
+  if (r.lo_id) than.push(h("p", { class: "nho", style: "margin:0" }, "Làm nhầm? Bấm Hoàn tác (được trong 24 giờ, xem lại ở \"Thao tác hàng loạt gần đây\" dưới bảng)."));
+  await hop("Kết quả thao tác hàng loạt", than, r.lo_id ? [{ ten: "↶ Hoàn tác", lam: async () => { await hoanTacLo(r.lo_id); } }] : [], "Đóng");
+}
+
+async function hoanTacLo(id) {
+  const r = await thu(() => api("POST", `/api/hang-loat/${id}/hoan-tac`));
+  if (r.bo_qua.length) await hop("Đã hoàn tác", [h("p", { style: "margin:0" }, `Đã trả lại ${r.thanh_cong} khách.`),
+    h("div", { class: "nho" }, `${r.bo_qua.length} khách giữ nguyên vì: `, r.bo_qua.slice(0, 10).map((x) => `${x.ma_kh} ${x.ly_do}`).join("; "))], [], "Đóng");
+  else thongBao(`Đã hoàn tác ${r.thanh_cong} khách`);
+}
+
+async function hopLoGanDay() {
+  const ds = await thu(() => api("GET", "/api/hang-loat"));
+  const vung = h("div", { class: "bang-cuon" });
+  const ve = (ds) => vung.replaceChildren(ds.length ? h("table", { class: "bang" },
+    h("thead", {}, h("tr", {}, h("th", {}, "Việc"), h("th", {}))),
+    h("tbody", {}, ds.map((x) => h("tr", {}, h("td", { style: "white-space:normal" }, h("b", {}, x.ten), h("div", { class: "nho" }, `${ngayGio(x.tao_luc)} · ${x.nguoi} · ${x.so_khach} khách`)),
+      h("td", {}, x.hoan_tac_luc ? h("span", { class: "nho" }, `Đã hoàn tác · ${x.hoan_tac_boi || ""}`)
+        : x.hoan_tac_duoc ? h("button", { class: "nut nho-nut", onclick: async () => { if (!(await xacNhan(`Hoàn tác "${x.ten}" trên ${x.so_khach} khách?`))) return; await hoanTacLo(x.id); ve(await api("GET", "/api/hang-loat")); chay(); } }, "↶ Hoàn tác")
+          : h("span", { class: "nho" }, "Quá 24 giờ")))))) : h("div", { class: "trong" }, "Chưa có thao tác hàng loạt nào trong 7 ngày."));
+  ve(ds);
+  await hop("Thao tác hàng loạt gần đây (7 ngày)", [h("p", { class: "nho", style: "margin:0" }, "Hoàn tác được trong 24 giờ, bởi người làm hoặc Nhóm Admin. Khách đã bị sửa tiếp sau đó sẽ giữ nguyên."), vung], [], "Đóng");
 }
 
 // ---------------------------------------------------------------- form thêm / sửa khách
@@ -894,7 +979,7 @@ function tabKenh(k) {
     k.sua_duoc ? h("div", { class: "hang", style: "display:flex;gap:8px;flex-wrap:wrap" }, kenh, ma, ten, h("button", { class: "nut chinh", onclick: async () => { await thu(() => api("POST", `/api/khach/${k.id}/kenh`, { kenh: kenh.value, ma: ma.value, ten_hien_thi: ten.value })); thongBao("Đã thêm"); chay(); } }, "Thêm")) : null);
 }
 
-const TEN_HD = { tao: "Tạo khách", sua: "Sửa thông tin", doi_giai_doan: "Đổi mối quan hệ", doi_phu_trach: "Đổi người phụ trách", them_lien_quan: "Thêm người liên quan", bo_lien_quan: "Bỏ người liên quan", them_kenh: "Thêm mã kênh", xoa: "Xoá", khoi_phuc: "Khôi phục", gop: "Gộp khách", ghim_trao_doi: "Ghim trao đổi", bo_ghim_trao_doi: "Bỏ ghim trao đổi" };
+const TEN_HD = { tao: "Tạo khách", sua: "Sửa thông tin", doi_giai_doan: "Đổi mối quan hệ", doi_phu_trach: "Đổi người phụ trách", them_lien_quan: "Thêm người liên quan", bo_lien_quan: "Bỏ người liên quan", them_kenh: "Thêm mã kênh", hoan_tac_hang_loat: "Hoàn tác hàng loạt", xoa: "Xoá", khoi_phuc: "Khôi phục", gop: "Gộp khách", ghim_trao_doi: "Ghim trao đổi", bo_ghim_trao_doi: "Bỏ ghim trao đổi" };
 const TEN_TRUONG = { ten: "Tên", sdt: "SĐT", sdt_phu: "SĐT khác", email: "Email", dia_chi: "Địa chỉ", tinh: "Tỉnh", loai_khach: "Loại khách", nhom_id: "Nhóm khách hàng", nguon_id: "Nguồn đầu tiên", nguon_ids: "Nguồn", ghi_chu: "Ghi chú", trang_thai: "Trạng thái", giai_doan_id: "Mối quan hệ", phu_trach_id: "Người phụ trách", truong_rieng: "Trường riêng",
   gioi_tinh: "Giới tính", ngay_sinh: "Sinh nhật / Ngày thành lập", ma_so_thue: "Mã số thuế", quoc_gia: "Quốc gia", quan_huyen: "Quận/Huyện", phuong_xa: "Phường/Xã", mo_hinh_id: "Mô hình hoạt động", gioi_thieu_khach_id: "Khách giới thiệu", gioi_thieu_nguoi_id: "Người dùng giới thiệu", lien_he: "Người liên hệ", trao_doi_id: "Trao đổi số", noi_dung: "Nội dung" };
 function moTaGiaTri(f, v) {
@@ -914,6 +999,7 @@ async function tabNhatKy(k) {
         h("div", {}, h("span", { class: "nho" }, (TEN_TRUONG[f] || f) + ": "), n.hanh_dong === "tao" ? moTaGiaTri(f, n.sau[f]) : `${moTaGiaTri(f, n.truoc[f])} → ${moTaGiaTri(f, n.sau[f])}`))))))));
 }
 
+// 05/12/2026 Lượt 1D: gộp khách — bước 1 chọn hồ sơ trùng, bước 2 bảng so sánh từng ô, chọn giữ bên nào.
 async function gopKhach(k) {
   const o = h("input", { placeholder: "Mã khách (KH/…) hoặc SĐT của hồ sơ trùng" }), kq = h("div");
   let bo = null;
@@ -926,8 +1012,52 @@ async function gopKhach(k) {
     kq.replaceChildren(...ds.map((x) => h("label", { style: "display:flex;gap:8px;align-items:center;padding:4px 0" },
       h("input", { type: "radio", name: "bo", onchange: () => { bo = x; } }), `${x.ma_kh} — ${x.ten} ${x.sdt || ""}`)));
   };
-  await hop(`Gộp hồ sơ trùng vào ${k.ma_kh} (${k.ten})`, [h("p", { class: "nho", style: "margin:0" }, "Hồ sơ được chọn sẽ chuyển hết trao đổi + mã kênh + người liên quan sang khách này, rồi vào thùng rác."), o, kq],
-    [{ ten: "Gộp", lam: async () => { if (!bo) { thongBao("Chọn hồ sơ cần gộp", true); return false; } await thu(() => api("POST", `/api/khach/${k.id}/gop`, { bo_id: bo.id })); thongBao("Đã gộp"); chay(); } }]);
+  const ok = await hop(`Gộp hồ sơ trùng vào ${k.ma_kh} (${k.ten})`, [h("p", { class: "nho", style: "margin:0" }, "Bước 1: tìm hồ sơ trùng. Bước 2: so sánh từng ô và chọn giữ bên nào."), o, kq],
+    [{ ten: "Tiếp: so sánh", lam: () => { if (!bo) { thongBao("Chọn hồ sơ cần gộp", true); return false; } } }]);
+  if (!ok || !bo) return;
+  const b = await thu(() => api("GET", "/api/khach/" + bo.id));
+  await hopSoSanhGop(k, b);
+}
+
+function oGop(k) {
+  const gt = (v) => v === null || v === undefined || v === "" ? "" : v;
+  const ds = [
+    ["ten", tenTr("ten", "Tên KH/DN"), (x) => x.ten], ["sdt", tenTr("sdt", "SĐT"), (x) => x.sdt], ["sdt_phu", tenTr("sdt_phu", "Số ĐT khác"), (x) => x.sdt_phu],
+    ["email", tenTr("email", "Email"), (x) => x.email], ["dia_chi", tenTr("dia_chi", "Địa chỉ"), (x) => x.dia_chi], ["phuong_xa", tenTr("phuong_xa", "Phường/Xã"), (x) => x.phuong_xa],
+    ["quan_huyen", tenTr("quan_huyen", "Quận/Huyện"), (x) => x.quan_huyen], ["tinh", tenTr("tinh", "Tỉnh/TP"), (x) => x.tinh], ["quoc_gia", tenTr("quoc_gia", "Quốc gia"), (x) => x.quoc_gia],
+    ["ma_so_thue", tenTr("ma_so_thue", "Mã số thuế"), (x) => x.ma_so_thue], ["gioi_tinh", tenTr("gioi_tinh", "Giới tính"), (x) => x.gioi_tinh ? GT[x.gioi_tinh] : ""],
+    ["ngay_sinh", tenTr("ngay_sinh", "Sinh nhật"), (x) => x.ngay_sinh ? x.ngay_sinh.split("-").reverse().join("/") : ""],
+    ["nhom_id", tenTr("nhom_id", "Nhóm khách hàng"), (x) => x.nhom_id ? tenNhom(x.nhom_id) : ""], ["mo_hinh_id", tenTr("mo_hinh_id", "Mô hình hoạt động"), (x) => tenMoHinhDs(x.mo_hinh_id)],
+    ["giai_doan_id", "Mối quan hệ", (x) => x.trang_thai === "cho" ? "" : tenGd(x.giai_doan_id)], ["phu_trach_id", "Người phụ trách", (x) => x.phu_trach_id ? tenNguoi(x.phu_trach_id) : ""],
+    ["gioi_thieu", tenTr("gioi_thieu", "Người giới thiệu"), (x) => x.gioi_thieu_khach ? `${x.gioi_thieu_khach.ma_kh} ${x.gioi_thieu_khach.ten || ""}` : x.gioi_thieu_nguoi_id ? tenNguoi(x.gioi_thieu_nguoi_id) : ""],
+    ["ghi_chu", tenTr("ghi_chu", "Ghi chú"), (x) => x.ghi_chu],
+  ].filter(([m]) => !anTr(m) || m === "ten");
+  for (const t of dangDung(S.ch.truong_rieng)) {
+    if (t.kieu === "nhan") continue;
+    ds.push(["tr:" + t.ma, t.ten, (x) => { const v = (x.truong_rieng || {})[t.ma]; return v === undefined || v === null ? "" : t.kieu === "hop_tich" ? (v ? "✓" : "") : Array.isArray(v) ? v.join(", ") : String(v); }]);
+  }
+  return ds.map(([m, ten, lay]) => [m, ten, (x) => gt(lay(x))]);
+}
+
+async function hopSoSanhGop(giu, bo) {
+  const chonO = {};
+  const hang = oGop().map(([m, ten, lay]) => {
+    const a = lay(giu), b = lay(bo);
+    if (String(a) === String(b)) return h("tr", { class: "giong" }, h("td", {}, ten), h("td", { colspan: 2 }, a || h("span", { class: "nho" }, "— (cả 2 trống)")));
+    chonO[m] = a !== "" || b === "" ? "giu" : "bo";  // mặc định: giữ giá trị khách này; ô trống thì lấy bên kia
+    const o = (ben, v) => h("td", {}, h("label", { class: "o-chon-gop" }, h("input", { type: "radio", name: "gop_" + m, checked: chonO[m] === ben, onchange: () => { chonO[m] = ben; } }),
+      v !== "" ? v : h("span", { class: "nho" }, "(trống)")));
+    return h("tr", { class: "khac" }, h("td", {}, ten), o("giu", a), o("bo", b));
+  });
+  const ok = await hop(`So sánh và gộp: giữ ${giu.ma_kh}, bỏ ${bo.ma_kh}`, [
+    h("p", { class: "nho", style: "margin:0" }, "Ô khác nhau được tô màu — chọn giá trị muốn giữ. Trao đổi, người liên hệ, mã kênh, người liên quan, nguồn của cả 2 hồ sơ đều được gộp về khách giữ lại. Hồ sơ bị gộp vào Thùng rác."),
+    h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-gop" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Ô"), h("th", {}, `Giữ lại: ${giu.ma_kh}`), h("th", {}, `Bị gộp: ${bo.ma_kh}`))), h("tbody", {}, hang)))],
+    [{ ten: "Gộp", lam: async () => {
+      if (!(await xacNhan(`Gộp ${bo.ma_kh} (${bo.ten}) vào ${giu.ma_kh}? Hồ sơ ${bo.ma_kh} sẽ vào Thùng rác.`))) return false;
+      await thu(() => api("POST", `/api/khach/${giu.id}/gop`, { bo_id: bo.id, chon: chonO }));
+    } }]);
+  if (ok) { thongBao("Đã gộp"); chay(); }
 }
 
 // ---------------------------------------------------------------- cài đặt (05/12/2026 Lượt 0: hiện theo ô quyền của nhóm)

@@ -690,12 +690,83 @@ def khoi_phuc_khach(s: Session, nd: NguoiDangDung, k: KhachHang):
     ghi_nhat_ky(s, nd, "khach", k.id, "khoi_phuc")
 
 
-def gop_khach(s: Session, nd: NguoiDangDung, giu: KhachHang, bo: KhachHang, kiem_quyen: bool = True) -> KhachHang:
-    """Gộp 'bo' vào 'giu': chuyển mã kênh, trao đổi, người liên quan; 'bo' vào thùng rác."""
+# 05/12/2026 Lượt 1D: ô so sánh khi gộp — người gộp chọn giữ giá trị bên nào ("giu" / "bo"); trường riêng dạng "tr:<mã>".
+TRUONG_GOP = ("ten", "sdt", "sdt_phu", "email", "dia_chi", "tinh", "quan_huyen", "phuong_xa", "quoc_gia", "ma_so_thue",
+              "gioi_tinh", "ngay_sinh", "nhom_id", "mo_hinh_id", "giai_doan_id", "phu_trach_id", "gioi_thieu", "ghi_chu")
+
+
+def _lay_o_ho_so_bo(s: Session, nd: NguoiDangDung, giu: KhachHang, bo: KhachHang, chon: dict) -> dict:
+    """Chép các ô người gộp chọn "bo" sang khách giữ lại. Trả {ô: giá trị cũ của khách giữ lại} để ghi nhật ký."""
+    cu = {}
+    for f, ben in (chon or {}).items():
+        if ben not in ("giu", "bo"):
+            raise HTTPException(400, f"Ô '{f}': chỉ chọn giữ hoặc lấy từ hồ sơ bị gộp.")
+        if f not in TRUONG_GOP and not (f.startswith("tr:") and len(f) > 3):
+            raise HTTPException(400, f"Ô '{f}' không gộp được.")
+    lay = [f for f, ben in (chon or {}).items() if ben == "bo"]
+    for f in lay:
+        if f == "sdt":
+            if not bo.sdt or bo.sdt == giu.sdt:
+                continue
+            cu["sdt"], so = giu.sdt, bo.sdt
+            bo.sdt = None  # 1 SĐT chỉ 1 khách: nhả SĐT khỏi hồ sơ bị gộp trước
+            s.flush()
+            giu.sdt = so
+            if cu["sdt"] and chon.get("sdt_phu") != "bo":  # SĐT cũ không mất: chuyển sang "Số ĐT khác"
+                giu.sdt_phu = ", ".join(x for x in (giu.sdt_phu, cu["sdt"]) if x)[:100]
+            if giu.trang_thai == HOP_CHO:
+                giu.trang_thai = CHINH
+                giu.giai_doan_id = giu.giai_doan_id or bo.giai_doan_id or giai_doan_mac_dinh(s, giu.cong_ty_id)
+        elif f == "gioi_thieu":
+            if bo.gioi_thieu_khach_id == giu.id:
+                continue
+            cu[f] = {"khach": giu.gioi_thieu_khach_id, "nguoi": giu.gioi_thieu_nguoi_id}
+            giu.gioi_thieu_khach_id, giu.gioi_thieu_nguoi_id = bo.gioi_thieu_khach_id, bo.gioi_thieu_nguoi_id
+        elif f == "phu_trach_id":
+            if bo.phu_trach_id == giu.phu_trach_id:
+                continue
+            if bo.phu_trach_id:
+                nd.can("chuyen_phu_trach", Q.T, "Nhóm quyền của bạn không được chuyển người phụ trách.")
+            cu[f], giu.phu_trach_id = giu.phu_trach_id, bo.phu_trach_id
+        elif f == "giai_doan_id":
+            if giu.trang_thai == HOP_CHO or not bo.giai_doan_id:
+                continue
+            cu[f], giu.giai_doan_id, giu.ly_do_giai_doan = giu.giai_doan_id, bo.giai_doan_id, bo.ly_do_giai_doan
+        elif f.startswith("tr:"):
+            ma = f[3:]
+            tr = dict(giu.truong_rieng or {})
+            cu[f] = tr.get(ma)
+            v = (bo.truong_rieng or {}).get(ma)
+            if _rong(v):
+                tr.pop(ma, None)
+            else:
+                tr[ma] = v
+            giu.truong_rieng = tr
+        else:
+            cu[f] = getattr(giu, f)
+            setattr(giu, f, getattr(bo, f))
+    if cu:
+        giu.sua_luc = bay_gio()
+    return cu
+
+
+def gop_khach(s: Session, nd: NguoiDangDung, giu: KhachHang, bo: KhachHang, kiem_quyen: bool = True,
+              chon: dict | None = None) -> KhachHang:
+    """Gộp 'bo' vào 'giu': chuyển mã kênh, trao đổi, người liên hệ, người liên quan, nguồn; 'bo' vào thùng rác.
+
+    chon (Lượt 1D): {ô: "giu" | "bo"} — ô nào chọn "bo" thì lấy giá trị hồ sơ bị gộp. Không gửi = giữ nguyên như cũ."""
     if giu.id == bo.id or giu.cong_ty_id != bo.cong_ty_id:
         raise HTTPException(400, "Không gộp được 2 khách này.")
     if kiem_quyen and not nd.co("merge_khach"):
         raise HTTPException(403, "Nhóm quyền của bạn không được gộp (merge) khách.")
+    lay_tu_bo = _lay_o_ho_so_bo(s, nd, giu, bo, chon)
+    if bo.gioi_thieu_khach_id == giu.id:
+        bo.gioi_thieu_khach_id = None
+    # Khách khác do hồ sơ bị gộp giới thiệu -> chuyển sang khách giữ lại.
+    s.execute(update(KhachHang).where(KhachHang.gioi_thieu_khach_id == bo.id, KhachHang.id != giu.id)
+              .values(gioi_thieu_khach_id=giu.id))
+    if giu.gioi_thieu_khach_id == bo.id:
+        giu.gioi_thieu_khach_id = None
     s.execute(update(MaKenh).where(MaKenh.khach_id == bo.id).values(khach_id=giu.id))
     s.execute(update(TraoDoi).where(TraoDoi.khach_id == bo.id).values(khach_id=giu.id))
     s.execute(update(NguoiLienHe).where(NguoiLienHe.khach_id == bo.id).values(khach_id=giu.id, chinh=False))
@@ -716,7 +787,9 @@ def gop_khach(s: Session, nd: NguoiDangDung, giu: KhachHang, bo: KhachHang, kiem
     bo.sdt = None if bo.trang_thai == HOP_CHO else bo.sdt
     s.expire(giu, ["kenh"])
     _he_thong(s, giu, nd, f"Gộp hồ sơ {bo.ma_kh} ({bo.ten}) vào khách này")
-    ghi_nhat_ky(s, nd, "khach", giu.id, "gop", truoc={"bo_id": bo.id, "bo_ma_kh": bo.ma_kh})
+    ghi_nhat_ky(s, nd, "khach", giu.id, "gop", truoc=dict({"bo_id": bo.id, "bo_ma_kh": bo.ma_kh}, **lay_tu_bo),
+                sau={f: (getattr(giu, f, None) if not f.startswith("tr:") else (giu.truong_rieng or {}).get(f[3:]))
+                     for f in lay_tu_bo if f != "gioi_thieu"})
     return giu
 
 
@@ -814,27 +887,3 @@ def khach_dict(k: KhachHang, day_du: bool = False) -> dict:
 
 def _iso(d: datetime | None) -> str | None:
     return _utc(d).isoformat() if d else None
-
-
-def hang_loat(s: Session, nd: NguoiDangDung, ids: list[int], hanh_dong: str, gia_tri) -> dict:
-    """Thao tác hàng loạt — từng khách vẫn qua đúng kiểm quyền như làm tay; lỗi khách nào ghi lại khách đó."""
-    if len(ids) > 1000:
-        raise HTTPException(400, "Tối đa 1000 khách mỗi lần.")
-    ok, loi = 0, []
-    for kid in ids:
-        try:
-            with s.begin_nested():
-                k = lay_khach(s, nd, kid)
-                if hanh_dong == "doi_phu_trach":
-                    doi_phu_trach(s, nd, k, int(gia_tri))
-                elif hanh_dong == "doi_giai_doan":
-                    gd = gia_tri if isinstance(gia_tri, dict) else {"id": gia_tri}
-                    doi_giai_doan(s, nd, k, int(gd["id"]), gd.get("ly_do", ""))
-                elif hanh_dong == "doi_nhom":
-                    sua_khach(s, nd, k, {"nhom_id": int(gia_tri) if gia_tri else None})
-                else:
-                    raise HTTPException(400, "Thao tác không hợp lệ.")
-            ok += 1
-        except HTTPException as e:
-            loi.append({"id": kid, "loi": e.detail if isinstance(e.detail, str) else e.detail.get("loi")})
-    return {"thanh_cong": ok, "loi": loi}

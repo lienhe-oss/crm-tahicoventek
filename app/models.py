@@ -340,3 +340,19 @@ class CaiDatNguoi(Base):
     cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"))
     khoa: Mapped[str] = mapped_column(String(40))
     gia_tri: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
+
+
+class LoHangLoat(Base):
+    """1 lần thao tác hàng loạt trên khách (ảnh chụp trước / sau từng khách) để hoàn tác trong 24 giờ — 05/12/2026 Lượt 1D."""
+    __tablename__ = "lo_hang_loat"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"))
+    hanh_dong: Mapped[str] = mapped_column(String(40))
+    gia_tri: Mapped[dict | list | int | str | None] = mapped_column(JSON, nullable=True)
+    so_khach: Mapped[int] = mapped_column(Integer, default=0)
+    truoc: Mapped[dict] = mapped_column(JSON, default=dict)
+    sau: Mapped[dict] = mapped_column(JSON, default=dict)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    hoan_tac_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    hoan_tac_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)

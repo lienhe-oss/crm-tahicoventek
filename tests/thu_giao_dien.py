@@ -54,6 +54,9 @@ def du_lieu_mau():
                 s.flush()
                 khach.doi_giai_doan(s, nd, k, k.giai_doan_id + (i % 4))
             khach.them_trao_doi(s, nd, k, "1. Chân dung & Rào cản: tiệm 2 cầu nâng, đang dùng hàng khác\n2. Kế hoạch nuôi dưỡng & HẸN: gửi mẫu CLEANX, gọi lại thứ 6")
+        for i, kho in enumerate(("may_tinh", "dien_thoai")):  # Lượt 1D: hồ sơ trùng để thử gộp
+            khach.tao_khach(s, nd, {"ten": f"Tiệm Thử Form {kho} (hồ sơ cũ)", "sdt": f"096600000{i + 1}", "email": f"cu.{kho}@vidu.vn",
+                                    "dia_chi": "9 Hai Bà Trưng", "tinh": "TP. Hà Nội"})
         khach.tao_khach(s, nd, {"ten": "Khách nhắn Fanpage", "kenh": [{"kenh": "facebook", "ma": "fb_123", "ten_hien_thi": "Tuấn Nguyễn"}]})
 
 
@@ -145,6 +148,17 @@ def main():
             trang.locator(".td", has_text="Nhờ chị gọi lại").locator("button.nut-ghim").click()
             trang.wait_for_selector(".td.ghim:has-text('Nhờ chị gọi lại')")
             trang.screenshot(path=ANH / f"{ten_kho}_6_chi_tiet_1c.png", full_page=True)
+            # Lượt 1D: gộp hồ sơ trùng — so sánh từng ô.
+            trang.click("button:has-text('Gộp khách trùng')")
+            trang.fill(".hop input[placeholder^='Mã khách']", "096600000" + ("1" if ten_kho == "may_tinh" else "2"))
+            trang.locator(".hop input[type=radio]").first.check()
+            trang.click(".chan-hop button:has-text('Tiếp: so sánh')")
+            trang.wait_for_selector(".bang-gop tr.khac")
+            trang.screenshot(path=ANH / f"{ten_kho}_7c_gop_so_sanh.png", full_page=True)
+            trang.click(".chan-hop button:has-text('Gộp')")
+            trang.click(".chan-hop button:has-text('Đồng ý')")
+            trang.wait_for_selector("#thong-bao div:has-text('Đã gộp')")
+            trang.wait_for_selector(".ct-trai .dong-tt span:has-text('9 Hai Bà Trưng')")
             trang.select_option("select[title='Lọc theo người viết']", "0")
             try:
                 trang.wait_for_function("() => document.querySelector('.td.he-thong, .trong') && !document.querySelector('.td:not(.he-thong)')", timeout=5000)
@@ -212,6 +226,22 @@ def main():
             trang.click("button:has-text('Cột')")
             trang.click(".chan-hop button:has-text('Về mặc định')")
             trang.wait_for_selector("th:has-text('Tỉnh/TP')", state="detached")
+            # Lượt 1D: thao tác hàng loạt (chỉ định nhóm) -> kết quả -> hoàn tác; danh sách thao tác gần đây.
+            trang.locator("tbody tr").nth(0).locator("input[type=checkbox]").check()
+            trang.locator("tbody tr").nth(1).locator("input[type=checkbox]").check()
+            trang.wait_for_selector(".thanh-hang-loat b:has-text('Đã chọn 2')")
+            trang.click(".thanh-hang-loat button:has-text('Nhóm khách')")
+            trang.locator(".hop select").last.select_option(index=2)
+            trang.click(".chan-hop button:has-text('Tiếp tục')")
+            trang.click(".chan-hop button:has-text('Đồng ý')")
+            trang.wait_for_selector(".hop h2:has-text('Kết quả thao tác hàng loạt')")
+            trang.screenshot(path=ANH / f"{ten_kho}_7_hang_loat.png", full_page=True)
+            trang.click(".chan-hop button:has-text('Hoàn tác')")
+            trang.wait_for_selector("#thong-bao div:has-text('Đã hoàn tác')")
+            trang.click("text=↶ Thao tác hàng loạt gần đây")
+            trang.wait_for_selector(".hop td:has-text('Đã hoàn tác')")
+            trang.screenshot(path=ANH / f"{ten_kho}_7b_hang_loat_gan_day.png", full_page=True)
+            trang.click(".chan-hop button:has-text('Đóng')")
             trang.goto(goc + "/#/cai-dat/giai_doan")
             trang.wait_for_selector("text=Mới tiếp nhận")
             trang.screenshot(path=ANH / f"{ten_kho}_5_cai_dat.png", full_page=True)

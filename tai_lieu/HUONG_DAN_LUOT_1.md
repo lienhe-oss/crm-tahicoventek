@@ -182,7 +182,44 @@ Khách nằm ngoài phạm vi bạn được xem chỉ hiện **số lượng**,
 
 ![Tab Giới thiệu](anh/luot1/may_tinh_6b_gioi_thieu.png)
 
-## 7. Thao tác hàng loạt, gộp khách (sắp có thêm)
+## 7. Thao tác hàng loạt, gộp khách
+
+### Thao tác hàng loạt
+Ở danh sách khách, **tích ô vuông** đầu các dòng (ô ở tiêu đề = chọn cả trang) → thanh **Đã chọn N** hiện ở cuối bảng:
+
+| Nút | Làm gì |
+|---|---|
+| **Đổi người phụ trách** | Chọn người mới. Tích "**Giữ người phụ trách cũ làm người liên quan**" nếu người cũ vẫn cần xem khách. Chỉ hiện với nhóm có quyền chuyển khách. |
+| **Đổi mối quan hệ** | Chọn mối quan hệ; loại bắt buộc lý do (Ngoài tệp, Không hợp lệ…) hiện ô ghi lý do. |
+| **Nhóm khách** | Chỉ định nhóm (mỗi khách 1 nhóm, thay nhóm cũ) hoặc để trống = bỏ nhóm. |
+| **Nguồn** | Tích nguồn → **Thêm vào nguồn đang có** hoặc **Thay nguồn cũ** (nguồn đầu tiên luôn được giữ). |
+| **Người liên quan** | Tích người → **Thêm** / **Chỉ những người này** (bỏ người khác) / **Bỏ** những người này. |
+
+Bấm **Tiếp tục** → hộp xác nhận ghi rõ việc + "**Đổi N khách đã chọn?**" → **Đồng ý**.
+Khách nào bạn không có quyền sửa / chuyển thì báo lỗi riêng khách đó, các khách khác vẫn làm. Mọi thay đổi ghi vào Nhật ký thay đổi của từng khách.
+
+![Kết quả hàng loạt](anh/luot1/may_tinh_7_hang_loat.png)
+
+### Hoàn tác (trong 24 giờ)
+- Ngay sau khi làm: hộp kết quả có nút **↶ Hoàn tác**.
+- Sau đó: dưới bảng bấm **↶ Thao tác hàng loạt gần đây** (7 ngày) → **↶ Hoàn tác** ở dòng cần trả lại.
+- Ai hoàn tác được: **người làm** hoặc **Nhóm Admin**; mỗi lần làm chỉ hoàn tác 1 lần; quá **24 giờ** thì hết.
+- Khách đã bị ai đó **sửa tiếp đúng ô đó** sau lần làm hàng loạt (hoặc đã bị xoá) sẽ **giữ nguyên** — không ghi đè việc người sau làm; hộp kết quả ghi rõ những khách này.
+- Nhân viên chỉ thấy các lần mình làm; Nhóm Admin thấy của cả công ty.
+
+![Thao tác hàng loạt gần đây](anh/luot1/may_tinh_7b_hang_loat_gan_day.png)
+
+### Gộp khách trùng
+Cần quyền **Merge khách hàng**. Mở khách muốn **giữ lại** → **Gộp khách trùng**:
+1. Gõ mã khách hoặc SĐT của hồ sơ trùng → chọn hồ sơ → **Tiếp: so sánh**.
+2. Bảng so sánh từng ô: ô **khác nhau tô vàng**, chọn giá trị muốn giữ (mặc định giữ khách này; ô khách này trống thì lấy bên kia). Ô giống nhau / cả 2 trống chỉ để xem.
+3. **Gộp** → xác nhận.
+
+Sau khi gộp: trao đổi, người liên hệ, mã kênh (Facebook / Zalo…), người liên quan, nguồn của cả 2 hồ sơ dồn về khách giữ lại;
+khách do hồ sơ cũ giới thiệu chuyển sang khách giữ lại; hồ sơ bị gộp vào **Thùng rác**.
+Nếu chọn **SĐT của hồ sơ bị gộp**, SĐT cũ của khách giữ lại tự chuyển sang ô "Số ĐT khác" (không mất số). Nhật ký ghi rõ ô nào lấy từ hồ sơ bị gộp.
+
+![So sánh khi gộp](anh/luot1/may_tinh_7c_gop_so_sanh.png)
 
 ## 8. Hành trình khách hàng (sắp có)
 

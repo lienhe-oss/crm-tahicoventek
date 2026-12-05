@@ -89,6 +89,14 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       tự thêm khi nâng cấp), **lọc theo người viết / loại**, **@nhắc tên** (chỉ người trong công ty; thông báo làm sau). **Tab Giới thiệu**
       (khách có Người giới thiệu = khách này; khách ngoài quyền chỉ đếm số, không lộ tên). Kiểm: `tests/test_khach_luot1c.py` (36 điểm) + cả bộ qua;
       Edge máy tính + điện thoại 0 lỗi JS, đã xem ảnh. Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 6 + 2 ảnh. Chưa: Duy dùng thử.
+- [x] **05/12/2026 — Lượt 1D: thao tác hàng loạt + gộp khách** (Claude). Tệp mới `app/hang_loat.py` + bảng `lo_hang_loat`.
+      Hàng loạt: đổi người phụ trách (tuỳ chọn giữ người cũ làm người liên quan), đổi mối quan hệ (có ô lý do khi bắt buộc), nhóm, **nguồn**
+      (thêm / thay, giữ nguồn đầu tiên), **người liên quan** (thêm / chỉ những người này / bỏ). Xác nhận "Đổi N khách?", lỗi từng khách báo riêng,
+      nhật ký từng khách. **Hoàn tác 24 giờ** (người làm hoặc Nhóm Admin, 1 lần / lô): khách đã bị sửa tiếp đúng ô đó hoặc đã xoá thì giữ nguyên
+      (không ghi đè việc người sau). "Thao tác hàng loạt gần đây" 7 ngày. **Gộp khách**: bảng so sánh từng ô (cả trường riêng), chọn giữ bên nào;
+      lấy SĐT bên bị gộp thì SĐT cũ sang "Số ĐT khác"; khách do hồ sơ bị gộp giới thiệu chuyển sang khách giữ lại; nhật ký ghi ô đổi.
+      Kiểm: `tests/test_khach_luot1d.py` (48 điểm) + cả bộ qua; Edge máy tính + điện thoại 0 lỗi JS (sửa bảng so sánh / bảng gần đây cho điện thoại),
+      đã xem ảnh. Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 7 + 3 ảnh. Chưa: Duy dùng thử.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

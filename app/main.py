@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, db, khach, loc_khach
+from . import bao_mat, cai_dat, config, db, hang_loat as HL, khach, loc_khach
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -368,7 +368,7 @@ def thung_rac(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function"
 def gop(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     giu = khach.lay_khach(s, nd, kid)
     bo = khach.lay_khach(s, nd, int(body.get("bo_id", 0)))
-    khach.gop_khach(s, nd, giu, bo)
+    khach.gop_khach(s, nd, giu, bo, chon=body.get("chon"))
     s.flush()
     s.refresh(giu)
     return _chi_tiet(s, nd, giu)
@@ -376,7 +376,22 @@ def gop(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depend
 
 @app.post("/api/khach/hang-loat")
 def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
-    return khach.hang_loat(s, nd, [int(i) for i in body.get("ids", [])], body.get("hanh_dong", ""), body.get("gia_tri"))
+    # 05/12/2026 Lượt 1D: lưu lô để hoàn tác trong 24 giờ (app/hang_loat.py).
+    try:
+        ids = [int(i) for i in body.get("ids", [])]
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Danh sách khách không hợp lệ.")
+    return HL.lam(s, nd, ids, body.get("hanh_dong", ""), body.get("gia_tri"))
+
+
+@app.get("/api/hang-loat")
+def ds_hang_loat(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return HL.ds_lo(s, nd)
+
+
+@app.post("/api/hang-loat/{lo_id}/hoan-tac")
+def hoan_tac_hang_loat(lo_id: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return HL.hoan_tac(s, nd, lo_id)
 
 
 @app.get("/api/khach/{kid}/trao-doi")
