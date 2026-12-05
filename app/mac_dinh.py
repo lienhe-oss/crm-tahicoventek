@@ -32,7 +32,7 @@ GIAI_DOAN = [
 NGUON = ["Facebook / Fanpage", "Zalo OA", "Zalo cá nhân", "TikTok", "YouTube", "Shopee", "Website", "Tổng đài",
          "Khách giới thiệu", "Sale tự tìm", "Khác"]
 NHOM = ["Cá nhân / chủ xe", "Tiệm rửa xe", "Garage / car care", "Đại lý", "Doanh nghiệp"]
-# 05/12/2026 Lượt 0: cây phòng ban như Getfly TAHICO rút gọn (xem bù A2) — tạm, chờ anh Tuấn nói VENTEK. (tên, phòng cha)
+# 05/12/2026 Lượt 0: cây phòng ban như Getfly TAHICO rút gọn (xem bù A2) — tạm; Quản trị tự sửa trong Cài đặt → Phòng ban. (tên, phòng cha)
 BO_PHAN = [("BAN GIÁM ĐỐC", None), ("P. KINH DOANH", "BAN GIÁM ĐỐC"), ("Team Bán lẻ", "P. KINH DOANH"),
            ("Team Thương mại điện tử", "P. KINH DOANH"), ("Team CSKH", "P. KINH DOANH"), ("P. MARKETING", "BAN GIÁM ĐỐC"),
            ("P. KẾ TOÁN", "BAN GIÁM ĐỐC"), ("KHO - VẬN", "BAN GIÁM ĐỐC"), ("P. KỸ THUẬT", "BAN GIÁM ĐỐC"),

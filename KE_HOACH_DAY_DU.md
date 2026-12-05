@@ -393,7 +393,8 @@ Biến thể sản phẩm · Google Calendar · AI của Getfly (Autofly). Ai c�
 
 ## 12. Còn chờ người khác (không chặn việc bắt đầu)
 
-**Anh Tuấn (VENTEK)** — gửi thẳng cho Claude, dùng phiếu `HOP_ANH_TUAN.md`:
+**Câu hỏi nghiệp vụ VENTEK** (05/12 Duy: anh Tuấn là người NGOÀI công ty — không chờ anh Tuấn; hỏi chú / người quản lý VENTEK khi cần, còn lại
+làm theo mặc định + Quản trị tự sửa trong Cài đặt). Phiếu cũ `HOP_ANH_TUAN.md`:
 1. Khách VENTEK đi qua những trạng thái nào; mỗi trạng thái bao lâu thì nhắc / thu hồi.
 2. Khách từ đâu tới (sàn nào, Facebook, Zalo, TikTok, giới thiệu, đại lý…).
 3. VENTEK có những ai, phòng / nhóm nào, ai được xem khách của ai, ai duyệt đơn.

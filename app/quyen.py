@@ -78,7 +78,7 @@ def _q(*cap) -> dict:
     return lam_sach({ma: [ky[x] for x in o.split()] for ma, o in cap})
 
 
-# Nhóm mặc định — quyền khách lấy theo Getfly TAHICO (xem bù A1). Tạm, chờ anh Tuấn nói VENTEK.
+# Nhóm mặc định — quyền khách lấy theo Getfly TAHICO (xem bù A1). Tạm; Quản trị tự sửa trong Cài đặt → Phân quyền.
 NHOM_ADMIN = "Nhóm Admin"
 NHOM_MAC_DINH = [
     (NHOM_ADMIN, None, "Đủ mọi quyền, không sửa / xoá được.", True, {}),

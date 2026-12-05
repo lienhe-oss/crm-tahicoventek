@@ -40,7 +40,7 @@ Duy bảo "làm theo thứ tự" (05/12) -> làm luôn, chỗ chưa chắc ghi �
 - Xem 2 kiểu: **Danh sách thụt lề** (mặc định) và **Sơ đồ** (như Getfly).
 - Không cho: chọn phòng con làm cha (vòng lặp), xoá phòng còn người hoặc còn phòng con.
 - Mặc định công ty mới: BAN GIÁM ĐỐC → P. KINH DOANH (Team Bán lẻ, Team Thương mại điện tử, Team CSKH) · P. MARKETING · P. KẾ TOÁN ·
-  KHO - VẬN · P. KỸ THUẬT · P. HÀNH CHÍNH NHÂN SỰ. (Tạm theo TAHICO rút gọn, chờ anh Tuấn.)
+  KHO - VẬN · P. KỸ THUẬT · P. HÀNH CHÍNH NHÂN SỰ. (Tạm theo TAHICO rút gọn; Quản trị tự sửa.)
 
 ## 3. Người dùng
 - Bảng như Getfly: # · Tên đăng nhập · Họ và tên · Email · Phòng ban · Máy lẻ · Mã tiếp thị liên kết (UC0001) · Nhóm quyền · Lần đăng nhập cuối (giờ + IP).
@@ -60,7 +60,7 @@ Duy bảo "làm theo thứ tự" (05/12) -> làm luôn, chỗ chưa chắc ghi �
   `cong_ty` thêm cột. Khởi động tự thêm cột còn thiếu vào CSDL cũ (chưa có CSDL thật nào — `du_lieu\` trống).
 - Mọi kiểm quyền ở máy chủ (giao diện chỉ ẩn nút cho gọn).
 
-## 6. Chỗ chưa chắc — chờ Duy / anh Tuấn
+## 6. Chỗ chưa chắc — chờ Duy / chú
 1. Dòng "Chuyển người phụ trách" Getfly không có (Getfly cho ai sửa được khách là đổi được Sales Owner). Thêm để an toàn. Bỏ thì báo.
 2. Nhóm Kế toán mặc định **xem được tất cả khách (chỉ đọc)** như Getfly TAHICO; bản 0.1.0 cấm Kế toán / Kho xem khách. Chú chốt ở DAC_TA_CHO_CHU mục 2.
-3. Phòng ban + nhóm quyền mặc định là tạm (theo TAHICO), VENTEK thật chờ anh Tuấn.
+3. Phòng ban + nhóm quyền mặc định là tạm (theo TAHICO), Quản trị tự sửa trong Cài đặt cho đúng VENTEK (05/12 Duy: anh Tuấn là người ngoài công ty, không chờ).
