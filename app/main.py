@@ -28,14 +28,13 @@ async def _vong_doi(_app):
 
 
 async def _thu_hoi_dinh_ky():
-    """06/12/2026 Lượt 1G: mỗi 15 phút xem có công ty nào cần chạy luật thu hồi hôm nay (từ 7:00, 1 lần / ngày, chỉ khi có
-    luật bật). Lỗi chỉ ghi log, không làm dừng máy chủ."""
+    """06/12/2026 Lượt 1G: mỗi 5 phút chạy luật thu hồi cho công ty có luật bật (mọi giờ). Lỗi chỉ ghi log, không làm dừng máy chủ."""
     while True:
         try:
             await asyncio.to_thread(thu_hoi.tu_chay)
         except Exception:
             log.exception("Chạy luật thu hồi định kỳ lỗi")
-        await asyncio.sleep(900)
+        await asyncio.sleep(thu_hoi.CHU_KY_GIAY)
 
 
 app = FastAPI(title="CRM", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_vong_doi)

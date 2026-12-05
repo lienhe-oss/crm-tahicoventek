@@ -286,7 +286,7 @@ Việc nhập ghi nhật ký; mỗi khách mới có dòng trao đổi "Tạo m�
 ## 10. ⚙ Luật thu hồi khách + nhắc "Sắp thu hồi"
 
 Cài đặt → **Luật thu hồi khách** (người có quyền Cài đặt CRM; sửa / chạy thật cần quyền **sửa**). Mỗi dòng là 1 mối quan hệ:
-**Bật** · **Nhắc sau (ngày)** · **Thu hồi sau (ngày)** · **Thu về**:
+**Bật** · **Nhắc sau** · **Thu hồi sau** (số + đơn vị **phút / giờ / ngày**, vd luật cũ TAHICO: Mới tiếp nhận nhắc 15 phút, thu hồi 60 phút) · **Thu về**:
 - **Chờ chia lại** — bỏ trống người phụ trách; người xem được tất cả khách chọn **— Chờ chia lại —** ở ô "Mọi người phụ trách" để chia lại.
 - **1 người** — chọn người nhận.
 - **Trưởng phòng** — trưởng phòng của người đang phụ trách (phòng không có trưởng, hoặc chính người đó là trưởng → lên phòng cha;
@@ -296,19 +296,20 @@ Cài đặt → **Luật thu hồi khách** (người có quyền Cài đặt CR
 
 ![Luật thu hồi](anh/luot1/may_tinh_12_thu_hoi.png)
 
-**"Chưa chăm sóc" tính thế nào:** số ngày từ lần chăm sóc cuối — ghi trao đổi hoặc đổi mối quan hệ (sau này thêm cuộc gọi, việc hoàn thành).
+**"Chưa chăm sóc" tính thế nào:** thời gian từ lần chăm sóc cuối — ghi trao đổi hoặc đổi mối quan hệ (sau này thêm cuộc gọi, việc hoàn thành).
 Khách **vừa được giao** cho người mới thì tính từ lúc giao → không bị thu hồi ngay sau khi chia lại.
 
-- **Chạy thử (xem trước)** — danh sách khách SẼ bị thu hồi (chưa chăm sóc bao nhiêu ngày, từ ai → về đâu) + khách bỏ qua. **Không ghi gì.**
+- **Chạy thử (xem trước)** — danh sách khách SẼ bị thu hồi (chưa chăm sóc bao lâu, từ ai → về đâu) + khách bỏ qua. **Không ghi gì.**
 - **Chạy ngay** — hiện xem trước, bấm **Thu hồi N khách ngay** mới thu hồi thật.
-- **Tự chạy mỗi ngày từ 7:00** (1 lần / ngày) khi có ít nhất 1 luật bật.
-- Mỗi lần chạy thật ghi vào **Các lần chạy gần đây** (bấm **Xem** để thấy từng khách); mỗi khách có nhật ký + dòng trao đổi
-  "Thu hồi tự động / theo luật: … ngày chưa chăm sóc — A → B". Người phụ trách cũ không còn thấy khách đó.
+- **Tự kiểm mỗi 5 phút, cả ngoài giờ** khi có ít nhất 1 luật bật (không bật luật nào = không chạy). Luật ngắn (vài chục phút) sẽ thu hồi cả ban đêm —
+  đặt thời gian phù hợp giờ làm việc.
+- Mỗi lần chạy thật có thu hồi khách (và mỗi lần bấm Chạy ngay) ghi vào **Các lần chạy gần đây** (bấm **Xem** để thấy từng khách); mỗi khách có nhật ký + dòng trao đổi
+  "Thu hồi tự động / theo luật: … chưa chăm sóc — A → B". Người phụ trách cũ không còn thấy khách đó.
 
 ![Chạy thử](anh/luot1/may_tinh_12b_thu_hoi_chay_thu.png)
 
 ### Nhân viên: nhắc "Sắp thu hồi"
-Khi có luật bật, danh sách khách có nút **Sắp thu hồi** (khách quá số ngày **nhắc** mà chưa chăm sóc). Nhân viên có khách sắp bị thu hồi
+Khi có luật bật, danh sách khách có nút **Sắp thu hồi** (khách quá thời gian **nhắc** mà chưa chăm sóc). Nhân viên có khách sắp bị thu hồi
 thấy dòng vàng **"⚠ Bạn có N khách sắp bị thu hồi…" → Xem ngay**. Ghi trao đổi / đổi mối quan hệ là khách hết bị nhắc.
 (Thông báo chuông / tin nhắn làm ở Lượt 5.)
 
@@ -316,7 +317,7 @@ thấy dòng vàng **"⚠ Bạn có N khách sắp bị thu hồi…" → Xem ng
 
 ### Đừng quên
 Nút **Đừng quên** (mục 5) dùng "Số ngày đừng quên" của từng mối quan hệ (Cài đặt → Mối quan hệ) — chỉ để **nhắc chăm sóc**, không thu hồi.
-Luật thu hồi là phần riêng, có thể đặt số ngày khác.
+Luật thu hồi là phần riêng, có thể đặt thời gian khác.
 
 ---
 *Ghi chú cho người sửa tài liệu: mỗi lần CRM đổi cách dùng, sửa đúng mục ở trên + đổi số bản / ngày ở đầu file.*

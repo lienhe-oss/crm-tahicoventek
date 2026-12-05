@@ -295,7 +295,8 @@ table.bang { width: 100%; border-collapse: collapse; }
 .bang-thu-hoi td { white-space: normal; vertical-align: middle; }
 .bang-thu-hoi tr.tat td:not(:first-child) { opacity: .55; }
 .bang-thu-hoi tbody tr:hover { cursor: default; }
-.o-ngay { width: 90px; }
+.o-ngay { width: 74px; }
+.o-thoi-gian { display: flex; gap: 4px; align-items: center; }
 .o-thu-ve { display: flex; gap: 6px; flex-wrap: wrap; }
 .bao-thu-hoi { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
 .bao-thu-hoi a { font-weight: 600; margin-left: 4px; }

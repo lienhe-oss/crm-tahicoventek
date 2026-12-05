@@ -1622,8 +1622,9 @@ async function trangNhapKhach() {
 }
 
 // ---------------------------------------------------------------- luật thu hồi khách
-// 06/12/2026 Lượt 1G: bảng luật theo mối quan hệ (nhắc sau X ngày -> thu hồi sau Y ngày chưa chăm sóc -> thu về), mặc định TẮT.
-// Chạy thử = xem trước, không ghi. Chạy ngay = chạy thử trước, xác nhận rồi mới thu hồi thật. Tự chạy mỗi ngày từ 7:00.
+// 06/12/2026 Lượt 1G: bảng luật theo mối quan hệ (nhắc sau X -> thu hồi sau Y chưa chăm sóc, phút / giờ / ngày -> thu về), mặc định TẮT.
+// Chạy thử = xem trước, không ghi. Chạy ngay = chạy thử trước, xác nhận rồi mới thu hồi thật. Tự chạy mỗi 5 phút khi có luật bật.
+const DON_VI_TG = [[1, "phút"], [60, "giờ"], [1440, "ngày"]];
 function bangKetQuaThuHoi(kq) {
   const so = (n) => (n || 0).toLocaleString("vi-VN");
   return h("div", {},
@@ -1633,7 +1634,7 @@ function bangKetQuaThuHoi(kq) {
     (kq.thu_hoi || []).length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-nhap" },
       h("thead", {}, h("tr", {}, ["Mã", "Khách", "Mối quan hệ", "Chưa chăm sóc", "Từ", "Thu về"].map((t) => h("th", {}, t)))),
       h("tbody", {}, kq.thu_hoi.map((x) => h("tr", {}, h("td", { class: "nho" }, x.ma_kh), h("td", {}, x.ten), h("td", {}, x.mqh),
-        h("td", {}, `${x.so_ngay} ngày (luật: ${x.thu_hoi_sau})`), h("td", {}, x.tu), h("td", {}, h("b", {}, x.ve))))))) : null,
+        h("td", {}, `${x.chua_cham} (luật: ${x.luat})`), h("td", {}, x.tu), h("td", {}, h("b", {}, x.ve))))))) : null,
     (kq.bo_qua || []).length ? [h("p", { class: "nho", style: "margin:10px 0 4px" }, "Bỏ qua (không thu hồi):"),
       h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-nhap" },
         h("thead", {}, h("tr", {}, ["Mã", "Khách", "Người phụ trách", "Lý do"].map((t) => h("th", {}, t)))),
@@ -1648,8 +1649,15 @@ async function caiDatThuHoi() {
   const nguoi = dangDung(S.ch.nguoi_dung);
   const ve = () => {
     const sua = d.sua_duoc;
-    const oSo = (x, ten) => { const o = h("input", { type: "number", min: 1, max: 3650, value: x[ten] ?? "", disabled: !sua, placeholder: "—", class: "o-ngay" });
-      o.oninput = () => { x[ten] = o.value === "" ? null : +o.value; doi = true; }; return o; };
+    // Lưu bằng phút; hiện bằng đơn vị lớn nhất chia hết (60 -> 1 giờ, 2880 -> 2 ngày).
+    const oSo = (x, ten) => {
+      const p = x[ten], dv = p ? [...DON_VI_TG].reverse().find(([n]) => p % n === 0)[0] : 1440;
+      const o = h("input", { type: "number", min: 1, value: p ? p / dv : "", disabled: !sua, placeholder: "—", class: "o-ngay" });
+      const sDv = h("select", { disabled: !sua, title: "Đơn vị" }, DON_VI_TG.map(([n, t]) => h("option", { value: n, selected: n === dv }, t)));
+      const doiGt = () => { x[ten] = o.value === "" ? null : Math.round(+o.value * +sDv.value); doi = true; };
+      o.oninput = doiGt; sDv.onchange = doiGt;
+      return h("div", { class: "o-thoi-gian" }, o, sDv);
+    };
     const dong = d.luat.map((x) => {
       const g = timTheoId(S.ch.giai_doan, x.giai_doan_id) || { ten: "?", mau: "#94a3b8" };
       const tich = h("input", { type: "checkbox", checked: x.bat, disabled: !sua, "aria-label": "Bật luật " + g.ten });
@@ -1661,7 +1669,7 @@ async function caiDatThuHoi() {
       sNguoi.onchange = () => { x.nguoi_nhan_id = sNguoi.value ? +sNguoi.value : null; doi = true; };
       const tr = h("tr", { class: x.bat ? "" : "tat" }, h("td", {}, tich),
         h("td", {}, h("span", { class: "nhan-gd", style: `background:${g.mau}` }, g.ten)),
-        h("td", { "data-nhan": "Nhắc sau (ngày)" }, oSo(x, "nhac_sau")), h("td", { "data-nhan": "Thu hồi sau (ngày)" }, oSo(x, "thu_hoi_sau")),
+        h("td", { "data-nhan": "Nhắc sau" }, oSo(x, "nhac_phut")), h("td", { "data-nhan": "Thu hồi sau" }, oSo(x, "thu_hoi_phut")),
         h("td", { "data-nhan": "Thu về" }, h("div", { class: "o-thu-ve" }, sVe, sNguoi)));
       return tr;
     });
@@ -1684,12 +1692,12 @@ async function caiDatThuHoi() {
       h("div", { class: "the khoi-nhap" },
         h("h3", {}, "Luật thu hồi khách"),
         h("p", { class: "nho", style: "margin:0 0 10px" },
-          "Khách quá số ngày ", h("b", {}, "chưa chăm sóc"), " (chưa có trao đổi / đổi mối quan hệ, tính từ lần chăm sóc cuối hoặc lúc được giao) thì: ",
-          h("b", {}, "nhắc"), " người phụ trách (nút \"Sắp thu hồi\" ở danh sách khách), quá số ngày ", h("b", {}, "thu hồi"),
-          " thì chuyển khách về nơi chọn. Mặc định TẮT — chỉ luật được tích mới chạy. Khi có luật bật, hệ thống tự chạy mỗi ngày từ ",
-          h("b", {}, `${d.gio_tu_chay}:00`), ". \"Chờ chia lại\" = bỏ trống người phụ trách, người xem được tất cả khách lọc \"Chờ chia lại\" để chia."),
+          "Khách quá thời gian ", h("b", {}, "chưa chăm sóc"), " (chưa có trao đổi / đổi mối quan hệ, tính từ lần chăm sóc cuối hoặc lúc được giao) thì: ",
+          h("b", {}, "nhắc"), " người phụ trách (nút \"Sắp thu hồi\" ở danh sách khách), quá thời gian ", h("b", {}, "thu hồi"),
+          " thì chuyển khách về nơi chọn. Mặc định TẮT — chỉ luật được tích mới chạy. Khi có luật bật, hệ thống tự kiểm ",
+          h("b", {}, `mỗi ${d.chu_ky_phut} phút`), " (cả ngoài giờ). \"Chờ chia lại\" = bỏ trống người phụ trách, người xem được tất cả khách lọc \"Chờ chia lại\" để chia."),
         h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-thu-hoi" },
-          h("thead", {}, h("tr", {}, ["Bật", "Mối quan hệ", "Nhắc sau (ngày)", "Thu hồi sau (ngày)", "Thu về"].map((t) => h("th", {}, t)))),
+          h("thead", {}, h("tr", {}, ["Bật", "Mối quan hệ", "Nhắc sau", "Thu hồi sau", "Thu về"].map((t) => h("th", {}, t)))),
           h("tbody", {}, dong))),
         h("div", { class: "chan-nhap" },
           h("button", { class: "nut", onclick: chayThu, title: "Xem khách nào sẽ bị thu hồi — không ghi gì" }, "Chạy thử (xem trước)"),

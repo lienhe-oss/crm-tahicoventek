@@ -366,7 +366,7 @@ class LoHangLoat(Base):
 class LuatThuHoi(Base):
     """Luật thu hồi khách theo mối quan hệ — 06/12/2026 Lượt 1G. Mặc định không có luật = TẮT.
 
-    Quá nhac_sau ngày chưa chăm sóc -> khách vào bộ lọc "Sắp thu hồi" của người phụ trách; quá thu_hoi_sau ngày -> thu về
+    Quá nhac_phut phút chưa chăm sóc -> khách vào bộ lọc "Sắp thu hồi" của người phụ trách; quá thu_hoi_phut phút -> thu về
     thu_ve: "cho_chia" (bỏ trống người phụ trách, chờ quản lý chia lại) / "nguoi" (nguoi_nhan_id) / "truong_phong".
     """
     __tablename__ = "luat_thu_hoi"
@@ -375,14 +375,16 @@ class LuatThuHoi(Base):
     cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
     giai_doan_id: Mapped[int] = mapped_column(ForeignKey("giai_doan.id"))
     bat: Mapped[bool] = mapped_column(Boolean, default=False)
-    nhac_sau: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    thu_hoi_sau: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Tính bằng PHÚT (giao diện cho chọn phút / giờ / ngày) — luật TAHICO cũ: Mới tiếp nhận nhắc 15 phút / thu 60 phút.
+    nhac_phut: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    thu_hoi_phut: Mapped[int | None] = mapped_column(Integer, nullable=True)
     thu_ve: Mapped[str] = mapped_column(String(20), default="cho_chia")
     nguoi_nhan_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
 
 
 class LanChayThuHoi(Base):
-    """Nhật ký mỗi lần chạy THẬT luật thu hồi (tự động hoặc bấm "Chạy ngay") — 06/12/2026 Lượt 1G."""
+    """Nhật ký mỗi lần chạy THẬT luật thu hồi — 06/12/2026 Lượt 1G. Bấm "Chạy ngay": luôn ghi; tự động (mỗi 5 phút):
+    chỉ ghi lần có thu hồi khách."""
     __tablename__ = "lan_chay_thu_hoi"
     id: Mapped[int] = mapped_column(primary_key=True)
     cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)

@@ -1,15 +1,15 @@
 """Test Lượt 1G (06/12/2026): luật thu hồi khách + nhắc "Sắp thu hồi" — dữ liệu giả.
 
 Mặc định TẮT; chỉ người có quyền sửa Cài đặt CRM lưu luật / chạy thật; kiểm hợp lệ; mốc "chưa chăm sóc" = muộn nhất của
-liên hệ cuối / lúc được giao / ngày tạo; thu về trưởng phòng (lên phòng cha) / 1 người / chờ chia lại; chạy thử không ghi;
-chạy thật ghi nhật ký + trao đổi; tự chạy 1 lần / ngày từ 7:00.
+liên hệ cuối / lúc được giao / ngày tạo; thời gian tính bằng phút (như luật TAHICO "15 phút / 60 phút"); thu về trưởng phòng
+(lên phòng cha) / 1 người / chờ chia lại; chạy thử không ghi; chạy thật ghi nhật ký + trao đổi; tự chạy mỗi 5 phút (mọi giờ).
 
 Chạy: .venv\\Scripts\\python tests\\test_khach_luot1g.py
 """
 import os
 import sys
 import tempfile
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from pathlib import Path
 
 TMP = tempfile.mkdtemp(prefix="crm_test_l1g_")
@@ -27,7 +27,6 @@ from app.models import BoPhan, KhachHang, LanChayThuHoi, NhatKy, NhomQuyen, Than
 
 MK = "matkhau123"
 LOI = []
-VN = timezone(timedelta(hours=7))
 
 
 def kiem(dk, ten):
@@ -62,15 +61,18 @@ def vao(ten) -> TestClient:
     return c
 
 
-def lui(kid, tao=None, lien_he=None, giao=None):
-    """Đẩy lùi mốc thời gian của khách (số ngày trước)."""
+NGAY = 1440
+
+
+def lui(kid, tao=None, lien_he=None, giao=None, don_vi=NGAY):
+    """Đẩy lùi mốc thời gian của khách (mặc định tính bằng ngày; don_vi=1 -> phút)."""
     with db.phien() as s:
         k = s.get(KhachHang, kid)
         bg = bay_gio()
         if tao is not None:
-            k.tao_luc = bg - timedelta(days=tao)
-        k.lien_he_cuoi = bg - timedelta(days=lien_he) if lien_he is not None else None
-        k.giao_luc = bg - timedelta(days=giao) if giao is not None else None
+            k.tao_luc = bg - timedelta(minutes=tao * don_vi)
+        k.lien_he_cuoi = bg - timedelta(minutes=lien_he * don_vi) if lien_he is not None else None
+        k.giao_luc = bg - timedelta(minutes=giao * don_vi) if giao is not None else None
 
 
 def phu_trach(kid):
@@ -94,12 +96,12 @@ def main():
     kiem(nv1.get("/api/thu-hoi").status_code == 403, "nhân viên không xem cài đặt luật")
     kiem(nv1.put("/api/thu-hoi", json={"luat": []}).status_code == 403, "nhân viên không lưu luật")
     kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True}]}).status_code == 400, "bật mà thiếu số ngày thu hồi -> 400")
-    kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "nhac_sau": 5, "thu_hoi_sau": 5}]}).status_code == 400,
+    kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "nhac_phut": 60, "thu_hoi_phut": 60}]}).status_code == 400,
          "nhắc >= thu hồi -> 400")
-    kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "thu_hoi_sau": 5, "thu_ve": "nguoi"}]}).status_code == 400,
+    kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "thu_hoi_phut": 60, "thu_ve": "nguoi"}]}).status_code == 400,
          "thu về 1 người mà chưa chọn người -> 400")
     kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": 99999, "bat": False}]}).status_code == 400, "mối quan hệ lạ -> 400")
-    kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "thu_hoi_sau": 0}]}).status_code == 400, "0 ngày -> 400")
+    kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "thu_hoi_phut": 0}]}).status_code == 400, "0 phút -> 400")
 
     print("Khách giả + luật")
     tao = lambda c, ten, so: c.post("/api/khach", json={"ten": ten, "sdt": so}).json()["id"]  # noqa: E731
@@ -118,9 +120,9 @@ def main():
     lui(D, tao=10, giao=1)
     lui(E, tao=10)
     lui(F, tao=10)
-    luat = [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "nhac_sau": 3, "thu_hoi_sau": 5, "thu_ve": "truong_phong"},
-            {"giai_doan_id": gd["Đang xác định nhu cầu"], "bat": True, "thu_hoi_sau": 5, "thu_ve": "nguoi", "nguoi_nhan_id": ids["sa"]},
-            {"giai_doan_id": gd["Khách hàng"], "bat": False, "thu_hoi_sau": 5}]
+    luat = [{"giai_doan_id": gd["Mới tiếp nhận"], "bat": True, "nhac_phut": 3 * NGAY, "thu_hoi_phut": 5 * NGAY, "thu_ve": "truong_phong"},
+            {"giai_doan_id": gd["Đang xác định nhu cầu"], "bat": True, "thu_hoi_phut": 5 * NGAY, "thu_ve": "nguoi", "nguoi_nhan_id": ids["sa"]},
+            {"giai_doan_id": gd["Khách hàng"], "bat": False, "thu_hoi_phut": 5 * NGAY}]
     r = qt.put("/api/thu-hoi", json={"luat": luat})
     kiem(r.status_code == 200, "Admin lưu luật")
     with db.phien() as s:
@@ -137,7 +139,8 @@ def main():
     thu = {x["khach_id"]: x for x in d["thu_hoi"]}
     kiem(set(thu) == {A, C}, f"chạy thử: thu A, C (được {sorted(thu)})")
     kiem(thu[A]["ve_id"] == ids["tp"] and thu[C]["ve_id"] == ids["sa"], "A -> trưởng phòng, C -> người được chọn")
-    kiem(thu[A]["so_ngay"] >= 9, "báo số ngày chưa chăm sóc")
+    kiem(thu[A]["so_phut"] >= 9 * NGAY and thu[A]["chua_cham"].startswith(("9 ngày", "10 ngày")) and thu[A]["luat"] == "5 ngày",
+         f"báo thời gian chưa chăm sóc dễ đọc ({thu[A]['chua_cham']}, luật {thu[A]['luat']})")
     kiem([x["khach_id"] for x in d["bo_qua"]] == [F], "F (của chính trưởng phòng, phòng cha không có trưởng) -> bỏ qua có lý do")
     kiem(phu_trach(A) == ids["nv1"], "chạy thử không đổi người phụ trách")
     with db.phien() as s:
@@ -172,17 +175,28 @@ def main():
     r = qt.post(f"/api/khach/{A}/phu-trach", json={"nguoi_dung_id": ids["nv2"]})
     kiem(r.status_code == 200 and phu_trach(A) == ids["nv2"], "Quản trị chia lại cho nhân viên khác")
 
-    print("Tự chạy mỗi ngày")
-    hom_nay = datetime.now(VN)
-    sang = lambda gio: datetime(hom_nay.year, hom_nay.month, hom_nay.day, gio, 0, tzinfo=VN).astimezone(timezone.utc)  # noqa: E731
+    print("Tự chạy mỗi 5 phút")
     lui(B, tao=20, lien_he=10)
-    kiem(thu_hoi.tu_chay(sang(6)) == [], "trước 7:00 không chạy")
-    kiem(thu_hoi.tu_chay(sang(8)) == [ids["ct"]], "sau 7:00 chạy")
-    kiem(thu_hoi.tu_chay(sang(9)) == [], "mỗi ngày chỉ chạy 1 lần")
+    kiem(thu_hoi.tu_chay() == [ids["ct"]], "tự chạy: có khách quá hạn -> thu hồi")
+    kiem(thu_hoi.tu_chay() == [], "lần sau không còn khách quá hạn -> không làm gì")
     with db.phien() as s:
-        tu = s.scalar(select(LanChayThuHoi).where(LanChayThuHoi.nguoi_dung_id.is_(None)))
-        kiem(tu is not None, "lần tự chạy ghi lại (người chạy trống = tự động)")
+        tu = s.scalars(select(LanChayThuHoi).where(LanChayThuHoi.nguoi_dung_id.is_(None))).all()
+        kiem(len(tu) == 1, "chỉ ghi lần tự chạy CÓ thu hồi (không rác nhật ký mỗi 5 phút)")
         kiem(s.scalar(select(TraoDoi).where(TraoDoi.khach_id == B, TraoDoi.noi_dung.like("Thu hồi tự động%"))) is not None, "trao đổi ghi 'Thu hồi tự động'")
+
+    print("Luật kiểu TAHICO: nhắc 15 phút, thu hồi 60 phút")
+    luat[0].update(nhac_phut=15, thu_hoi_phut=60)
+    kiem(qt.put("/api/thu-hoi", json={"luat": luat}).json()["luat"][0]["thu_hoi_phut"] == 60, "lưu 15 phút / 60 phút")
+    G = tao(nv1, "G mới nhắn 30 phút", "0917000007")
+    H = tao(nv1, "H mới nhắn 70 phút", "0917000008")
+    lui(G, tao=30, don_vi=1)
+    lui(H, tao=70, don_vi=1)
+    kiem(sorted(k["ten"] for k in nv1.get("/api/khach?nhanh=sap_thu_hoi").json()["khach"]) == ["D vừa được giao", "G mới nhắn 30 phút", "H mới nhắn 70 phút"],
+         "30 phút + 70 phút (+ D giao từ hôm qua) đều trong 'Sắp thu hồi'")
+    d = qt.post("/api/thu-hoi/chay", json={}).json()
+    kiem(sorted(x["khach_id"] for x in d["thu_hoi"]) == sorted([D, H]) and d["thu_hoi"][0]["luat"] == "1 giờ",
+         "chạy thử: H (quá 60 phút) + D bị thu, G (30 phút) chưa")
+    kiem(thu_hoi.tu_chay() == [ids["ct"]] and phu_trach(H) is None and phu_trach(G) == ids["nv1"], "tự chạy: H về chờ chia, G giữ nguyên")
 
     print("Tắt lại")
     for x in luat:
