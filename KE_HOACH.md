@@ -82,6 +82,13 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       nhớ riêng từng người. Bấm tiêu đề để sắp xếp (ô trống xuống cuối), 20–1000 dòng. **Nhấp đúp sửa nhanh** trong ô (máy chủ kiểm quyền +
       ghi nhật ký như sửa thường). Mọi lọc chỉ thu hẹp trong khách được xem. Kiểm: `tests/test_khach_luot1b.py` (69 điểm) + cả bộ qua;
       Edge máy tính + điện thoại 3 lần liền 0 lỗi JS. Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 5 + 4 ảnh. Chưa: Duy dùng thử.
+- [x] **05/12/2026 — Lượt 1C: trang chi tiết khách** (Claude). **% hồ sơ đã điền** (ô đang hiện có giá trị / tổng; không tính MQH,
+      người phụ trách, ô Quản trị ẩn, trường dạng Nhãn; thanh đỏ / cam / xanh + "Còn thiếu"). Cột trái chia **Thông tin chính / Thông tin khác**,
+      **nhấp đúp sửa tại chỗ** (dùng chung định nghĩa ô với sửa nhanh ở danh sách; thêm Giới tính, Sinh nhật). **Liên hệ lần cuối** cập nhật
+      cả khi đổi mối quan hệ. Trao đổi: **ghim** (tối đa 5 / khách, người sửa được khách, nhật ký; 3 cột mới `trao_doi.ghim_luc / ghim_boi_id / nhac`
+      tự thêm khi nâng cấp), **lọc theo người viết / loại**, **@nhắc tên** (chỉ người trong công ty; thông báo làm sau). **Tab Giới thiệu**
+      (khách có Người giới thiệu = khách này; khách ngoài quyền chỉ đếm số, không lộ tên). Kiểm: `tests/test_khach_luot1c.py` (36 điểm) + cả bộ qua;
+      Edge máy tính + điện thoại 0 lỗi JS, đã xem ảnh. Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 6 + 2 ảnh. Chưa: Duy dùng thử.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

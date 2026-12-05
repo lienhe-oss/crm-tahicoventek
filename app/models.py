@@ -299,6 +299,10 @@ class TraoDoi(Base):
     noi_dung: Mapped[str] = mapped_column(Text)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
     xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 05/12/2026 Lượt 1C: ghim lên đầu + @nhắc tên (danh sách id người dùng; thông báo làm ở Lượt 5).
+    ghim_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ghim_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    nhac: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
 
 class NhatKy(Base):

@@ -50,7 +50,7 @@ Khách ở **Hộp chờ** (chưa có SĐT) vẫn sửa bằng hộp nhỏ như 
 
 | Tab | Dùng để |
 |---|---|
-| **Mối quan hệ** | Tên · Màu · **Số ngày đừng quên** (quá số ngày này không liên hệ → khách vào lọc "Đừng quên", sắp có ở phần danh sách) · Mô tả · Bắt buộc ghi lý do. Mặc định: Mới tiếp nhận 3 · Đang xác định nhu cầu 60 · Mục tiêu 14 · Tiềm năng 7 · Khách hàng 90 · Ngoài tệp 120 · Không hợp lệ 365 ngày. "Ngoài tệp", "Không hợp lệ", "Thất bại" bắt buộc ghi lý do. |
+| **Mối quan hệ** | Tên · Màu · **Số ngày đừng quên** (quá số ngày này không liên hệ → khách vào lọc "Đừng quên" ở mục 5) · Mô tả · Bắt buộc ghi lý do. Mặc định: Mới tiếp nhận 3 · Đang xác định nhu cầu 60 · Mục tiêu 14 · Tiềm năng 7 · Khách hàng 90 · Ngoài tệp 120 · Không hợp lệ 365 ngày. "Ngoài tệp", "Không hợp lệ", "Thất bại" bắt buộc ghi lý do. |
 | **Nguồn khách hàng** | Có **nguồn cha** (vd "Facebook Ads" nằm dưới "Facebook / Fanpage") |
 | **Nhóm khách hàng** | Nhóm / ngành khách (Tiệm rửa xe, Garage…) |
 | **Mô hình hoạt động** | Cá nhân · Tiệm / cửa hàng · Doanh nghiệp · Đại lý (sửa được) |
@@ -143,8 +143,44 @@ Mỗi lần sửa nhanh ghi vào **Nhật ký thay đổi** của khách như s�
 
 Bấm 1 lần vào dòng (không phải nhấp đúp) để mở trang khách.
 
-## 6. Trang chi tiết khách (sắp có thêm)
-% hoàn thiện hồ sơ, ghim trao đổi, tab Giới thiệu.
+## 6. Trang chi tiết khách
+
+Bấm vào 1 khách trong danh sách. Bên trái là **hồ sơ**, bên phải là các tab **Trao đổi · Giới thiệu · Kênh · Nhật ký thay đổi**.
+
+![Trang chi tiết khách](anh/luot1/may_tinh_6_chi_tiet_1c.png)
+
+### Cột trái (từ trên xuống)
+| Phần | Ý nghĩa |
+|---|---|
+| Tên, mã khách, SĐT, email | Bấm số điện thoại để gọi (trên điện thoại). |
+| **Hồ sơ đã điền …%** | Số ô đã có thông tin / tổng số ô đang hiện. Thanh **đỏ** dưới 50%, **cam** 50–79%, **xanh** từ 80%. Dòng "Còn thiếu" ghi các ô chưa điền (rê chuột để xem đủ). Không tính Mối quan hệ, Người phụ trách (luôn có), ô Quản trị đã ẩn và trường dạng Nhãn. |
+| Mối quan hệ · Người phụ trách · Người liên quan | Đổi trực tiếp tại đây (đổi người phụ trách cần quyền chuyển khách). |
+| **Liên hệ lần cuối** | Ngày gần nhất có **ghi trao đổi** hoặc **đổi mối quan hệ**. Sau này thêm: cuộc gọi, công việc hoàn thành. Ô này quyết định khách có vào lọc "Đừng quên" hay không. |
+| **Tổng tương tác** | Số lần ghi trao đổi (ghi chú + cuộc gọi). |
+| Giá trị đơn | Sẽ có khi làm phần Báo giá / đơn hàng. |
+| Người liên hệ | Danh sách người liên hệ của khách. |
+| **Thông tin chính** | SĐT, Số ĐT khác, Email, Nguồn, Nhóm khách hàng, Mô hình hoạt động, Giới tính, Sinh nhật, Người giới thiệu. |
+| **Thông tin khác** | Địa chỉ, Phường/Xã, Quận/Huyện, Tỉnh/TP, Quốc gia, Mã số thuế, trường riêng của công ty, Ghi chú, người tạo, ngày tạo, ngày cập nhật. |
+
+### Sửa tại chỗ
+**Nhấp đúp** vào giá trị (ô sửa được có viền nét đứt khi rê chuột, kể cả **tên khách** ở trên cùng) → sửa → **Enter** (hoặc bấm ra ngoài) để lưu,
+**Esc** để huỷ. Lưu xong trang tự cập nhật lại % hồ sơ. Mỗi lần sửa ghi vào Nhật ký thay đổi.
+SĐT, Nguồn, Người giới thiệu, Ghi chú, ô tích, ô chọn nhiều vẫn sửa bằng nút **Sửa thông tin** (có kiểm trùng / chọn danh sách).
+
+### Tab Trao đổi
+- Gõ nội dung → chọn **Ghi chú** hoặc **Cuộc gọi** → **Gửi** (hoặc Ctrl + Enter). **Chèn khung mẫu…** để dán khung ghi chép có sẵn (Quản trị sửa ở Cài đặt → Khung trao đổi mẫu).
+- **@ Nhắc tên…**: chọn đồng nghiệp → chữ "@Tên" được chèn vào nội dung, tên được tô màu. Cũng có thể tự gõ "@" + đúng họ tên.
+  *Hiện mới ghi nhận ai được nhắc; báo cho người được nhắc (chuông thông báo) sẽ có ở phần Báo cáo / thông báo.*
+- **📌 Ghim**: đưa trao đổi quan trọng (vd: "khách dị ứng mùi", "chỉ gọi sau 17h") lên đầu, nền vàng, ghi ai ghim. Bấm **📌 Bỏ ghim** để bỏ.
+  Mỗi khách ghim tối đa **5** trao đổi. Chỉ người sửa được khách mới ghim / bỏ ghim; có ghi nhật ký.
+- **Xem:** lọc theo **người viết** (hoặc "Hệ thống" = các dòng tự ghi như đổi mối quan hệ) và theo **loại** (Ghi chú / Cuộc gọi / Hệ thống).
+
+### Tab Giới thiệu
+Danh sách khách có ô **Người giới thiệu** là khách đang xem (vd: chủ tiệm giới thiệu bạn bè). Bấm 1 dòng để mở khách đó.
+Muốn thêm: mở khách được giới thiệu → **Sửa thông tin** → chọn **Người giới thiệu**.
+Khách nằm ngoài phạm vi bạn được xem chỉ hiện **số lượng**, không hiện tên.
+
+![Tab Giới thiệu](anh/luot1/may_tinh_6b_gioi_thieu.png)
 
 ## 7. Thao tác hàng loạt, gộp khách (sắp có thêm)
 

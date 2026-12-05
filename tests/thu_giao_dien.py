@@ -48,7 +48,8 @@ def du_lieu_mau():
                "Chị Lan", "Shop phụ tùng 79", "Anh Khoa", "Tiệm Rửa Xe 24h", "Công ty Vận tải ABC"]
         for i, t in enumerate(ten):
             k = khach.tao_khach(s, nd, {"ten": t, "sdt": f"09{i:02d}123456", "nguon_id": (i % 5) + 1, "nhom_id": (i % 4) + 1,
-                                        "phu_trach_id": nv.id if i % 2 else qt.id, "tinh": "TP.HCM"})
+                                        "phu_trach_id": nv.id if i % 2 else qt.id, "tinh": "TP.HCM",
+                                        "gioi_thieu_khach_id": 1 if i in (1, 2) else None})
             if i % 3 == 0:
                 s.flush()
                 khach.doi_giai_doan(s, nd, k, k.giai_doan_id + (i % 4))
@@ -124,6 +125,37 @@ def main():
                 raise
             trang.wait_for_selector("text=Anh Bảy")
             trang.screenshot(path=ANH / f"{ten_kho}_3c_chi_tiet_moi.png", full_page=True)
+            # Lượt 1C: % hồ sơ, sửa tại chỗ (nhấp đúp), @nhắc + ghim trao đổi, lọc theo người, tab Giới thiệu.
+            trang.wait_for_selector(".hoan-thien .thanh-ht")
+            ht_truoc = trang.locator(".hoan-thien b").inner_text()
+            trang.locator(".ct-trai .dong-tt span:text-is('Email') + span.sua-duoc").dblclick()
+            trang.fill(".ct-trai input.o-sua-nhanh", f"thu.{ten_kho}@vidu.vn")
+            trang.press(".ct-trai input.o-sua-nhanh", "Enter")
+            trang.wait_for_selector(f"text=✉ thu.{ten_kho}@vidu.vn")
+            trang.locator(".ct-trai .dong-tt span:text-is('Giới tính') + span.sua-duoc").dblclick()
+            trang.select_option(".ct-trai select.o-sua-nhanh", "nam")
+            trang.press(".ct-trai select.o-sua-nhanh", "Enter")
+            trang.wait_for_selector(".ct-trai .dong-tt span:text-is('Giới tính') + span:text-is('Nam')")
+            if trang.locator(".hoan-thien b").inner_text() == ht_truoc:
+                loi.append(f"[{ten_kho}] sửa tại chỗ xong mà % hồ sơ không đổi ({ht_truoc})")
+            trang.fill(".soan textarea", "Nhờ chị gọi lại giúp em")
+            trang.select_option(".soan select:has(option:text-is('@ Nhắc tên…'))", label="Sale Thử Một")
+            trang.click(".soan .nut.chinh")
+            trang.wait_for_selector(".td .nhac-ten:has-text('@Sale Thử Một')")
+            trang.locator(".td", has_text="Nhờ chị gọi lại").locator("button.nut-ghim").click()
+            trang.wait_for_selector(".td.ghim:has-text('Nhờ chị gọi lại')")
+            trang.screenshot(path=ANH / f"{ten_kho}_6_chi_tiet_1c.png", full_page=True)
+            trang.select_option("select[title='Lọc theo người viết']", "0")
+            try:
+                trang.wait_for_function("() => document.querySelector('.td.he-thong, .trong') && !document.querySelector('.td:not(.he-thong)')", timeout=5000)
+            except Exception:
+                loi.append(f"[{ten_kho}] lọc Hệ thống vẫn hiện trao đổi của người")
+            trang.select_option("select[title='Lọc theo người viết']", "")
+            trang.wait_for_selector(".td.ghim")
+            trang.goto(goc + "/#/khach/1/gioi-thieu")
+            trang.wait_for_selector(".tab-ct a.dang:has-text('Giới thiệu (2)')")
+            trang.wait_for_selector("td:has-text('Garage Thành Công')")
+            trang.screenshot(path=ANH / f"{ten_kho}_6b_gioi_thieu.png", full_page=True)
             trang.goto(goc + "/#/hop-cho")
             trang.wait_for_selector("text=Khách nhắn Fanpage")
             trang.screenshot(path=ANH / f"{ten_kho}_4_hop_cho.png", full_page=True)

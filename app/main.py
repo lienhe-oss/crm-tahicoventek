@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from . import bao_mat, cai_dat, config, db, khach, loc_khach
 from . import quyen as Q
-from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, TraoDoi, bay_gio
+from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
 log = logging.getLogger("crm")
 TINH = config.GOC / "static"
@@ -290,6 +290,10 @@ def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:
         d["gioi_thieu_khach"] = {"id": g.id if xem else None, "ma_kh": g.ma_kh, "ten": g.ten if xem else None} if g else None
     d["lien_quan"] = list(s.scalars(select(NguoiLienQuan.nguoi_dung_id).where(NguoiLienQuan.khach_id == k.id)))
     d["sua_duoc"] = khach._sua_duoc(s, nd, k)
+    # 05/12/2026 Lượt 1C: % hồ sơ + số khách do khách này giới thiệu (chỉ đếm khách người này được xem).
+    d["hoan_thien"] = khach.hoan_thien(s, k, d["nguon_ids"])
+    d["so_gioi_thieu"] = s.scalar(select(func.count()).select_from(KhachHang).where(
+        KhachHang.gioi_thieu_khach_id == k.id, *khach.dieu_kien_xem(s, nd)))
     return d
 
 
@@ -376,21 +380,43 @@ def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(ph
 
 
 @app.get("/api/khach/{kid}/trao-doi")
-def ds_trao_doi(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+def ds_trao_doi(kid: int, nguoi_dung_id: int | None = None, loai: str = "", nd=Depends(nguoi),
+                s: Session = Depends(phien_db, scope="function")):
+    # 05/12/2026 Lượt 1C: đã ghim lên đầu; lọc theo người viết (0 = Hệ thống) / loại; trả người được @nhắc.
     k = khach.lay_khach(s, nd, kid)
     ten = dict(s.execute(select(NguoiDung.id, NguoiDung.ho_ten)).all())
     return [{"id": t.id, "loai": t.loai, "noi_dung": t.noi_dung, "nguoi": ten.get(t.nguoi_dung_id, "Hệ thống"),
-             "nguoi_dung_id": t.nguoi_dung_id, "tao_luc": khach._iso(t.tao_luc)}
-            for t in s.scalars(select(TraoDoi).where(TraoDoi.khach_id == k.id, TraoDoi.xoa_luc.is_(None))
-                               .order_by(TraoDoi.tao_luc.desc(), TraoDoi.id.desc()).limit(500))]
+             "nguoi_dung_id": t.nguoi_dung_id, "tao_luc": khach._iso(t.tao_luc),
+             "ghim": t.ghim_luc is not None, "ghim_boi": ten.get(t.ghim_boi_id) if t.ghim_boi_id else None,
+             "nhac": [{"id": i, "ten": ten.get(i, "?")} for i in (t.nhac or [])]}
+            for t in khach.ds_trao_doi(s, k, nguoi_dung_id, loai)]
 
 
 @app.post("/api/khach/{kid}/trao-doi")
 def them_trao_doi(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
-    t = khach.them_trao_doi(s, nd, k, body.get("noi_dung", ""), body.get("loai", "ghi_chu"))
+    t = khach.them_trao_doi(s, nd, k, body.get("noi_dung", ""), body.get("loai", "ghi_chu"), body.get("nhac"))
     s.flush()
     return {"id": t.id}
+
+
+@app.post("/api/khach/{kid}/trao-doi/{tid}/ghim")
+def ghim_trao_doi(kid: int, tid: int, body: dict = Body(...), nd=Depends(nguoi),
+                  s: Session = Depends(phien_db, scope="function")):
+    k = khach.lay_khach(s, nd, kid)
+    t = khach.ghim_trao_doi(s, nd, k, tid, bool(body.get("ghim")))
+    return {"id": t.id, "ghim": t.ghim_luc is not None}
+
+
+@app.get("/api/khach/{kid}/gioi-thieu")
+def ds_gioi_thieu(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """05/12/2026 Lượt 1C: khách do khách này giới thiệu. Chỉ trả khách người này được xem + số khách còn lại (không lộ tên)."""
+    k = khach.lay_khach(s, nd, kid)
+    xem = s.scalars(select(KhachHang).where(KhachHang.gioi_thieu_khach_id == k.id, *khach.dieu_kien_xem(s, nd))
+                    .order_by(KhachHang.tao_luc.desc()).limit(500)).all()
+    tong = s.scalar(select(func.count()).select_from(KhachHang).where(
+        KhachHang.gioi_thieu_khach_id == k.id, KhachHang.xoa_luc.is_(None), KhachHang.cong_ty_id == k.cong_ty_id))
+    return {"khach": [khach.khach_dict(x) for x in xem], "so_khong_xem": max(0, tong - len(xem))}
 
 
 @app.get("/api/khach/{kid}/nhat-ky")

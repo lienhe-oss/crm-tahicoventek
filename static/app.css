@@ -206,3 +206,20 @@ table.bang { width: 100%; border-collapse: collapse; }
   .hang-dk .o-gt { grid-column: 1 / -1; }
 }
 .thanh-loc select { max-width: 240px; }
+
+/* 05/12/2026 Lượt 1C: trang chi tiết khách — % hồ sơ, sửa tại chỗ, ghim / lọc / @nhắc trao đổi */
+.hoan-thien .hang-ht { display: flex; justify-content: space-between; align-items: baseline; }
+.thanh-ht { height: 6px; border-radius: 999px; background: var(--vien); overflow: hidden; margin-top: 4px; }
+.thanh-ht div { height: 100%; border-radius: 999px; }
+.tieu-de-khoi { font-weight: 600; margin-bottom: 8px; }
+.ct-trai span.sua-duoc { cursor: text; border-radius: 4px; }
+.ct-trai span.sua-duoc:hover { outline: 1px dashed var(--vien); outline-offset: 2px; }
+.ct-ten span.sua-duoc { display: inline-block; }
+.loc-td { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--vien); }
+.loc-td select { max-width: 200px; }
+.dau-td { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.nut-ghim { border: 1px solid transparent; background: none; color: var(--chu-phu); font-size: 12px; padding: 2px 6px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+.nut-ghim:hover { border-color: var(--vien); }
+.td.ghim { background: #fffbeb; }
+.nhan-ghim { color: #b45309; }
+.nhac-ten { color: var(--chinh-dam); background: var(--chinh-nhat); border-radius: 4px; padding: 0 2px; font-weight: 600; }

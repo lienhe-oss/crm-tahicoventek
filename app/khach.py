@@ -520,6 +520,7 @@ def doi_giai_doan(s: Session, nd: NguoiDangDung, k: KhachHang, giai_doan_id: int
     cu = s.get(GiaiDoan, k.giai_doan_id) if k.giai_doan_id else None
     ghi_nhat_ky(s, nd, "khach", k.id, "doi_giai_doan", {"giai_doan_id": k.giai_doan_id}, {"giai_doan_id": g.id})
     k.giai_doan_id, k.ly_do_giai_doan, k.sua_luc = g.id, (ly_do or "").strip(), bay_gio()
+    k.lien_he_cuoi = k.sua_luc  # 05/12/2026 Lượt 1C: đổi mối quan hệ = có chăm sóc
     _he_thong(s, k, nd, f"Đổi mối quan hệ: {cu.ten if cu else '—'} -> {g.ten}" + (f". Lý do: {ly_do.strip()}" if ly_do else ""))
     return k
 
@@ -572,18 +573,104 @@ def them_ma_kenh(s: Session, nd: NguoiDangDung, k: KhachHang, kenh: str, ma: str
     return mk
 
 
-def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, loai: str = "ghi_chu") -> TraoDoi:
+def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, loai: str = "ghi_chu",
+                  nhac: list | None = None) -> TraoDoi:
     # Ai thấy khách thì ghi trao đổi được (kể cả người liên quan).
     if loai not in ("ghi_chu", "cuoc_goi"):
         raise HTTPException(400, "Loại trao đổi không hợp lệ.")
     noi_dung = (noi_dung or "").strip()
     if not noi_dung:
         raise HTTPException(400, "Nội dung trống.")
-    td = TraoDoi(cong_ty_id=k.cong_ty_id, khach_id=k.id, nguoi_dung_id=nd.nguoi.id, loai=loai, noi_dung=noi_dung)
+    # 05/12/2026 Lượt 1C: @nhắc tên — chỉ người trong công ty; thông báo cho người được nhắc làm ở Lượt 5.
+    ids = []
+    for x in (nhac or [])[:20]:
+        try:
+            x = int(x)
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Người được nhắc không hợp lệ.")
+        if x not in ids:
+            ids.append(x)
+    if ids:
+        co = set(s.scalars(select(ThanhVien.nguoi_dung_id).where(ThanhVien.cong_ty_id == k.cong_ty_id,
+                                                                 ThanhVien.nguoi_dung_id.in_(ids))))
+        if set(ids) - co:
+            raise HTTPException(400, "Người được nhắc không thuộc công ty này.")
+    td = TraoDoi(cong_ty_id=k.cong_ty_id, khach_id=k.id, nguoi_dung_id=nd.nguoi.id, loai=loai, noi_dung=noi_dung,
+                 nhac=ids or None)
     s.add(td)
     k.lien_he_cuoi = bay_gio()
     k.so_tuong_tac = (k.so_tuong_tac or 0) + 1
     return td
+
+
+GHIM_TOI_DA = 5
+
+
+def ghim_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, trao_doi_id: int, ghim: bool) -> TraoDoi:
+    """05/12/2026 Lượt 1C: ghim / bỏ ghim 1 trao đổi lên đầu (người sửa được khách; tối đa 5 ghim / khách; ghi nhật ký)."""
+    can_sua(s, nd, k)
+    td = s.get(TraoDoi, trao_doi_id)
+    if not td or td.khach_id != k.id or td.xoa_luc is not None:
+        raise HTTPException(404, "Không tìm thấy trao đổi.")
+    if bool(td.ghim_luc) == bool(ghim):
+        return td
+    if ghim:
+        dang = s.scalar(select(func.count()).select_from(TraoDoi).where(
+            TraoDoi.khach_id == k.id, TraoDoi.ghim_luc.is_not(None), TraoDoi.xoa_luc.is_(None)))
+        if dang >= GHIM_TOI_DA:
+            raise HTTPException(400, f"Mỗi khách ghim tối đa {GHIM_TOI_DA} trao đổi. Bỏ ghim bớt trước.")
+        td.ghim_luc, td.ghim_boi_id = bay_gio(), nd.nguoi.id
+    else:
+        td.ghim_luc, td.ghim_boi_id = None, None
+    ghi_nhat_ky(s, nd, "khach", k.id, "ghim_trao_doi" if ghim else "bo_ghim_trao_doi",
+                sau={"trao_doi_id": td.id, "noi_dung": td.noi_dung[:80]})
+    return td
+
+
+def ds_trao_doi(s: Session, k: KhachHang, nguoi_dung_id: int | None = None, loai: str = "") -> list[TraoDoi]:
+    """Đã ghim lên đầu (ghim mới nhất trước), rồi mới nhất trước. nguoi_dung_id = 0 -> trao đổi của hệ thống."""
+    dk = [TraoDoi.khach_id == k.id, TraoDoi.xoa_luc.is_(None)]
+    if nguoi_dung_id == 0:
+        dk.append(TraoDoi.nguoi_dung_id.is_(None))
+    elif nguoi_dung_id:
+        dk.append(TraoDoi.nguoi_dung_id == nguoi_dung_id)
+    if loai:
+        if loai not in ("ghi_chu", "cuoc_goi", "he_thong"):
+            raise HTTPException(400, "Loại trao đổi không hợp lệ.")
+        dk.append(TraoDoi.loai == loai)
+    return list(s.scalars(select(TraoDoi).where(*dk).order_by(
+        TraoDoi.ghim_luc.is_(None), TraoDoi.ghim_luc.desc(), TraoDoi.tao_luc.desc(), TraoDoi.id.desc()).limit(500)))
+
+
+def hoan_thien(s: Session, k: KhachHang, nguon_ids: list[int] | None = None) -> dict:
+    """05/12/2026 Lượt 1C: % hồ sơ đã điền = ô đang hiện (hệ thống + trường riêng, trừ Nhãn) có giá trị / tổng.
+
+    Không tính Mối quan hệ, Người phụ trách (luôn có) và ô Quản trị đã ẩn."""
+    ch = cau_hinh_truong(s, k.cong_ty_id)
+    if nguon_ids is None:
+        nguon_ids = nguon_cua(s, k.id)
+    gia_tri = {"nguon_ids": nguon_ids, "gioi_thieu": k.gioi_thieu_khach_id or k.gioi_thieu_nguoi_id}
+    co, thieu = 0, []
+    for ma, _, _ in TRUONG_HE_THONG:
+        if ma in ("giai_doan_id", "phu_trach_id") or ch[ma]["an"]:
+            continue
+        v = gia_tri[ma] if ma in gia_tri else getattr(k, ma, None)
+        if _rong(v):
+            thieu.append(ch[ma]["ten"])
+        else:
+            co += 1
+    tr = k.truong_rieng or {}
+    for t in s.scalars(select(TruongRieng).where(TruongRieng.cong_ty_id == k.cong_ty_id, TruongRieng.an.is_not(True))
+                       .order_by(TruongRieng.thu_tu, TruongRieng.id)):
+        if t.kieu == "nhan":
+            continue
+        v = tr.get(t.ma)
+        if _rong(v) or (t.kieu == "hop_tich" and v is not True):
+            thieu.append(t.ten)
+        else:
+            co += 1
+    tong = co + len(thieu)
+    return {"phan_tram": round(co * 100 / tong) if tong else 100, "da_dien": co, "tong": tong, "thieu": thieu}
 
 
 def xoa_khach(s: Session, nd: NguoiDangDung, k: KhachHang):
