@@ -242,3 +242,25 @@ table.bang { width: 100%; border-collapse: collapse; }
   .bang-gop tr.khac td:nth-child(2)::before { content: "Giữ lại"; display: block; font-size: 11px; color: var(--chu-phu); }
   .bang-gop tr.khac td:nth-child(3)::before { content: "Bị gộp"; display: block; font-size: 11px; color: var(--chu-phu); }
 }
+
+/* 05/12/2026 Lượt 1E: hành trình khách hàng */
+.ht-bang { display: flex; gap: 12px; overflow-x: auto; align-items: flex-start; padding-bottom: 8px; }
+.ht-cot { flex: 0 0 270px; background: var(--chinh-nhat); border: 1px solid var(--vien); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 120px; }
+.ht-ten-cot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.ht-ten-cot input { flex: 1; min-width: 0; font-weight: 600; }
+.ht-the { background: var(--the); border: 1px solid var(--vien); border-left: 4px solid; border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+.ht-the.bam-duoc { cursor: pointer; }
+.ht-the.bam-duoc:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.ht-dang-sua .ht-the, .ht-bang.dang-sua .ht-the { cursor: grab; }
+.ht-the.dang-keo { opacity: .4; }
+.ht-dau { display: flex; gap: 6px; align-items: center; }
+.ht-dau .cham { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.ht-mo-ta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ht-so b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.ht-sua { display: flex; gap: 4px; align-items: center; }
+.ht-sua select { flex: 1; min-width: 0; }
+.ht-trong { text-align: center; padding: 16px 4px; border: 1px dashed var(--vien); border-radius: 8px; }
+@media (max-width: 700px) {
+  .ht-bang { flex-direction: column; align-items: stretch; }
+  .ht-cot { flex: 1 1 auto; }
+}

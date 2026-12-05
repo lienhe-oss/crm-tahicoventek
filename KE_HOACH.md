@@ -97,6 +97,12 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       lấy SĐT bên bị gộp thì SĐT cũ sang "Số ĐT khác"; khách do hồ sơ bị gộp giới thiệu chuyển sang khách giữ lại; nhật ký ghi ô đổi.
       Kiểm: `tests/test_khach_luot1d.py` (48 điểm) + cả bộ qua; Edge máy tính + điện thoại 0 lỗi JS (sửa bảng so sánh / bảng gần đây cho điện thoại),
       đã xem ảnh. Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 7 + 3 ảnh. Chưa: Duy dùng thử.
+- [x] **05/12/2026 — Lượt 1E: hành trình khách hàng** (Claude). Tệp mới `app/hanh_trinh.py`, cột mới `cong_ty.hanh_trinh` (tự thêm khi nâng cấp).
+      Tab "Hành trình khách hàng": thẻ mỗi MQH (màu, mô tả, số khách + %, thanh tỉ lệ) theo giai đoạn (mặc định Tìm hiểu / Nuôi dưỡng / Đã mua / Dừng);
+      số đếm trong phạm vi người xem, không tính Hộp chờ; bấm thẻ -> danh sách lọc MQH đó. "Bật chế độ kéo thả" (quyền sửa Cài đặt CRM): kéo thả
+      (máy tính) hoặc ô chọn + ↑ ↓ (điện thoại), thêm / đổi tên / bỏ giai đoạn, bố cục chung công ty, nhật ký; MQH mới tự vào "Chưa xếp".
+      Chỉ hiển thị, không đổi dữ liệu khách. Kiểm: `tests/test_khach_luot1e.py` (25 điểm) + cả bộ qua; Edge kéo thả thật (máy tính) + ô chọn
+      (điện thoại) 0 lỗi JS, đã xem ảnh (sửa chữ "null" thừa, % dạng 8,3%). Tài liệu: `tai_lieu/HUONG_DAN_LUOT_1.md` mục 8 + 2 ảnh. Chưa: Duy dùng thử.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

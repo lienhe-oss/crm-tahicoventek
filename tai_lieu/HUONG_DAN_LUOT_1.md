@@ -221,7 +221,28 @@ Nếu chọn **SĐT của hồ sơ bị gộp**, SĐT cũ của khách giữ l�
 
 ![So sánh khi gộp](anh/luot1/may_tinh_7c_gop_so_sanh.png)
 
-## 8. Hành trình khách hàng (sắp có)
+## 8. Hành trình khách hàng
+
+Khách hàng → tab **Hành trình khách hàng**. Mỗi **thẻ** là 1 mối quan hệ: màu, tên, mô tả, **số khách + % trên tổng**, thanh tỉ lệ.
+Thẻ xếp theo **giai đoạn** (cột). Mặc định: **Tìm hiểu** (Mới tiếp nhận, Đang xác định nhu cầu) · **Nuôi dưỡng** (mục tiêu, tiềm năng) ·
+**Đã mua** (Khách hàng) · **Dừng** (Ngoài tệp, Không hợp lệ, Thất bại).
+
+- Số khách tính trong **phạm vi bạn được xem** (nhân viên thấy số khách của mình, quản lý thấy của phòng…), không tính Hộp chờ.
+- **Bấm 1 thẻ** → mở Danh sách khách đã lọc đúng mối quan hệ đó.
+
+![Hành trình khách hàng](anh/luot1/may_tinh_8_hanh_trinh.png)
+
+### ⚙ Sắp xếp lại (người có quyền sửa Cài đặt CRM)
+Bấm **Bật chế độ kéo thả**:
+- **Máy tính**: kéo thẻ thả sang cột khác (hoặc lên trên thẻ khác để đứng trước thẻ đó).
+- **Điện thoại**: dùng ô chọn **giai đoạn** dưới mỗi thẻ để chuyển cột, **↑ ↓** để đổi thứ tự.
+- Sửa tên giai đoạn ngay trong ô tên; **✕** bỏ giai đoạn (thẻ bên trong dồn về cột đầu); **+ Thêm giai đoạn** (tối đa 20).
+- **Lưu bố cục** (hoặc **Huỷ** để bỏ). Bố cục dùng **chung cả công ty**, có ghi nhật ký.
+
+Chỉ đổi **cách hiển thị** — không đổi mối quan hệ của khách nào. Mối quan hệ mới tạo ở Cài đặt tự vào cột **Chưa xếp**;
+mối quan hệ đã ẩn mà không còn khách thì không hiện thẻ.
+
+![Chế độ kéo thả](anh/luot1/may_tinh_8b_hanh_trinh_sua.png)
 
 ## 9. Nhập / xuất Excel (sắp có)
 

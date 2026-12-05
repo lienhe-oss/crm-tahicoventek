@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, db, hang_loat as HL, khach, loc_khach
+from . import bao_mat, cai_dat, config, db, hang_loat as HL, hanh_trinh, khach, loc_khach
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -382,6 +382,16 @@ def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(ph
     except (TypeError, ValueError):
         raise HTTPException(400, "Danh sách khách không hợp lệ.")
     return HL.lam(s, nd, ids, body.get("hanh_dong", ""), body.get("gia_tri"))
+
+
+@app.get("/api/hanh-trinh")
+def xem_hanh_trinh(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return hanh_trinh.xem(s, nd)
+
+
+@app.put("/api/hanh-trinh")
+def luu_hanh_trinh(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return hanh_trinh.luu(s, nd, body)
 
 
 @app.get("/api/hang-loat")

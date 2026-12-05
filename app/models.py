@@ -27,6 +27,8 @@ class CongTy(Base):
     so_dem_tiep_thi: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
     # 05/12/2026 Lượt 1: trường hệ thống của khách — đổi tên hiển thị / bắt buộc / ẩn. {mã: {"ten", "bat_buoc", "an"}}
     cau_hinh_truong: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
+    # 05/12/2026 Lượt 1E: bố cục Hành trình khách hàng [{"ten", "mqh": [id...]}] (chỉ hiển thị); None = mặc định.
+    hanh_trinh: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
 
 class BoPhan(Base):

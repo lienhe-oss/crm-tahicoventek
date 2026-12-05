@@ -161,7 +161,7 @@ function trangDangNhap() {
 }
 
 // ---------------------------------------------------------------- danh sách khách
-const tabKhach = (dang) => [["Danh sách khách hàng", "#/khach", dang === "ds"], ["Hộp chờ (chưa có SĐT)", "#/hop-cho", dang === "cho"]];
+const tabKhach = (dang) => [["Danh sách khách hàng", "#/khach", dang === "ds"], ["Hành trình khách hàng", "#/hanh-trinh", dang === "ht"], ["Hộp chờ (chưa có SĐT)", "#/hop-cho", dang === "cho"]];
 
 // 05/12/2026 Lượt 1B: danh sách như phần mềm cũ — lọc thời gian, nút Mới cập nhật / Đừng quên / Sinh nhật, bộ lọc nâng cao
 // (mọi trường, cả người liên hệ + trường riêng), bộ lọc đã lưu (riêng / chia sẻ), cột + thứ tự nhớ theo từng người,
@@ -1399,6 +1399,86 @@ async function caiDatThungRac() {
     : h("div", { class: "trong" }, "Thùng rác trống.");
 }
 
+// ---------------------------------------------------------------- hành trình khách hàng
+// 05/12/2026 Lượt 1E: thẻ mỗi mối quan hệ (màu, mô tả, số khách + %) xếp theo giai đoạn. "Bật chế độ kéo thả" (người có quyền
+// sửa Cài đặt CRM): kéo thẻ giữa các giai đoạn hoặc dùng ô "Chuyển sang…" / ↑ ↓ (điện thoại), thêm / đổi tên / bỏ giai đoạn.
+// Chỉ đổi cách HIỂN THỊ, không đổi mối quan hệ của khách.
+async function trangHanhTrinh() {
+  let d = await thu(() => api("GET", "/api/hanh-trinh"));
+  let sua = null;  // đang sửa: [{ten, mqh: [id]}]
+  const vung = h("div", {});
+  const gdTheo = (id) => timTheoId(S.ch.giai_doan, id) || { ten: "—", mau: "#94a3b8", dinh_nghia: "" };
+  const soTheo = Object.fromEntries(d.nhom.flatMap((n) => n.mqh.map((t) => [t.id, t])));
+
+  const moDs = (id) => { Object.assign(S.loc, JSON.parse(JSON.stringify(LOC_RONG)), { q: "", nguon_id: "", nhom_id: "", phu_trach_id: "", cua_toi: false, giai_doan_id: id, trang: 1 }); dieuHuong("#/khach"); };
+
+  let keo = null;  // id thẻ đang kéo
+  const tha = (iNhom, truocId) => {
+    if (keo === null) return;
+    for (const n of sua) n.mqh = n.mqh.filter((x) => x !== keo);
+    const ds = sua[iNhom].mqh, i = truocId === undefined ? -1 : ds.indexOf(truocId);
+    if (i < 0) ds.push(keo); else ds.splice(i, 0, keo);
+    keo = null; ve();
+  };
+
+  const theMqh = (id, iNhom, j) => {
+    const g = gdTheo(id), t = soTheo[id] || { so: 0, phan_tram: 0 };
+    const the = h("div", { class: "ht-the", style: `border-left-color:${g.mau}`, "data-id": id },
+      h("div", { class: "ht-dau" }, h("span", { class: "cham", style: `background:${g.mau}` }), h("b", {}, g.ten), g.an ? h("span", { class: "nho" }, " (đã ẩn)") : null),
+      g.dinh_nghia ? h("div", { class: "nho ht-mo-ta", title: g.dinh_nghia }, g.dinh_nghia) : null,
+      h("div", { class: "ht-so" }, h("b", {}, (t.so || 0).toLocaleString("vi-VN")), h("span", { class: "nho" }, ` khách · ${(t.phan_tram || 0).toLocaleString("vi-VN")}%`)),
+      h("div", { class: "thanh-ht" }, h("div", { style: `width:${Math.min(100, t.phan_tram)}%;background:${g.mau}` })));
+    if (!sua) {
+      the.classList.add("bam-duoc"); the.title = "Xem danh sách khách " + g.ten;
+      the.onclick = () => moDs(id);
+      return the;
+    }
+    the.draggable = true;
+    the.addEventListener("dragstart", (e) => { keo = id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(id)); the.classList.add("dang-keo"); });
+    the.addEventListener("dragend", () => the.classList.remove("dang-keo"));
+    the.addEventListener("dragover", (e) => e.preventDefault());
+    the.addEventListener("drop", (e) => { e.preventDefault(); e.stopPropagation(); if (keo !== id) tha(iNhom, id); });
+    const chuyen = h("select", { title: "Chuyển sang giai đoạn" }, sua.map((n, k) => h("option", { value: k, selected: k === iNhom }, n.ten || "(chưa đặt tên)")));
+    chuyen.onchange = () => { keo = id; tha(+chuyen.value); };
+    const doi = (b) => { const ds = sua[iNhom].mqh; [ds[j], ds[j + b]] = [ds[j + b], ds[j]]; ve(); };
+    the.append(h("div", { class: "ht-sua" }, chuyen,
+      h("button", { class: "nut nho-nut", title: "Lên", disabled: j === 0, onclick: () => doi(-1) }, "↑"),
+      h("button", { class: "nut nho-nut", title: "Xuống", disabled: j === sua[iNhom].mqh.length - 1, onclick: () => doi(1) }, "↓")));
+    return the;
+  };
+
+  const ve = () => {
+    const ds = sua || d.nhom.map((n) => ({ ten: n.ten, mqh: n.mqh.map((t) => t.id), so: n.so }));
+    const cot = ds.map((n, i) => {
+      const dau = sua ? h("div", { class: "ht-ten-cot" },
+        (() => { const o = h("input", { value: n.ten, maxlength: 60, placeholder: "Tên giai đoạn" }); o.oninput = () => { n.ten = o.value; }; return o; })(),
+        h("button", { class: "nut nho-nut", title: "Bỏ giai đoạn này (thẻ chuyển sang giai đoạn đầu)", disabled: sua.length === 1, onclick: () => {
+          const con = n.mqh; sua.splice(i, 1); sua[0].mqh.push(...con); ve();
+        } }, "✕"))
+        : h("div", { class: "ht-ten-cot" }, h("b", {}, n.ten), h("span", { class: "nho" }, `${(n.so || 0).toLocaleString("vi-VN")} khách`));
+      const c = h("div", { class: "ht-cot" }, dau, n.mqh.map((id, j) => theMqh(id, i, j)),
+        !n.mqh.length ? h("div", { class: "nho ht-trong" }, sua ? "Kéo thẻ vào đây" : "Chưa có mối quan hệ") : null);
+      if (sua) { c.addEventListener("dragover", (e) => e.preventDefault()); c.addEventListener("drop", (e) => { e.preventDefault(); tha(i); }); }
+      return c;
+    });
+    const nut = !d.sua_duoc ? null : sua
+      ? [h("button", { class: "nut", onclick: () => { sua.push({ ten: "Giai đoạn mới", mqh: [] }); ve(); } }, "+ Thêm giai đoạn"),
+        h("button", { class: "nut", onclick: () => { sua = null; ve(); } }, "Huỷ"),
+        h("button", { class: "nut chinh", onclick: async () => {
+          d = await thu(() => api("PUT", "/api/hanh-trinh", { nhom: sua }));
+          sua = null; thongBao("Đã lưu bố cục hành trình"); ve();
+        } }, "Lưu bố cục")]
+      : [h("button", { class: "nut", onclick: () => { sua = d.nhom.map((n) => ({ ten: n.ten, mqh: n.mqh.map((t) => t.id) })); ve(); } }, "Bật chế độ kéo thả")];
+    vung.replaceChildren(...[
+      h("div", { class: "thanh-loc" }, h("span", {}, "Tổng ", h("b", {}, d.tong.toLocaleString("vi-VN")), " khách", h("span", { class: "nho" }, " (trong phạm vi bạn được xem, không tính Hộp chờ)")),
+        h("div", { style: "flex:1" }), nut),
+      sua ? h("p", { class: "nho", style: "margin:0 0 8px" }, "Kéo thẻ sang giai đoạn khác (máy tính) hoặc dùng ô chọn / ↑ ↓ trên thẻ. Chỉ đổi cách hiển thị cho cả công ty — không đổi mối quan hệ của khách.") : null,
+      h("div", { class: "ht-bang" + (sua ? " dang-sua" : "") }, cot)].filter(Boolean));
+  };
+  ve();
+  khung("khach", "Khách hàng", tabKhach("ht"), vung);
+}
+
 function trangSapCo(ma) {
   const ten = { marketing: ["Marketing", "Chiến dịch + cơ hội (cột kéo thả, chia khách) — đợt 3"], viec: ["Công việc", "Giao việc, nhắc việc quá hạn — đợt 2"], ban: ["Bán hàng", "Sản phẩm, báo giá, đơn hàng — đợt 4"], bao_cao: ["Báo cáo", "Khách mới theo nguồn, phễu, xếp hạng sale — sau đợt 4"] }[ma] || ["", ""];
   khung(ma, ten[0], [], h("div", { class: "the trong" }, h("h2", {}, "Sắp có"), h("p", {}, ten[1])));
@@ -1422,6 +1502,7 @@ async function chay() {
     if (p[0] === "khach" && p[1] && p[2] === "sua") { const k = await thu(() => api("GET", "/api/khach/" + p[1])); return k.trang_thai === "cho" ? trangCtKhach(k.id) : await trangFormKhach(k); }
     if (p[0] === "khach" && p[1]) return await trangCtKhach(+p[1], p[2]);
     if (p[0] === "hop-cho") return await trangDsKhach(true);
+    if (p[0] === "hanh-trinh") return await trangHanhTrinh();
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);
     if (p[0] === "sap-co") return trangSapCo(p[1]);
     return await trangDsKhach(false);
