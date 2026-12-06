@@ -14,11 +14,12 @@ from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from . import cong_viec as CV
+from . import du_an as DA
 from . import khach as K
 from . import loc_khach as LK
 from . import quyen as Q
 from .bao_mat import NguoiDangDung
-from .models import CongViec, CongViecKhach, KhachHang, KhachNguon, ThanhVien, TraoDoiCV, bay_gio
+from .models import CongViec, CongViecKhach, CongViecNguoi, KhachHang, KhachNguon, ThanhVien, TraoDoiCV, bay_gio
 
 NHOM = ("qua_han", "hom_nay", "sap_toi", "hoan_thanh")
 MO = ("moi", "dang_lam", "cho_xac_nhan")
@@ -71,7 +72,9 @@ def dk_loc(s: Session, nd: NguoiDangDung, loc: dict) -> list:
     ma = str(loc.get("ma") or "").strip()
     if ma:
         dk.append(CongViec.ma.ilike(f"%{ma}%"))
-    for khoa, cot, ten in (("loai_id", CongViec.loai_id, "Loại công việc"), ("nguoi_giao_id", CongViec.nguoi_giao_id, "Người giao"),
+    if str(loc.get("quan_trong") or "").lower() in ("1", "true"):  # 06/12/2026 Lượt 2E (bù 2C)
+        dk.append(CongViec.quan_trong.is_(True))
+    for khoa, cot, ten in (("du_an_id", CongViec.du_an_id, "Dự án"), ("loai_id", CongViec.loai_id, "Loại công việc"), ("nguoi_giao_id", CongViec.nguoi_giao_id, "Người giao"),
                            ("nguoi_lam_id", CongViec.nguoi_lam_id, "Người thực hiện"), ("cha_id", CongViec.cha_id, "Việc cha"),
                            ("sao", CongViec.sao, "Số sao")):
         v = _so(loc.get(khoa), ten)
@@ -136,9 +139,11 @@ def dong(s: Session, nd: NguoiDangDung, ds: list[CongViec]) -> list[dict]:
             con[cid] = con.get(cid, 0) + n
             if tt in ("xong", "huy"):
                 con_xong[cid] = con_xong.get(cid, 0) + n
+    ten_da = DA.ten_du_an(s, nd, {x.du_an_id for x in ds})
     ra = []
     for cv in ds:
         d = CV.cv_dict(s, nd, cv)
+        d["du_an"] = ten_da.get(cv.du_an_id)
         d["so_trao_doi"] = td.get(cv.id, 0)
         d["so_con"], d["so_con_xong"] = con.get(cv.id, 0), con_xong.get(cv.id, 0)
         # Tiến độ: có việc con -> % việc con đã đóng; không có -> theo trạng thái.
@@ -185,6 +190,11 @@ def tong_quan(s: Session, nd: NguoiDangDung) -> dict:
         if n == "hoan_thanh":
             dk.append(CongViec.xong_luc >= bay_ngay_truoc)
         cua_toi[n] = {"dem": dem(*dk), "viec": dong(s, nd, s.scalars(select(CongViec).where(*dk).order_by(*_thu_tu(n)).limit(10)).all())}
+    # Công việc quan trọng (bù 2C theo KE_HOACH_DAY_DU 4.2): việc chưa xong có đánh dấu quan trọng mà mình làm / giao / liên quan.
+    lien = or_(CongViec.nguoi_lam_id == nd.nguoi.id, CongViec.nguoi_giao_id == nd.nguoi.id,
+               exists().where(CongViecNguoi.cong_viec_id == CongViec.id, CongViecNguoi.nguoi_dung_id == nd.nguoi.id))
+    dk_qt = [*xem, CongViec.quan_trong.is_(True), CongViec.trang_thai.in_(MO), lien]
+    quan_trong = {"dem": dem(*dk_qt), "viec": dong(s, nd, s.scalars(select(CongViec).where(*dk_qt).order_by(CongViec.ket_thuc).limit(10)).all())}
     so = {
         "dang_mo": dem(*xem, CongViec.trang_thai.in_(MO)),
         "qua_han": dem(*xem, *dk_nhom("qua_han", luc)),
@@ -202,7 +212,7 @@ def tong_quan(s: Session, nd: NguoiDangDung) -> dict:
                      "viec": [{"id": x.id, "ten": x.ten, "bat_dau": CV._iso(x.bat_dau), "ket_thuc": CV._iso(x.ket_thuc), "mau": x.mau or "",
                                "trang_thai": x.trang_thai, "cham": CV.cham_tien_do(x, luc)}
                               for x in ds if CV._utc(x.bat_dau) < b and CV._utc(x.ket_thuc) >= a]})
-    return {"cua_toi": cua_toi, "so": so, "lich": lich}
+    return {"cua_toi": cua_toi, "quan_trong": quan_trong, "so": so, "lich": lich}
 
 
 # ---------------------------------------------------------------- lịch (06/12/2026 Lượt 2D)

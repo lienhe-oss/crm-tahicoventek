@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -23,6 +23,7 @@ async def _vong_doi(_app):
     db.tao_bang()
     with db.phien() as s:
         mac_dinh.bo_sung_luot_2(s)  # 06/12/2026 Lượt 2A: CSDL cũ thêm danh mục + quyền công việc (1 lần)
+        mac_dinh.bo_sung_quyen(s)  # 06/12/2026 Lượt 2E: quyền mới (Dự án) cho nhóm mặc định (1 lần / công ty)
     viec = asyncio.create_task(_thu_hoi_dinh_ky()) if thu_hoi.bat_tu_dong() else None
     yield
     if viec:
@@ -634,6 +635,71 @@ def nhat_ky(kid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="f
             for n in s.scalars(select(NhatKy).where(NhatKy.doi_tuong == "khach", NhatKy.doi_tuong_id == k.id,
                                                     NhatKy.cong_ty_id == k.cong_ty_id)
                                .order_by(NhatKy.luc.desc()).limit(300))]
+
+
+# 06/12/2026 Lượt 2E: dự án
+@app.get("/api/du-an")
+def ds_du_an(q: str = "", thu_muc_id: str = "", gon: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DA.ds_gon(s, nd) if gon else DA.danh_sach(s, nd, q, thu_muc_id)
+
+
+@app.post("/api/du-an")
+def tao_du_an(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    da = DA.tao(s, nd, body)
+    return DA.da_dict(s, nd, da, day_du=True)
+
+
+@app.get("/api/du-an/{did}")
+def xem_du_an(did: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DA.da_dict(s, nd, DA.lay(s, nd, did), day_du=True)
+
+
+@app.put("/api/du-an/{did}")
+def sua_du_an(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DA.da_dict(s, nd, DA.sua(s, nd, DA.lay(s, nd, did), body), day_du=True)
+
+
+@app.delete("/api/du-an/{did}")
+def xoa_du_an(did: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    DA.xoa(s, nd, DA.lay(s, nd, did))
+    return {"ok": True}
+
+
+@app.post("/api/thu-muc-du-an")
+def tao_thu_muc_du_an(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t = DA.luu_thu_muc(s, nd, body)
+    return {"id": t.id, "ten": t.ten}
+
+
+@app.put("/api/thu-muc-du-an/{tid}")
+def sua_thu_muc_du_an(tid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t = DA.luu_thu_muc(s, nd, body, tid)
+    return {"id": t.id, "ten": t.ten}
+
+
+@app.delete("/api/thu-muc-du-an/{tid}")
+def xoa_thu_muc_du_an(tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    DA.xoa_thu_muc(s, nd, tid)
+    return {"ok": True}
+
+
+@app.post("/api/du-an/{did}/tep")
+def them_tep_du_an(did: int, tep: UploadFile = File(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t = DA.them_tep(s, nd, DA.lay(s, nd, did), tep.filename or "", tep.file.read(CVT.TOI_DA_BYTE + 1))
+    return {"id": t.id, "ten": t.ten}
+
+
+@app.get("/api/du-an/{did}/tep/{tid}")
+def tai_tep_du_an(did: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t, duong = DA.lay_tep(s, DA.lay(s, nd, did), tid)
+    return FileResponse(duong, media_type="application/octet-stream", filename=t.ten,
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@app.delete("/api/du-an/{did}/tep/{tid}")
+def xoa_tep_du_an(did: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    DA.xoa_tep(s, nd, DA.lay(s, nd, did), tid)
+    return {"ok": True}
 
 
 @app.get("/api/suc-khoe")

@@ -6,7 +6,7 @@ Chạy:  .venv\\Scripts\\python -m app.mac_dinh --cong-ty ventek "VENTEK" --cong
 import argparse
 import getpass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import db
@@ -65,6 +65,7 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
         s.add(MauTraoDoi(cong_ty_id=ct.id, ten=t, noi_dung=nd))
     s.flush()
     _cong_viec_mac_dinh(s, ct.id)
+    ct.muc_nang_cap = MUC_NANG_CAP  # công ty mới đã có đủ quyền mặc định mới nhất
     return ct
 
 
@@ -98,6 +99,26 @@ def bo_sung_luot_2(s: Session):
             them = {k: v for k, v in (mac.get(n.ten) or {}).items() if k.startswith("cong_viec") and k not in (n.quyen or {})}
             if them:
                 n.quyen = dict(n.quyen or {}, **them)
+    s.flush()
+
+
+# 06/12/2026 Lượt 2E: mức nâng cấp quyền mặc định. Mỗi mức = 1 lần thêm dòng quyền MỚI cho nhóm mặc định (theo tên) chưa có dòng đó;
+# đã áp thì ghi CongTy.muc_nang_cap, không áp lại (Quản trị bỏ quyền đi rồi thì không bị thêm lại khi khởi động).
+MUC_NANG_CAP = 2
+NANG_CAP_QUYEN = {2: ("du_an",)}
+
+
+def bo_sung_quyen(s: Session):
+    from .models import NhomQuyen
+    mac = {ten: q for ten, _, _, _, q in Q.NHOM_MAC_DINH}
+    for ct in s.scalars(select(CongTy).where(func.coalesce(CongTy.muc_nang_cap, 0) < MUC_NANG_CAP)):
+        for muc in range(max((ct.muc_nang_cap or 0) + 1, 2), MUC_NANG_CAP + 1):
+            dong = NANG_CAP_QUYEN.get(muc, ())
+            for n in s.scalars(select(NhomQuyen).where(NhomQuyen.cong_ty_id == ct.id)):
+                them = {k: v for k, v in (mac.get(n.ten) or {}).items() if k in dong and k not in (n.quyen or {})}
+                if them:
+                    n.quyen = dict(n.quyen or {}, **them)
+        ct.muc_nang_cap = MUC_NANG_CAP
     s.flush()
 
 

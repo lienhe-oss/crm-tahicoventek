@@ -24,7 +24,8 @@ TRANG_THAI = {"moi": "Mới giao", "dang_lam": "Đang thực hiện", "cho_xac_n
 MAU = ["#0f766e", "#2563eb", "#7c3aed", "#db2777", "#dc2626", "#d97706", "#64748b"]
 TOI_DA_KHACH = 20
 TOI_DA_LIEN_QUAN = 30
-TRUONG = ("ten", "noi_dung", "bat_dau", "ket_thuc", "du_kien_xong", "muc_do", "loai_id", "mau", "khoi_luong", "nguoi_lam_id", "cha_id")
+TRUONG = ("ten", "noi_dung", "bat_dau", "ket_thuc", "du_kien_xong", "muc_do", "loai_id", "mau", "khoi_luong", "nguoi_lam_id", "cha_id", "du_an_id",
+          "quan_trong")
 
 
 def _utc(d: datetime | None) -> datetime | None:
@@ -157,6 +158,11 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: CongViec | None) -> dict:
                 raise HTTPException(400, "Khối lượng không được âm.")
     if "nguoi_lam_id" in d or cu is None:
         ra["nguoi_lam_id"] = _dang_lam(s, ct, d.get("nguoi_lam_id") or nd.nguoi.id)
+    if "du_an_id" in d:  # 06/12/2026 Lượt 2E
+        from . import du_an as DA
+        ra["du_an_id"] = DA.kiem_gan_viec(s, nd, d.get("du_an_id"), cu.du_an_id if cu else None)
+    if "quan_trong" in d:
+        ra["quan_trong"] = bool(d.get("quan_trong"))
     if "cha_id" in d:  # 06/12/2026 Lượt 2B: việc con
         cid = d.get("cha_id") or None
         if cid is not None:
@@ -303,7 +309,8 @@ def cv_dict(s: Session, nd: NguoiDangDung, cv: CongViec, day_du: bool = False) -
     d = {"id": cv.id, "ma": cv.ma, "ten": cv.ten, "bat_dau": _iso(cv.bat_dau), "ket_thuc": _iso(cv.ket_thuc),
          "du_kien_xong": _iso(cv.du_kien_xong), "muc_do": cv.muc_do, "loai_id": cv.loai_id, "mau": cv.mau or "",
          "khoi_luong": cv.khoi_luong, "trang_thai": cv.trang_thai, "nguoi_lam_id": cv.nguoi_lam_id, "nguoi_giao_id": cv.nguoi_giao_id,
-         "sao": cv.sao, "tao_luc": _iso(cv.tao_luc), "xong_luc": _iso(cv.xong_luc), "cham": cham_tien_do(cv), "cha_id": cv.cha_id}
+         "sao": cv.sao, "tao_luc": _iso(cv.tao_luc), "xong_luc": _iso(cv.xong_luc), "cham": cham_tien_do(cv), "cha_id": cv.cha_id,
+         "du_an_id": cv.du_an_id, "quan_trong": bool(cv.quan_trong)}
     if day_du:
         d["noi_dung"] = cv.noi_dung
         d["lien_quan"] = lien_quan_cua(s, cv.id)

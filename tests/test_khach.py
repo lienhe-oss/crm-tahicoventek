@@ -226,7 +226,7 @@ def main():
     # Nhóm nhân sự: quản lý người dùng nhưng quyền khách nhỏ -> không được gán quyền lớn hơn mình.
     ns_nhom = qt.post("/api/nhom-quyen", json={"ten": "Nhân sự", "quyen": {
         "quan_ly_nguoi_dung": ["truy_cap", "them", "sua"], "quan_ly_quyen": ["truy_cap", "them", "sua"],
-        "khach_hang": ["truy_cap", "them", "sua"], "cong_viec": ["truy_cap", "them", "sua"]}}).json()["id"]
+        "khach_hang": ["truy_cap", "them", "sua"], "cong_viec": ["truy_cap", "them", "sua"], "du_an": ["truy_cap"]}}).json()["id"]
     r = qt.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu", mat_khau=MK, nhap_lai_mat_khau=MK, nhom_quyen_id=ns_nhom))
     ns = vao("nhansu")
     kiem(ns.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu2", mat_khau=MK, nhap_lai_mat_khau=MK,

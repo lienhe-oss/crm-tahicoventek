@@ -3,9 +3,9 @@
 Mọi bảng nghiệp vụ có cột cong_ty_id: VENTEK và TAHICO là 2 công ty riêng (khác mã số thuế) -> dữ liệu tách hẳn,
 khách 2 bên KHÔNG thấy nhau (04/11/2026, Duy chốt tạm).
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import (JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text)
+from sqlalchemy import (JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -30,6 +30,9 @@ class CongTy(Base):
     # 05/12/2026 Lượt 1E: bố cục Hành trình khách hàng [{"ten", "mqh": [id...]}] (chỉ hiển thị); None = mặc định.
     hanh_trinh: Mapped[list | None] = mapped_column(JSON, nullable=True)
     so_dem_cv: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)  # 06/12/2026 Lượt 2A: mã công việc CV/2026/000001
+    # 06/12/2026 Lượt 2E: mã dự án DA/2026/0001 + mức nâng cấp quyền mặc định đã áp (CSDL cũ tự thêm quyền mới 1 lần)
+    so_dem_da: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
+    muc_nang_cap: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
 
 
 class BoPhan(Base):
@@ -439,6 +442,7 @@ class CongViec(Base):
     nguoi_lam_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
     nguoi_giao_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
     sao: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    quan_trong: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # 06/12/2026 Lượt 2E (bù 2C): đánh dấu quan trọng
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xong_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -493,6 +497,55 @@ class TepCV(Base):
     cong_viec_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
     ten: Mapped[str] = mapped_column(String(255))
     duong_dan: Mapped[str] = mapped_column(String(255))  # tương đối trong thư mục dữ liệu
+    kich_thuoc: Mapped[int] = mapped_column(Integer, default=0)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# 06/12/2026 Lượt 2E: dự án (thư mục -> dự án; dự án riêng tư chỉ người tham gia + người có "Xem tất cả" dự án thấy).
+class ThuMucDuAn(Base):
+    __tablename__ = "thu_muc_du_an"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class DuAn(Base):
+    __tablename__ = "du_an"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    thu_muc_id: Mapped[int | None] = mapped_column(ForeignKey("thu_muc_du_an.id"), nullable=True)
+    ma: Mapped[str] = mapped_column(String(40))
+    ten: Mapped[str] = mapped_column(String(255))
+    mo_ta: Mapped[str] = mapped_column(Text, default="")
+    bat_dau: Mapped[date | None] = mapped_column(Date, nullable=True)
+    ket_thuc: Mapped[date | None] = mapped_column(Date, nullable=True)
+    phu_trach_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    rieng_tu: Mapped[bool] = mapped_column(Boolean, default=False)
+    tao_boi_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"))
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class DuAnNguoi(Base):
+    """Người tham gia dự án."""
+    __tablename__ = "du_an_nguoi"
+    __table_args__ = (UniqueConstraint("du_an_id", "nguoi_dung_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    du_an_id: Mapped[int] = mapped_column(ForeignKey("du_an.id"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+
+
+class TepDuAn(Base):
+    __tablename__ = "tep_du_an"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    du_an_id: Mapped[int] = mapped_column(ForeignKey("du_an.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(255))
+    duong_dan: Mapped[str] = mapped_column(String(255))
     kich_thuoc: Mapped[int] = mapped_column(Integer, default=0)
     nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)

@@ -236,9 +236,8 @@ def ds_tep(s: Session, cv: CongViec) -> list[dict]:
             for t in s.scalars(select(TepCV).where(TepCV.cong_viec_id == cv.id, TepCV.xoa_luc.is_(None)).order_by(TepCV.id))]
 
 
-def them_tep(s: Session, nd: NguoiDangDung, cv: CongViec, ten: str, noi_dung: bytes) -> TepCV:
-    if not CV.sua_duoc(s, nd, cv):
-        raise HTTPException(403, "Bạn không có quyền đính kèm tệp vào công việc này.")
+def kiem_va_luu_tep(ct_id: int, thu_muc: str, doi_tuong_id: int, ten: str, noi_dung: bytes, so_dang_co: int) -> tuple[str, str]:
+    """Kiểm tệp (đuôi, cỡ, số lượng) rồi ghi vào thư mục dữ liệu. Trả (tên đã làm sạch, đường dẫn tương đối). Dùng chung việc / dự án."""
     ten = _ten_sach(ten)
     duoi = ten.rsplit(".", 1)[-1].lower() if "." in ten else ""
     if duoi in DUOI_CAM:
@@ -247,12 +246,27 @@ def them_tep(s: Session, nd: NguoiDangDung, cv: CongViec, ten: str, noi_dung: by
         raise HTTPException(400, "Tệp quá 10 MB.")
     if not noi_dung:
         raise HTTPException(400, "Tệp rỗng.")
-    if s.scalar(select(func.count()).select_from(TepCV).where(TepCV.cong_viec_id == cv.id, TepCV.xoa_luc.is_(None))) >= TOI_DA_TEP:
-        raise HTTPException(400, f"Mỗi công việc tối đa {TOI_DA_TEP} tệp.")
-    tuong_doi = f"{THU_MUC_TEP}/{cv.cong_ty_id}/{cv.id}/{uuid.uuid4().hex}"
+    if so_dang_co >= TOI_DA_TEP:
+        raise HTTPException(400, f"Tối đa {TOI_DA_TEP} tệp.")
+    tuong_doi = f"{thu_muc}/{ct_id}/{doi_tuong_id}/{uuid.uuid4().hex}"
     duong = config.THU_MUC_DU_LIEU / tuong_doi
     duong.parent.mkdir(parents=True, exist_ok=True)
     duong.write_bytes(noi_dung)
+    return ten, tuong_doi
+
+
+def duong_tep(tuong_doi: str) -> Path:
+    duong = (config.THU_MUC_DU_LIEU / tuong_doi).resolve()
+    if not duong.is_file() or config.THU_MUC_DU_LIEU.resolve() not in duong.parents:
+        raise HTTPException(404, "Không tìm thấy tệp.")
+    return duong
+
+
+def them_tep(s: Session, nd: NguoiDangDung, cv: CongViec, ten: str, noi_dung: bytes) -> TepCV:
+    if not CV.sua_duoc(s, nd, cv):
+        raise HTTPException(403, "Bạn không có quyền đính kèm tệp vào công việc này.")
+    dang = s.scalar(select(func.count()).select_from(TepCV).where(TepCV.cong_viec_id == cv.id, TepCV.xoa_luc.is_(None)))
+    ten, tuong_doi = kiem_va_luu_tep(cv.cong_ty_id, THU_MUC_TEP, cv.id, ten, noi_dung, dang)
     t = TepCV(cong_ty_id=cv.cong_ty_id, cong_viec_id=cv.id, ten=ten, duong_dan=tuong_doi, kich_thuoc=len(noi_dung),
               nguoi_dung_id=nd.nguoi.id)
     s.add(t)
@@ -263,10 +277,9 @@ def them_tep(s: Session, nd: NguoiDangDung, cv: CongViec, ten: str, noi_dung: by
 
 def lay_tep(s: Session, cv: CongViec, tep_id: int) -> tuple[TepCV, Path]:
     t = s.scalar(select(TepCV).where(TepCV.id == tep_id, TepCV.cong_viec_id == cv.id, TepCV.xoa_luc.is_(None)))
-    duong = (config.THU_MUC_DU_LIEU / t.duong_dan).resolve() if t else None
-    if not t or not duong.is_file() or config.THU_MUC_DU_LIEU.resolve() not in duong.parents:
+    if not t:
         raise HTTPException(404, "Không tìm thấy tệp.")
-    return t, duong
+    return t, duong_tep(t.duong_dan)
 
 
 def xoa_tep(s: Session, nd: NguoiDangDung, cv: CongViec, tep_id: int):
@@ -286,6 +299,8 @@ def chi_tiet(s: Session, nd: NguoiDangDung, cv: CongViec) -> dict:
     d.update(thong_tin_cha_con(s, nd, cv))
     d["lien_ket"], d["lien_ket_an"] = ds_lien_ket(s, nd, cv)
     d["tep"] = ds_tep(s, cv)
+    from . import du_an as DA
+    d["du_an"] = DA.ten_du_an(s, nd, {cv.du_an_id}).get(cv.du_an_id) if cv.du_an_id else None
     d["so_trao_doi"] = s.scalar(select(func.count()).select_from(TraoDoiCV).where(TraoDoiCV.cong_viec_id == cv.id,
                                                                                   TraoDoiCV.loai == "ghi_chu"))
     return d

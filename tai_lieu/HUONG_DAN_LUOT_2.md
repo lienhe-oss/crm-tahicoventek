@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.3 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.4 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -68,7 +68,7 @@ Bấm vào 1 dòng công việc để mở trang công việc. Bên trái: thôn
 
 ## 3. Timeline và Tổng quan
 
-Menu **Công việc** có 3 tab: **Tổng quan** · **Timeline** · **Lịch** (mục 3b).
+Menu **Công việc** có 4 tab: **Tổng quan** · **Timeline** · **Lịch** (mục 3b) · **Dự án** (mục 3c).
 
 ### Timeline
 Công việc chia 4 nhóm (giờ Việt Nam; việc Huỷ không nằm trong nhóm nào):
@@ -122,6 +122,38 @@ Lịch hẹn **chính là công việc** xem dạng lịch (không phải mục 
 ![Lịch tháng](anh/luot2/may_tinh_33_lich_thang.png)
 ![Lịch tuần](anh/luot2/may_tinh_34_lich_tuan.png)
 ![Lịch danh sách trên điện thoại](anh/luot2/dien_thoai_35_lich_danh_sach.png)
+
+## 3c. Dự án (Công việc → Dự án)
+
+Dự án = **nhóm nhiều công việc cùng một mục tiêu** (vd: lắp đặt trọn gói 1 tiệm rửa xe). Xếp theo **Thư mục → Dự án → Công việc**.
+
+- **Thư mục**: bấm **+ Thư mục** để tạo (vd "Lắp đặt 2026"). Bấm tên thư mục ở hàng trên để xem dự án trong đó; **Đổi tên** / **Xoá thư mục**
+  (xoá thư mục không xoá dự án — dự án chuyển về "Chưa xếp thư mục").
+- **+ Thêm dự án**: tên (bắt buộc), thời gian, mô tả, **người phụ trách** (mặc định là mình), **người tham gia**, thư mục, mã
+  (để trống thì tự sinh DA/2026/0001).
+- **🔒 Riêng tư**: chỉ người phụ trách, người tham gia, người tạo — và người có quyền **Xem tất cả** dự án — thấy dự án.
+  Người khác không thấy trong danh sách, cũng không gắn việc vào được.
+- Trang dự án: thanh **tiến độ** (số việc xong / số việc, không tính việc huỷ; báo số việc quá hạn), tab **Công việc**
+  (nút **+ Thêm công việc** — form mở ra đã chọn sẵn dự án) và tab **Tệp** (bản vẽ, báo giá đã duyệt, biên bản… tối đa 10 MB / tệp).
+- Người phụ trách và người tham gia đính kèm tệp được; sửa / xoá dự án cần quyền Sửa / Xoá **và** là người phụ trách / người tạo
+  (hoặc có quyền Xem tất cả).
+- Gắn việc có sẵn vào dự án: mở việc → **Sửa tất cả** → ô **Dự án**.
+- Xoá dự án: các công việc vẫn còn, chỉ bỏ gắn dự án.
+- Quyền mặc định (Cài đặt → Phân quyền, dòng **Dự án**): Ban Giám Đốc, Sales Admin đủ cả; Trưởng nhóm thêm / sửa / xoá;
+  Marketing thêm / sửa; nhân viên còn lại chỉ xem.
+
+![Danh sách dự án](anh/luot2/dien_thoai_39_danh_sach_du_an.png)
+![Trang dự án](anh/luot2/may_tinh_38_chi_tiet_du_an.png)
+
+## 3d. Công việc quan trọng ★
+
+- Mở công việc → bấm nút **☆** cạnh tên (thành **★** vàng) để đánh dấu quan trọng; bấm lại để bỏ. Hoặc tích ô
+  **★ Công việc quan trọng** khi thêm / sửa việc.
+- Việc quan trọng có dấu ★ ở Timeline và hiện ở khối **★ Công việc quan trọng** trong **Tổng quan** (việc chưa xong mà mình làm / giao / liên quan).
+- Bộ lọc công việc có thêm ô **Dự án** và **Chỉ việc ★ quan trọng**.
+
+![Việc quan trọng trong dự án](anh/luot2/may_tinh_37_viec_trong_du_an.png)
+![Tổng quan có khối Công việc quan trọng](anh/luot2/may_tinh_40_tong_quan_quan_trong.png)
 
 ## 4. Tab Công việc ở trang khách
 

@@ -164,6 +164,18 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       (đúng đặc tả). Kiểm: `tests/test_cong_viec_luot2d.py` (12 điểm: biên ngày 23:30 giờ VN, việc nhiều ngày, Huỷ, giới hạn khoảng) + cả bộ qua; Edge
       2 cỡ màn hình (Tháng, Tuần, bấm 20:00 → form 20:00, Danh sách) 0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3b + 3 ảnh.
 
+- [x] **06/12/2026 — Lượt 2E: Dự án + Công việc quan trọng → VERSION 0.4.4** (Claude). Bảng mới `ThuMucDuAn`, `DuAn` (mã tự sinh DA/năm/0001
+      hoặc tự nhập không trùng, ngày bắt đầu / kết thúc, phụ trách, riêng tư, xoá mềm), `DuAnNguoi` (người tham gia), `TepDuAn`; cột
+      `CongViec.du_an_id` + `CongViec.quan_trong`. Dòng quyền mới `du_an`; CSDL cũ được thêm quyền mặc định 1 lần (`mac_dinh.bo_sung_quyen`,
+      đánh dấu `CongTy.muc_nang_cap` — Quản trị bỏ quyền rồi thì khởi động lại không thêm lại). Dự án riêng tư: chỉ phụ trách / tham gia /
+      người tạo / quyền Xem tất cả thấy; việc trong dự án riêng tư mà người xem không thấy dự án thì chỉ hiện mã. Giao diện: tab **Dự án**
+      (thư mục dạng thẻ, thẻ dự án có tiến độ + số việc quá hạn), form dự án, trang dự án (tab Công việc + Tệp), ô Dự án + ô ★ ở form việc,
+      nút ☆/★ ở trang việc, ★ + 📁 ở Timeline, bộ lọc Dự án / Quan trọng, khối "★ Công việc quan trọng" + nút "Thêm dự án" ở Tổng quan
+      (đối chiếu KE_HOACH_DAY_DU 4.2). Lỗi tự bắt được khi test: người phụ trách mà nhóm quyền không có ô Sửa thì không đính kèm tệp được → đã sửa.
+      `test_khach.py`: nhóm "Nhân sự" tự tạo phải có quyền Dự án mới gán được nhóm Nhân viên KD (đúng luật "không gán nhóm lớn hơn mình").
+      Kiểm: `tests/test_cong_viec_luot2e.py` (48 điểm) + cả bộ qua; Edge 2 cỡ màn hình (tạo thư mục → dự án → thêm việc ★ từ dự án →
+      tệp → Tổng quan → lọc Quan trọng) 0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3c, 3d + 4 ảnh.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
