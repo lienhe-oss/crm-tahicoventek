@@ -13,8 +13,8 @@ from . import quyen as Q
 from .bao_mat import NguoiDangDung, bam_mat_khau, kiem_do_manh
 from . import khach as K
 from .khach import _he_thong, ghi_nhat_ky
-from .models import (KIEU_TRUONG, BoPhan, CongTy, GiaiDoan, KhachHang, KhachNguon, MauTraoDoi, MoHinhKhach, NguoiDung,
-                     NguonKhach, NhomKhach, NhomQuyen, ThanhVien, TruongRieng, bay_gio)
+from .models import (KIEU_TRUONG, BoPhan, CongTy, CongViec, GiaiDoan, KhachHang, KhachNguon, LoaiCongViec, MauTraLoiCV,
+                     MauTraoDoi, MoHinhKhach, NguoiDung, NguonKhach, NhomKhach, NhomQuyen, ThanhVien, TruongRieng, bay_gio)
 
 # Danh mục khách sửa chung 1 kiểu: bảng + các trường được sửa (quyền: Cài đặt CRM).
 DANH_MUC = {
@@ -24,6 +24,9 @@ DANH_MUC = {
     "mo_hinh": (MoHinhKhach, ("ten", "thu_tu", "an")),  # 05/12/2026 Lượt 1
     "truong_rieng": (TruongRieng, ("ten", "kieu", "lua_chon", "bat_buoc", "an_khi_them", "do_rong", "thu_tu", "an")),
     "mau_trao_doi": (MauTraoDoi, ("ten", "noi_dung")),
+    # 06/12/2026 Lượt 2A
+    "loai_cong_viec": (LoaiCongViec, ("ten", "bo_phan_id", "mau", "thu_tu", "an")),
+    "mau_tra_loi_cv": (MauTraLoiCV, ("ten", "noi_dung")),
 }
 GIOI_TINH = ("nam", "nu", "khac")
 
@@ -91,7 +94,7 @@ def _kiem_gia_tri(ten: str, du_lieu: dict):
             raise HTTPException(400, "Kiểu trường không hợp lệ.")
         if "lua_chon" in du_lieu and not isinstance(du_lieu["lua_chon"], list):
             raise HTTPException(400, "Danh sách chọn phải là danh sách.")
-    if ten == "giai_doan" and "mau" in du_lieu and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(du_lieu["mau"])):
+    if ten in ("giai_doan", "loai_cong_viec") and "mau" in du_lieu and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(du_lieu["mau"])):
         raise HTTPException(400, "Màu phải dạng #RRGGBB.")
     if ten == "giai_doan" and "so_ngay_dung_quen" in du_lieu:
         v = du_lieu["so_ngay_dung_quen"]
@@ -128,6 +131,14 @@ def luu_danh_muc(s: Session, nd: NguoiDangDung, ten: str, du_lieu: dict, id_: in
             raise HTTPException(400, "Nguồn cha không hợp lệ (không chọn chính nó / nguồn con của nó).")
     elif ten == "nguon" and "cha_id" in du_lieu:
         du_lieu["cha_id"] = None
+    if ten == "loai_cong_viec" and "bo_phan_id" in du_lieu:  # 06/12/2026 Lượt 2A: bộ phận sở hữu
+        if du_lieu["bo_phan_id"]:
+            bp = s.get(BoPhan, int(du_lieu["bo_phan_id"]))
+            if not bp or bp.cong_ty_id != nd.cong_ty_id:
+                raise HTTPException(400, "Bộ phận sở hữu không hợp lệ.")
+            du_lieu["bo_phan_id"] = bp.id
+        else:
+            du_lieu["bo_phan_id"] = None
     if id_:
         o = s.get(bang, id_)
         if not o or o.cong_ty_id != nd.cong_ty_id:
@@ -137,9 +148,9 @@ def luu_danh_muc(s: Session, nd: NguoiDangDung, ten: str, du_lieu: dict, id_: in
         if not str(du_lieu.get("ten", "")).strip():
             raise HTTPException(400, "Chưa nhập tên.")
         o = bang(cong_ty_id=nd.cong_ty_id)
-        if ten == "truong_rieng":
-            # Mã trường sinh từ tên, cố định mãi (dữ liệu khách lưu theo mã) -> đổi tên không mất dữ liệu.
-            o.ma = _ma_tu_ten(s, nd.cong_ty_id, du_lieu["ten"])
+        if ten in ("truong_rieng", "loai_cong_viec"):
+            # Mã sinh từ tên, cố định mãi (dữ liệu lưu theo mã) -> đổi tên không mất dữ liệu / không lệch nghĩa.
+            o.ma = _ma_tu_ten(s, nd.cong_ty_id, du_lieu["ten"], bang)
         s.add(o)
         truoc = {}
     for f in truong:
@@ -153,13 +164,14 @@ def luu_danh_muc(s: Session, nd: NguoiDangDung, ten: str, du_lieu: dict, id_: in
     return _dict(o)
 
 
-def _ma_tu_ten(s: Session, cong_ty_id: int, ten: str) -> str:
+def _ma_tu_ten(s: Session, cong_ty_id: int, ten: str, bang=None) -> str:
+    bang = bang or TruongRieng
     import unicodedata
     goc = unicodedata.normalize("NFD", ten.replace("đ", "d").replace("Đ", "D"))
     goc = re.sub(r"[^a-z0-9]+", "_", "".join(c for c in goc if unicodedata.category(c) != "Mn").lower()).strip("_")
     goc = (goc or "truong")[:40]
     ma, i = goc, 2
-    while s.scalar(select(TruongRieng).where(TruongRieng.cong_ty_id == cong_ty_id, TruongRieng.ma == ma)):
+    while s.scalar(select(bang).where(bang.cong_ty_id == cong_ty_id, bang.ma == ma)):
         ma, i = f"{goc}_{i}", i + 1
     return ma
 
@@ -176,7 +188,7 @@ def xoa_danh_muc(s: Session, nd: NguoiDangDung, ten: str, id_: int):
     if not o or o.cong_ty_id != nd.cong_ty_id:
         raise HTTPException(404, "Không tìm thấy.")
     cot = {"giai_doan": KhachHang.giai_doan_id, "nguon": KhachHang.nguon_id, "nhom": KhachHang.nhom_id,
-           "mo_hinh": KhachHang.mo_hinh_id}.get(ten)
+           "mo_hinh": KhachHang.mo_hinh_id, "loai_cong_viec": CongViec.loai_id}.get(ten)
     dang_dung = cot is not None and s.scalar(select(func.count()).where(cot == id_)) > 0
     if ten == "nguon":
         dang_dung = dang_dung or s.scalar(select(func.count()).select_from(KhachNguon).where(KhachNguon.nguon_id == id_)) > 0

@@ -29,6 +29,7 @@ class CongTy(Base):
     cau_hinh_truong: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
     # 05/12/2026 Lượt 1E: bố cục Hành trình khách hàng [{"ten", "mqh": [id...]}] (chỉ hiển thị); None = mặc định.
     hanh_trinh: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    so_dem_cv: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)  # 06/12/2026 Lượt 2A: mã công việc CV/2026/000001
 
 
 class BoPhan(Base):
@@ -393,3 +394,70 @@ class LanChayThuHoi(Base):
     so_thu_hoi: Mapped[int] = mapped_column(Integer, default=0)
     so_bo_qua: Mapped[int] = mapped_column(Integer, default=0)
     chi_tiet: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+# ================================================================ 06/12/2026 Lượt 2A: công việc
+class LoaiCongViec(Base):
+    """Loại công việc (gộp "nhãn" + "loại" của phần mềm cũ). Mã sinh từ tên lúc tạo, KHÔNG đổi khi đổi tên (tránh mã lệch nghĩa)."""
+    __tablename__ = "loai_cong_viec"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    ma: Mapped[str] = mapped_column(String(60), default="")
+    bo_phan_id: Mapped[int | None] = mapped_column(ForeignKey("bo_phan.id"), nullable=True)  # bộ phận sở hữu
+    mau: Mapped[str | None] = mapped_column(String(20), default="#0f766e", nullable=True)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class MauTraLoiCV(Base):
+    """Mẫu trả lời nhanh khi trao đổi trong công việc."""
+    __tablename__ = "mau_tra_loi_cv"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+
+
+class CongViec(Base):
+    __tablename__ = "cong_viec"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma: Mapped[str] = mapped_column(String(40))
+    ten: Mapped[str] = mapped_column(String(255))
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+    bat_dau: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ket_thuc: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    du_kien_xong: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    muc_do: Mapped[str] = mapped_column(String(20), default="trung_binh")  # khan_cap / cao / trung_binh / thap
+    loai_id: Mapped[int | None] = mapped_column(ForeignKey("loai_cong_viec.id"), nullable=True)
+    mau: Mapped[str | None] = mapped_column(String(20), default="", nullable=True)
+    khoi_luong: Mapped[float | None] = mapped_column(nullable=True)
+    du_an_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # Lượt 2E
+    cha_id: Mapped[int | None] = mapped_column(ForeignKey("cong_viec.id"), nullable=True)  # việc con (2B / 2F)
+    trang_thai: Mapped[str] = mapped_column(String(20), default="moi", index=True)  # moi / dang_lam / cho_xac_nhan / xong / huy
+    nguoi_lam_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    nguoi_giao_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    sao: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xong_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CongViecNguoi(Base):
+    """Người liên quan của công việc (xem được việc)."""
+    __tablename__ = "cong_viec_nguoi"
+    __table_args__ = (UniqueConstraint("cong_viec_id", "nguoi_dung_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_viec_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+
+
+class CongViecKhach(Base):
+    """Khách hàng liên quan của công việc."""
+    __tablename__ = "cong_viec_khach"
+    __table_args__ = (UniqueConstraint("cong_viec_id", "khach_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_viec_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id"), index=True)

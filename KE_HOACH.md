@@ -122,6 +122,18 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       nhân viên thấy nhắc) 0 lỗi JS, đã xem ảnh (nới hộp kết quả). Tài liệu mục 10 + 7 ảnh. Lưu ý: "Chờ chia lại" làm khách chính tạm không có người
       phụ trách (khác luật cũ "luôn đúng 1 người") — nếu Duy muốn khác thì đổi mặc định sang Trưởng phòng.
 
+- [x] **06/12/2026 — Lượt 2A: nền Công việc (quyền, loại công việc, form thêm / sửa, tab Công việc ở trang khách) → VERSION 0.4.0** (Claude).
+      Đặc tả `DAC_TA_LUOT_2.md`. Tệp mới `app/cong_viec.py`; bảng mới `cong_viec`, `cong_viec_nguoi`, `cong_viec_khach`, `loai_cong_viec`,
+      `mau_tra_loi_cv`; cột mới `cong_ty.so_dem_cv`. Quyền mới "Công việc" (T Th S X A) + "Công việc của phòng ban trực thuộc" (T S X), mặc định theo
+      nhóm; CSDL cũ tự bổ sung loại / mẫu / quyền khi khởi động (`mac_dinh.bo_sung_luot_2`, chỉ công ty chưa có loại nào). Loại công việc = gộp
+      "nhãn" + "loại" phần mềm cũ: tên + mã tự sinh (không đổi khi đổi tên) + bộ phận sở hữu + màu; xoá loại đang dùng chỉ ẩn. Form 2 cột trang riêng
+      (`#/cong-viec/them`, từ trang khách điền sẵn khách), mã CV/năm/6 số; giờ ô nhập là giờ VN, máy chủ lưu UTC. Xem việc: làm / giao / liên quan,
+      Xem tất cả, hoặc phòng ban trực thuộc; khách gắn vào phải là khách mình được xem; người không xem được khách chỉ thấy mã khách. Chỉ người
+      giao / quản lý đổi người thực hiện. Gắn khách → trao đổi hệ thống ở trang khách. Kiểm: `tests/test_cong_viec_luot2a.py` (43 điểm) + cả bộ qua
+      (`test_khach.py` sửa nhóm "Nhân sự" thử cho có quyền công việc ngang NV KD); Edge 2 cỡ màn hình (cài loại, thêm việc từ trang khách, xem,
+      sửa, tab khách, danh sách, nhân viên thấy ở Của tôi) 0 lỗi JS, đã xem ảnh (sửa hiện giờ cùng ngày, ô tìm khách). Tài liệu
+      `tai_lieu/HUONG_DAN_LUOT_2.md` mục 1–5 + 7 ảnh. Dự án / đính kèm / trạng thái / Timeline: các phần 2B–2E.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

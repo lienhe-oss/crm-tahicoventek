@@ -64,7 +64,41 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
     for t, nd in MAU_TRAO_DOI:
         s.add(MauTraoDoi(cong_ty_id=ct.id, ten=t, noi_dung=nd))
     s.flush()
+    _cong_viec_mac_dinh(s, ct.id)
     return ct
+
+
+# 06/12/2026 Lượt 2A: danh mục công việc mặc định (Quản trị sửa trong Cài đặt).
+LOAI_CONG_VIEC = [("Gọi điện", "goi_dien", "#2563eb"), ("Gặp khách", "gap_khach", "#0f766e"), ("Gửi báo giá", "bao_gia", "#7c3aed"),
+                  ("Giao hàng", "giao_hang", "#d97706"), ("Lắp đặt", "lap_dat", "#db2777"), ("Bảo hành / sửa chữa", "bao_hanh", "#dc2626"),
+                  ("Việc nội bộ", "noi_bo", "#64748b")]
+MAU_TRA_LOI_CV = [("Đã xong", "Đã làm xong, nhờ anh/chị xác nhận."), ("Đang làm", "Đang làm, sẽ xong trước hạn."),
+                  ("Cần thêm thông tin", "Cần thêm thông tin để làm tiếp: ")]
+
+
+def _cong_viec_mac_dinh(s: Session, cong_ty_id: int):
+    from .models import LoaiCongViec, MauTraLoiCV
+    for i, (t, ma, mau) in enumerate(LOAI_CONG_VIEC):
+        s.add(LoaiCongViec(cong_ty_id=cong_ty_id, ten=t, ma=ma, mau=mau, thu_tu=i))
+    for t, nd in MAU_TRA_LOI_CV:
+        s.add(MauTraLoiCV(cong_ty_id=cong_ty_id, ten=t, noi_dung=nd))
+    s.flush()
+
+
+def bo_sung_luot_2(s: Session):
+    """CSDL cũ (tạo trước Lượt 2A): công ty chưa có loại công việc nào -> thêm danh mục mặc định + quyền "Công việc" cho
+    các nhóm quyền MẶC ĐỊNH (theo tên) chưa có dòng này. Chạy 1 lần (lần sau công ty đã có loại công việc -> bỏ qua)."""
+    from .models import LoaiCongViec, NhomQuyen
+    mac = {ten: q for ten, _, _, _, q in Q.NHOM_MAC_DINH}
+    for ct in s.scalars(select(CongTy)):
+        if s.scalar(select(LoaiCongViec.id).where(LoaiCongViec.cong_ty_id == ct.id)):
+            continue
+        _cong_viec_mac_dinh(s, ct.id)
+        for n in s.scalars(select(NhomQuyen).where(NhomQuyen.cong_ty_id == ct.id)):
+            them = {k: v for k, v in (mac.get(n.ten) or {}).items() if k.startswith("cong_viec") and k not in (n.quyen or {})}
+            if them:
+                n.quyen = dict(n.quyen or {}, **them)
+    s.flush()
 
 
 def tao_phong_ban_mac_dinh(s: Session, cong_ty_id: int):

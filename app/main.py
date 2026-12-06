@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -21,6 +21,8 @@ TINH = config.GOC / "static"
 @asynccontextmanager
 async def _vong_doi(_app):
     db.tao_bang()
+    with db.phien() as s:
+        mac_dinh.bo_sung_luot_2(s)  # 06/12/2026 Lượt 2A: CSDL cũ thêm danh mục + quyền công việc (1 lần)
     viec = asyncio.create_task(_thu_hoi_dinh_ky()) if thu_hoi.bat_tu_dong() else None
     yield
     if viec:
@@ -350,6 +352,7 @@ def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:
     d["sua_duoc"] = khach._sua_duoc(s, nd, k)
     # 05/12/2026 Lượt 1C: % hồ sơ + số khách do khách này giới thiệu (chỉ đếm khách người này được xem).
     d["hoan_thien"] = khach.hoan_thien(s, k, d["nguon_ids"])
+    d["so_cong_viec"] = CV.so_viec_cua_khach(s, nd, k.id)  # 06/12/2026 Lượt 2A
     d["so_gioi_thieu"] = s.scalar(select(func.count()).select_from(KhachHang).where(
         KhachHang.gioi_thieu_khach_id == k.id, *khach.dieu_kien_xem(s, nd)))
     return d
@@ -440,6 +443,39 @@ def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(ph
     except (TypeError, ValueError):
         raise HTTPException(400, "Danh sách khách không hợp lệ.")
     return HL.lam(s, nd, ids, body.get("hanh_dong", ""), body.get("gia_tri"))
+
+
+# ================================================================ 06/12/2026 Lượt 2A: công việc
+@app.get("/api/cong-viec")
+def ds_cong_viec(khach_id: int | None = None, cua_toi: bool = False, q: str = "", trang: int = 1, so_dong: int = 50,
+                 nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    if khach_id:
+        khach.lay_khach(s, nd, khach_id)  # chỉ xem việc của khách mình được xem
+    return CV.danh_sach(s, nd, khach_id, cua_toi, q, trang, so_dong)
+
+
+@app.post("/api/cong-viec")
+def tao_cong_viec(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    cv = CV.tao(s, nd, body)
+    s.flush()
+    return CV.cv_dict(s, nd, cv, day_du=True)
+
+
+@app.get("/api/cong-viec/{cid}")
+def xem_cong_viec(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CV.cv_dict(s, nd, CV.lay(s, nd, cid), day_du=True)
+
+
+@app.put("/api/cong-viec/{cid}")
+def sua_cong_viec(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    cv = CV.sua(s, nd, CV.lay(s, nd, cid), body)
+    return CV.cv_dict(s, nd, cv, day_du=True)
+
+
+@app.delete("/api/cong-viec/{cid}")
+def xoa_cong_viec(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CV.xoa(s, nd, CV.lay(s, nd, cid))
+    return {"ok": True}
 
 
 @app.get("/api/thu-hoi")
