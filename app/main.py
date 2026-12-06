@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -25,9 +25,21 @@ async def _vong_doi(_app):
         mac_dinh.bo_sung_luot_2(s)  # 06/12/2026 Lượt 2A: CSDL cũ thêm danh mục + quyền công việc (1 lần)
         mac_dinh.bo_sung_quyen(s)  # 06/12/2026 Lượt 2E: quyền mới (Dự án) cho nhóm mặc định (1 lần / công ty)
     viec = asyncio.create_task(_thu_hoi_dinh_ky()) if thu_hoi.bat_tu_dong() else None
+    nhac = asyncio.create_task(_nhac_dinh_ky()) if LN.bat_tu_dong() else None  # 06/12/2026 Lượt 2H
     yield
-    if viec:
-        viec.cancel()
+    for v in (viec, nhac):
+        if v:
+            v.cancel()
+
+
+async def _nhac_dinh_ky():
+    """06/12/2026 Lượt 2H: mỗi 10 phút chạy luật nhắc chăm sóc cho công ty có luật bật (mọi giờ). Lỗi chỉ ghi log."""
+    while True:
+        try:
+            await asyncio.to_thread(LN.tu_chay)
+        except Exception:
+            log.exception("Chạy luật nhắc chăm sóc định kỳ lỗi")
+        await asyncio.sleep(LN.CHU_KY_GIAY)
 
 
 async def _thu_hoi_dinh_ky():
@@ -757,6 +769,41 @@ def xem_di_tuyen(lid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, sco
 @app.post("/api/di-tuyen/{lid}/huy")
 def huy_di_tuyen(lid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return {"so_huy": DT.huy(s, nd, DT.lay(s, nd, lid))}
+
+
+# 06/12/2026 Lượt 2H: luật nhắc chăm sóc
+@app.get("/api/luat-nhac")
+def xem_luat_nhac(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return LN.xem(s, nd)
+
+
+@app.post("/api/luat-nhac")
+def tao_luat_nhac(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return LN._luat_dict(LN.luu(s, nd, body))
+
+
+@app.put("/api/luat-nhac/{lid}")
+def sua_luat_nhac(lid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    l = LN.lay(s, nd, lid)
+    if set(body) == {"bat"}:  # công tắc bật / tắt ở danh sách
+        return LN._luat_dict(LN.bat_tat(s, nd, l, bool(body["bat"])))
+    return LN._luat_dict(LN.luu(s, nd, body, l))
+
+
+@app.delete("/api/luat-nhac/{lid}")
+def xoa_luat_nhac(lid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    LN.xoa(s, nd, LN.lay(s, nd, lid))
+    return {"ok": True}
+
+
+@app.post("/api/luat-nhac/chay")
+def chay_luat_nhac(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """chay_thu mặc định BẬT (chỉ xem trước); phải gửi chay_thu=false mới tạo việc thật."""
+    try:
+        lid = int(body["luat_id"]) if body.get("luat_id") else None
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Luật không hợp lệ.")
+    return LN.chay_bang_tay(s, nd, body.get("chay_thu", True) is not False, lid)
 
 
 @app.get("/api/suc-khoe")

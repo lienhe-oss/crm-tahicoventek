@@ -319,7 +319,7 @@ def cv_dict(s: Session, nd: NguoiDangDung, cv: CongViec, day_du: bool = False) -
          "du_kien_xong": _iso(cv.du_kien_xong), "muc_do": cv.muc_do, "loai_id": cv.loai_id, "mau": cv.mau or "",
          "khoi_luong": cv.khoi_luong, "trang_thai": cv.trang_thai, "nguoi_lam_id": cv.nguoi_lam_id, "nguoi_giao_id": cv.nguoi_giao_id,
          "sao": cv.sao, "tao_luc": _iso(cv.tao_luc), "xong_luc": _iso(cv.xong_luc), "cham": cham_tien_do(cv), "cha_id": cv.cha_id,
-         "du_an_id": cv.du_an_id, "quan_trong": bool(cv.quan_trong), "quy_trinh_id": cv.quy_trinh_id, "lich_tuyen_id": cv.lich_tuyen_id}
+         "du_an_id": cv.du_an_id, "quan_trong": bool(cv.quan_trong), "quy_trinh_id": cv.quy_trinh_id, "lich_tuyen_id": cv.lich_tuyen_id, "luat_nhac_id": cv.luat_nhac_id}
     if day_du:
         d["noi_dung"] = cv.noi_dung
         d["lien_quan"] = lien_quan_cua(s, cv.id)

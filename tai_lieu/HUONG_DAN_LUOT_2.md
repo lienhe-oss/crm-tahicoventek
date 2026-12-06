@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.6 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.7 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -196,6 +196,26 @@ trang dự án — khách / dự án được điền sẵn) → **Dùng mẫu n
 
 ![Hộp thêm lịch đi tuyến](anh/luot2/may_tinh_46_hop_di_tuyen.png)
 ![Trang lịch đi tuyến trên điện thoại](anh/luot2/dien_thoai_47_lich_di_tuyen.png)
+
+## 3g. Luật nhắc chăm sóc (Cài đặt → Luật nhắc chăm sóc)
+
+Tự tạo việc nhắc khi khách lâu không liên hệ. **Mặc định TẮT** — chưa bật luật nào thì không có gì chạy.
+
+- **+ Thêm luật**: tên luật · **mối quan hệ** áp dụng (không tích = mọi MQH) · **không liên hệ từ N ngày** (tính từ "Liên hệ lần cuối";
+  khách chưa liên hệ lần nào tính từ ngày tạo) · **tên công việc** + nội dung (bấm các nút biến như `{{ten_khach}}`, `{{so_ngay}}`, `{{sdt}}`
+  để chèn) · giao cho **người phụ trách khách** hoặc **1 người cố định** · hạn hoàn thành · loại · mức độ.
+- Gõ sai biến (vd `{{at.e_account_name}}`) hoặc thiếu ngoặc → **không cho lưu**, báo các biến dùng được.
+- Luật mới lưu xong luôn **TẮT**. Bấm **Chạy thử** để xem sẽ tạo việc cho khách nào, ai làm, khách nào bị bỏ qua và vì sao — chạy thử không tạo gì.
+- Tích ô **Bật**: hỏi lại "sẽ tạo khoảng N việc" rồi mới bật. Luật bật tự chạy mỗi 10 phút (mọi giờ); Quản trị bấm **Chạy ngay** để chạy liền.
+- **Chống trùng**: khách đang có việc nhắc chưa xong thì không tạo thêm. Hoàn thành việc nhắc = khách được tính đã liên hệ → hết nhắc tới khi
+  lại quá N ngày. 1 khách khớp nhiều luật trong 1 lần chạy → chỉ 1 việc (luật đứng trên).
+- Khách chưa có người phụ trách (khi giao cho người phụ trách) → bỏ qua, ghi lý do.
+- **Nhật ký chạy**: mỗi lần bấm Chạy ngay, và mỗi lần tự chạy có tạo việc → bấm **Xem** để thấy chi tiết.
+- Việc tạo tự động ghi "Tạo tự động: Luật nhắc …" ở trang việc; lịch sử khách ghi 1 dòng.
+- Điều kiện theo đơn hàng / báo giá (chưa mua lại N ngày, báo giá chưa thành đơn…): thêm ở Lượt 4.
+
+![Luật nhắc chăm sóc](anh/luot2/may_tinh_50_luat_nhac.png)
+![Form luật trên điện thoại](anh/luot2/dien_thoai_49_form_luat_nhac.png)
 
 ## 4. Tab Công việc ở trang khách
 

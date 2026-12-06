@@ -446,6 +446,7 @@ class CongViec(Base):
     # 06/12/2026 Lượt 2F: việc cha tạo bằng "Áp quy trình mẫu" nhớ mẫu nào (hiện ở trang việc).
     quy_trinh_id: Mapped[int | None] = mapped_column(ForeignKey("quy_trinh_mau.id"), nullable=True)
     lich_tuyen_id: Mapped[int | None] = mapped_column(ForeignKey("lich_di_tuyen.id"), nullable=True, index=True)  # 06/12/2026 Lượt 2G
+    luat_nhac_id: Mapped[int | None] = mapped_column(ForeignKey("luat_nhac.id"), nullable=True, index=True)  # 06/12/2026 Lượt 2H
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xong_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -507,6 +508,42 @@ class TepCV(Base):
 
 
 # 06/12/2026 Lượt 2E: dự án (thư mục -> dự án; dự án riêng tư chỉ người tham gia + người có "Xem tất cả" dự án thấy).
+class LuatNhac(Base):
+    """06/12/2026 Lượt 2H: luật nhắc chăm sóc — khách (MQH thuộc giai_doan_ids, trống = mọi MQH) không liên hệ >= so_ngay ngày
+    -> tạo việc (tên / nội dung có biến {{...}}) cho người phụ trách / 1 người, hạn han_gio giờ. Mới tạo luôn TẮT."""
+    __tablename__ = "luat_nhac"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(200))
+    bat: Mapped[bool] = mapped_column(Boolean, default=False)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    giai_doan_ids: Mapped[list] = mapped_column(JSON, default=list)
+    so_ngay: Mapped[int] = mapped_column(Integer, default=30)
+    ten_viec: Mapped[str] = mapped_column(String(255))
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+    loai_id: Mapped[int | None] = mapped_column(ForeignKey("loai_cong_viec.id"), nullable=True)
+    muc_do: Mapped[str] = mapped_column(String(20), default="trung_binh")
+    giao_cho: Mapped[str] = mapped_column(String(20), default="phu_trach")  # phu_trach / nguoi
+    nguoi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    han_gio: Mapped[int] = mapped_column(Integer, default=24)
+    tao_boi_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"))
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LanChayNhac(Base):
+    """Nhật ký mỗi lần chạy THẬT luật nhắc (bấm tay: luôn ghi; tự động: chỉ lần có tạo việc) — 06/12/2026 Lượt 2H."""
+    __tablename__ = "lan_chay_nhac"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)  # trống = tự động
+    so_tao: Mapped[int] = mapped_column(Integer, default=0)
+    so_bo_qua: Mapped[int] = mapped_column(Integer, default=0)
+    chi_tiet: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
 class LichDiTuyen(Base):
     """06/12/2026 Lượt 2G: 1 lần "Thêm lịch đi tuyến" từ danh sách khách. Việc tạo ra có CongViec.lich_tuyen_id trỏ về đây."""
     __tablename__ = "lich_di_tuyen"

@@ -198,6 +198,16 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       lịch (thông tin + danh sách việc + Huỷ), dòng "Lịch đi tuyến" ở trang việc. Kiểm: `tests/test_cong_viec_luot2g.py` (35 điểm) + cả
       bộ qua; Edge 2 cỡ màn hình (chọn 2 khách → T2 + T5 → xác nhận → trang lịch → danh sách → huỷ) 0 lỗi JS, đã xem ảnh. Tài liệu mục 3f + 2 ảnh.
 
+- [x] **06/12/2026 — Lượt 2H: Luật nhắc chăm sóc (mặc định TẮT) → VERSION 0.4.7** (Claude). Bảng `LuatNhac` (MQH áp dụng, số ngày không liên hệ,
+      mẫu tên / nội dung việc có biến, giao người phụ trách / 1 người, hạn giờ, loại, mức độ, thứ tự, xoá mềm), `LanChayNhac` (nhật ký chạy),
+      cột `CongViec.luat_nhac_id` (+ bộ lọc). `app/luat_nhac.py`: kiểm biến khi lưu (6 biến; biến lạ / ngoặc lẻ → 400); luật mới luôn tắt;
+      chạy thử không ghi; chống trùng (khách có việc nhắc chưa xong / chưa huỷ → bỏ qua); 1 khách khớp nhiều luật → 1 việc; khách thiếu người
+      phụ trách / người nhận đã nghỉ → bỏ qua có lý do. Tự chạy mỗi 10 phút mọi giờ khi có luật bật (`CRM_NHAC_TU_DONG=0` để tắt khi thử);
+      người giao = người bấm Chạy ngay hoặc người tạo luật (tự động). Nhật ký: bấm tay luôn ghi, tự động chỉ ghi lần có tạo việc. Điều kiện
+      đơn / báo giá: Lượt 4. Giao diện Cài đặt → Luật nhắc chăm sóc (công tắc bật hỏi lại số việc sẽ tạo, chạy thử từng luật, chạy ngay, nhật ký,
+      form có nút chèn biến). Kiểm: `tests/test_cong_viec_luot2h.py` (42 điểm) + cả bộ qua; Edge 2 cỡ màn hình (biến lạ bị chặn → lưu TẮT →
+      chạy thử → bật → tắt) 0 lỗi JS, đã xem ảnh. Tài liệu mục 3g + 2 ảnh. **Hết Lượt 2 (2A–2H)**; Báo cáo công việc ở Lượt 5.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

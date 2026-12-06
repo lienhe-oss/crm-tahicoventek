@@ -303,6 +303,10 @@ def chi_tiet(s: Session, nd: NguoiDangDung, cv: CongViec) -> dict:
     d["du_an"] = DA.ten_du_an(s, nd, {cv.du_an_id}).get(cv.du_an_id) if cv.du_an_id else None
     from . import quy_trinh as QT
     d["quy_trinh"] = QT.ten_quy_trinh(s, cv.quy_trinh_id)
+    if cv.luat_nhac_id:  # 06/12/2026 Lượt 2H
+        from .models import LuatNhac
+        ln = s.get(LuatNhac, cv.luat_nhac_id)
+        d["luat_nhac"] = {"id": ln.id, "ten": ln.ten} if ln else None
     if cv.lich_tuyen_id:  # 06/12/2026 Lượt 2G
         from . import di_tuyen as DT
         from .models import LichDiTuyen
