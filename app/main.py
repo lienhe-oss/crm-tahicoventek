@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -447,11 +447,26 @@ def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(ph
 
 # ================================================================ 06/12/2026 Lượt 2A: công việc
 @app.get("/api/cong-viec")
-def ds_cong_viec(khach_id: int | None = None, cua_toi: bool = False, q: str = "", trang: int = 1, so_dong: int = 50, cha_id: int | None = None,
-                 nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
-    if khach_id:
-        khach.lay_khach(s, nd, khach_id)  # chỉ xem việc của khách mình được xem
-    return CV.danh_sach(s, nd, khach_id, cua_toi, q, trang, so_dong, cha_id)
+def ds_cong_viec(request: Request, nhom: str = "", trang: int = 1, so_dong: int = 50, nd=Depends(nguoi),
+                 s: Session = Depends(phien_db, scope="function")):
+    # 06/12/2026 Lượt 2C: mọi bộ lọc Timeline qua tham số URL (q, cua_toi, tg, ma, loai_id, khach_*…); nhom = qua_han / hom_nay / sap_toi / hoan_thanh
+    loc = dict(request.query_params)
+    if loc.get("khach_id"):  # tab Công việc ở trang khách: khách phải xem được (không thì 404 như trang khách)
+        try:
+            khach.lay_khach(s, nd, int(loc["khach_id"]))
+        except ValueError:
+            raise HTTPException(400, "Khách hàng không hợp lệ.")
+    return CVD.danh_sach(s, nd, loc, nhom, trang, so_dong)
+
+
+@app.get("/api/cong-viec/timeline")
+def timeline_cong_viec(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CVD.timeline(s, nd, dict(request.query_params))
+
+
+@app.get("/api/cong-viec/tong-quan")
+def tong_quan_cong_viec(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CVD.tong_quan(s, nd)
 
 
 @app.post("/api/cong-viec")

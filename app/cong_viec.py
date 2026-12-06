@@ -316,26 +316,6 @@ def cv_dict(s: Session, nd: NguoiDangDung, cv: CongViec, day_du: bool = False) -
     return d
 
 
-def danh_sach(s: Session, nd: NguoiDangDung, khach_id: int | None = None, cua_toi: bool = False, q: str = "",
-              trang: int = 1, so_dong: int = 50, cha_id: int | None = None) -> dict:
-    """Danh sách đơn giản (2A). Bộ lọc đầy đủ + nhóm Hôm nay / Quá hạn… ở Timeline (2C)."""
-    dk = dieu_kien_xem(s, nd)
-    if cha_id:
-        dk.append(CongViec.cha_id == cha_id)
-    if khach_id:
-        dk.append(exists().where(CongViecKhach.cong_viec_id == CongViec.id, CongViecKhach.khach_id == khach_id))
-    if cua_toi:
-        dk.append(CongViec.nguoi_lam_id == nd.nguoi.id)
-    if q.strip():
-        dk.append(or_(CongViec.ten.ilike(f"%{q.strip()}%"), CongViec.ma.ilike(f"%{q.strip()}%")))
-    tong = s.scalar(select(func.count()).select_from(CongViec).where(*dk))
-    so_dong = max(1, min(int(so_dong), 500))
-    trang = max(1, int(trang))
-    ds = s.scalars(select(CongViec).where(*dk).order_by(CongViec.ket_thuc.desc(), CongViec.id.desc())
-                   .offset((trang - 1) * so_dong).limit(so_dong)).all()
-    return {"tong": tong, "trang": trang, "so_dong": so_dong, "viec": [cv_dict(s, nd, cv) for cv in ds]}
-
-
 def so_viec_cua_khach(s: Session, nd: NguoiDangDung, khach_id: int) -> int:
     if not nd.co("cong_viec"):
         return 0

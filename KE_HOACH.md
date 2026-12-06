@@ -146,6 +146,17 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       4 sao, bắt đầu làm, thêm việc con, đính kèm + tải tệp, nhật ký) 0 lỗi JS, đã xem ảnh (sửa trang tràn ngang trên điện thoại do hàng tab).
       Tài liệu HUONG_DAN_LUOT_2 mục 2 viết lại + 4 ảnh mới. Tệp đính kèm mới thử trên laptop (chưa có máy chủ).
 
+- [x] **06/12/2026 — Lượt 2C: Timeline + Tổng quan công việc → VERSION 0.4.2** (Claude). Tệp mới `app/cong_viec_ds.py` (thay danh sách đơn giản
+      2A). Nhóm theo giờ VN: Quá hạn (chưa xong, qua giờ kết thúc) · Hôm nay (chưa quá hạn, bắt đầu trước hết hôm nay) · Sắp tới (bắt đầu từ
+      ngày mai) · Hoàn thành; Huỷ đứng ngoài (đếm riêng). API `/api/cong-viec/timeline` (đếm + 20 dòng / nhóm), `/api/cong-viec?nhom=…` (Xem tất cả,
+      chia trang), `/api/cong-viec/tong-quan`. Bộ lọc: thời gian (thực hiện / hạn / tạo / hoàn thành), mã, loại, người giao, phòng ban người làm (gồm
+      phòng con), người làm, mức độ, sao, trạng thái (+ Chậm tiến độ), theo khách (tên / SĐT / mã, nhóm, MQH, nguồn — chỉ khách mình được xem;
+      nhóm không có quyền Khách hàng -> 403). Dòng có số trao đổi, việc con, tiến độ % (việc con đã đóng, không có thì theo trạng thái 0/50/90/100).
+      Tổng quan: việc của tôi 4 nhóm, 4 số (Đang mở, Quá hạn, Chờ tôi xác nhận, Hoàn thành 7 ngày — bấm mở danh sách), lịch 7 ngày. Tất cả / Của tôi
+      theo địa chỉ trang (sửa lỗi kẹt "Của tôi" do Edge phát hiện). Cột Dự án + nút Thêm quy trình / dự án để tới 2E / 2F. Kiểm:
+      `tests/test_cong_viec_luot2c.py` (42 điểm) + cả bộ qua; Edge 2 cỡ màn hình (Timeline, bộ lọc loại, Tổng quan, nhân viên Tất cả / Của tôi)
+      0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3 viết lại + 4 ảnh.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

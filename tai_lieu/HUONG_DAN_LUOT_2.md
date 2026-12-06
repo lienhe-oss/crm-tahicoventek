@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.1 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.2 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -66,16 +66,45 @@ Bấm vào 1 dòng công việc để mở trang công việc. Bên trái: thôn
 
 ![Tab Việc con](anh/luot2/may_tinh_28b_tab_viec_con.png)
 
-## 3. Danh sách công việc
+## 3. Timeline và Tổng quan
 
-**Công việc** có 2 tab: **Tất cả** (mọi việc bạn được xem) · **Của tôi** (việc bạn là người thực hiện). Ô tìm theo tên hoặc mã công việc.
+Menu **Công việc** có 2 tab: **Tổng quan** · **Timeline**.
 
-![Danh sách công việc](anh/luot2/may_tinh_24_danh_sach_cong_viec.png)
+### Timeline
+Công việc chia 4 nhóm (giờ Việt Nam; việc Huỷ không nằm trong nhóm nào):
+
+| Nhóm | Gồm |
+|---|---|
+| **Hôm nay** | việc chưa xong, chưa quá hạn, bắt đầu trước hết hôm nay (đang làm / bắt đầu trong hôm nay) |
+| **Quá hạn** | việc chưa xong mà đã qua giờ kết thúc (= Chậm tiến độ) |
+| **Sắp tới** | việc chưa xong bắt đầu từ ngày mai |
+| **Hoàn thành** | việc đã hoàn thành (mới xong lên trước) |
+
+![Timeline](anh/luot2/may_tinh_24_danh_sach_cong_viec.png)
+
+- Mỗi nhóm hiện 20 việc đầu; nhiều hơn thì bấm **Xem tất cả N ›** (có chia trang).
+- Cột: **Công việc** (tên, loại, mã, người làm, 💬 số trao đổi) · **Mức độ** · **Thời gian** · **Tiến độ** (chữ trạng thái + thanh %; đỏ khi chậm).
+  Tiến độ: có việc con thì = % việc con đã xong / huỷ; không có thì theo trạng thái (Mới 0% · Đang làm 50% · Chờ xác nhận 90% · Xong 100%).
+- **Tất cả** (mọi việc bạn được xem) / **Của tôi** (việc bạn là người thực hiện) · ô tìm theo tên / mã.
+- **Bộ lọc**: thời gian (thực hiện / hạn kết thúc / ngày tạo / ngày hoàn thành; hôm nay, tuần này, tháng này… hoặc khoảng ngày) · mã ·
+  loại · người giao · phòng ban (của người làm, gồm phòng con) · người thực hiện · mức độ · số sao · trạng thái (có "Chậm tiến độ") ·
+  theo khách liên quan (tên / SĐT / mã · nhóm khách · mối quan hệ · nguồn). Bộ lọc đang bật hiện thành thẻ, bấm × để bỏ từng cái, **Bỏ lọc** để bỏ hết.
+- Lọc theo khách chỉ xét khách bạn được xem; nhóm quyền không vào được Khách hàng thì không lọc theo khách.
+- Cột **Dự án**: thêm khi làm phần Dự án (2E).
+
+![Bộ lọc công việc](anh/luot2/may_tinh_30_bo_loc_cong_viec.png)
+
+### Tổng quan
+- **Công việc của tôi** (việc bạn thực hiện): Hôm nay · Chậm tiến độ · Sắp tới (7 ngày) · Hoàn thành (7 ngày qua).
+- **4 số** (trong phạm vi việc bạn được xem): Đang mở · Quá hạn · **Chờ tôi xác nhận** (việc bạn giao, người làm đã báo xong) ·
+  Hoàn thành 7 ngày. Bấm vào ô số để mở danh sách tương ứng.
+- **Lịch 7 ngày của tôi**: hôm nay + 6 ngày tới, việc chậm tô đỏ, việc xong gạch ngang. Lịch đầy đủ Tháng / Tuần / Ngày: phần 2D.
+- Nút **+ Thêm công việc**. Nút Thêm quy trình / Thêm dự án: thêm khi làm phần 2F / 2E.
+
+![Tổng quan](anh/luot2/may_tinh_32_tong_quan_cong_viec.png)
 
 Bạn **được xem** công việc khi: bạn là người thực hiện, người giao, hoặc người liên quan; hoặc nhóm quyền có "Xem tất cả";
 hoặc có quyền "Công việc của phòng ban trực thuộc" (xem việc của người trong phòng mình và phòng con).
-
-Timeline (nhóm Hôm nay / Quá hạn / Sắp tới / Hoàn thành, bộ lọc đầy đủ) và Dashboard: (sắp có — phần 2C).
 
 ## 4. Tab Công việc ở trang khách
 
@@ -115,3 +144,4 @@ Câu trả lời soạn sẵn (Đã xong / Đang làm / Cần thêm thông tin�
 ![Form trên điện thoại](anh/luot2/dien_thoai_21_form_cong_viec.png)
 ![Trang công việc trên điện thoại](anh/luot2/dien_thoai_27_sau_doi_trang_thai.png)
 ![Tệp đính kèm trên điện thoại](anh/luot2/dien_thoai_29_tep_dinh_kem.png)
+![Tổng quan trên điện thoại](anh/luot2/dien_thoai_32_tong_quan_cong_viec.png)
