@@ -333,3 +333,17 @@ table.bang { width: 100%; border-collapse: collapse; }
 .bang-viec .o-ten-viec { min-width: 220px; white-space: normal; }
 @media (max-width: 900px) { .form-viec { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 700px) { .hang-tg { flex-wrap: wrap; } .hang-tg span { display: none; } .hang-tg input { flex: 1 0 100%; } }
+
+/* 06/12/2026 Lượt 2B: chi tiết công việc */
+.ct-viec .ct-trai .dau-ct-viec { border-bottom: 1px solid var(--vien); }
+.nut-tt { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid var(--vien); background: var(--nen); }
+.chon-sao { display: flex; gap: 4px; }
+.chon-sao button { font-size: 28px; line-height: 1; border: 0; background: none; cursor: pointer; color: var(--vien); padding: 2px; }
+.chon-sao button.dang { color: #f59e0b; }
+.sao-hien { color: #f59e0b; letter-spacing: 2px; }
+.o-them-tab { display: grid; gap: 4px; }
+.o-them-tab input[type=search] { width: 100%; }
+.o-tai-tep { position: relative; overflow: hidden; }
+.o-tai-tep input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dau-ct-viec h2 .sua-duoc, .dau-ct-viec h2 input { font-size: 18px; width: 100%; }
+.ct > * { min-width: 0; }  /* hàng tab dài không đẩy trang tràn ngang trên điện thoại */

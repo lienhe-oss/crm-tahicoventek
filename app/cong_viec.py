@@ -24,7 +24,7 @@ TRANG_THAI = {"moi": "Mới giao", "dang_lam": "Đang thực hiện", "cho_xac_n
 MAU = ["#0f766e", "#2563eb", "#7c3aed", "#db2777", "#dc2626", "#d97706", "#64748b"]
 TOI_DA_KHACH = 20
 TOI_DA_LIEN_QUAN = 30
-TRUONG = ("ten", "noi_dung", "bat_dau", "ket_thuc", "du_kien_xong", "muc_do", "loai_id", "mau", "khoi_luong", "nguoi_lam_id")
+TRUONG = ("ten", "noi_dung", "bat_dau", "ket_thuc", "du_kien_xong", "muc_do", "loai_id", "mau", "khoi_luong", "nguoi_lam_id", "cha_id")
 
 
 def _utc(d: datetime | None) -> datetime | None:
@@ -157,6 +157,26 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: CongViec | None) -> dict:
                 raise HTTPException(400, "Khối lượng không được âm.")
     if "nguoi_lam_id" in d or cu is None:
         ra["nguoi_lam_id"] = _dang_lam(s, ct, d.get("nguoi_lam_id") or nd.nguoi.id)
+    if "cha_id" in d:  # 06/12/2026 Lượt 2B: việc con
+        cid = d.get("cha_id") or None
+        if cid is not None:
+            try:
+                cha = lay(s, nd, int(cid))
+            except (HTTPException, TypeError, ValueError):
+                raise HTTPException(400, "Việc cha không tồn tại hoặc bạn không được xem.")
+            if cu and (cha.id == cu.id or cu.id in to_tien(s, cha)):
+                raise HTTPException(400, "Không chọn chính việc này (hoặc việc con của nó) làm việc cha.")
+            cid = cha.id
+        ra["cha_id"] = cid
+    return ra
+
+
+def to_tien(s: Session, cv: CongViec) -> list[int]:
+    """Các việc cha, ông… của cv (tối đa 50 cấp)."""
+    ra, cid = [], cv.cha_id
+    while cid and cid not in ra and len(ra) < 50:
+        ra.append(cid)
+        cid = s.scalar(select(CongViec.cha_id).where(CongViec.id == cid))
     return ra
 
 
@@ -297,9 +317,11 @@ def cv_dict(s: Session, nd: NguoiDangDung, cv: CongViec, day_du: bool = False) -
 
 
 def danh_sach(s: Session, nd: NguoiDangDung, khach_id: int | None = None, cua_toi: bool = False, q: str = "",
-              trang: int = 1, so_dong: int = 50) -> dict:
+              trang: int = 1, so_dong: int = 50, cha_id: int | None = None) -> dict:
     """Danh sách đơn giản (2A). Bộ lọc đầy đủ + nhóm Hôm nay / Quá hạn… ở Timeline (2C)."""
     dk = dieu_kien_xem(s, nd)
+    if cha_id:
+        dk.append(CongViec.cha_id == cha_id)
     if khach_id:
         dk.append(exists().where(CongViecKhach.cong_viec_id == CongViec.id, CongViecKhach.khach_id == khach_id))
     if cua_toi:

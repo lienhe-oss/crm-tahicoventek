@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.0 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.1 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -25,18 +25,46 @@ Trang **Thêm mới công việc** gồm 2 cột:
 - Người thực hiện cũng là người liên quan thì chỉ tính là người thực hiện.
 - Ô ngày giờ hiện theo cài đặt ngôn ngữ của Windows / điện thoại (máy để tiếng Việt sẽ là ngày/tháng/năm).
 - Thêm công việc có gắn khách → trang khách đó có 1 dòng trao đổi hệ thống "Tạo công việc CV/… : tên việc".
-- **Dự án** và **Đính kèm tệp**: (sắp có — phần 2E Dự án và 2B Chi tiết công việc).
+- **Dự án**: (sắp có — phần 2E). **Đính kèm tệp**: ở trang công việc, tab **Tệp** (mục 2).
 
-## 2. Xem, sửa, xoá công việc
+## 2. Trang công việc
 
-Bấm vào 1 dòng công việc để mở trang công việc:
+Bấm vào 1 dòng công việc để mở trang công việc. Bên trái: thông tin + nút trạng thái; bên phải: các tab.
 
 ![Trang công việc](anh/luot2/may_tinh_22_chi_tiet_cong_viec.png)
 
-- Trên cùng: mã, tên, **trạng thái** (Mới giao / Đang thực hiện / Chờ xác nhận / Đã hoàn thành / Huỷ; quá giờ kết thúc mà chưa xong hiện **Chậm tiến độ** màu đỏ), mức độ, loại.
-- **Sửa**: mở lại form để sửa mọi ô. Chỉ **người giao việc** (hoặc người có quyền "Xem tất cả" / quyền sửa việc phòng ban) đổi được **người thực hiện**.
+### Trạng thái
+
+**Mới giao → Đang thực hiện → Chờ xác nhận → Đã hoàn thành** (hoặc **Huỷ**). Quá giờ kết thúc mà chưa xong → hiện **Chậm tiến độ** màu đỏ (tự tính).
+
+| Ai | Nút |
+|---|---|
+| **Người thực hiện** | **▶ Bắt đầu làm** · **✓ Báo đã xong** (→ Chờ xác nhận, người giao kiểm lại) |
+| **Người giao việc** (hoặc quản lý: nhóm có "Xem tất cả", trưởng nhóm có quyền sửa việc phòng ban trực thuộc) | **✓ Xác nhận hoàn thành** + **chấm sao 1–5** · **↩ Trả lại** (ghi lý do, về Đang thực hiện) · **Huỷ việc** (ghi lý do) · **Mở lại** việc đã xong (ghi lý do) · **Khôi phục** việc đã huỷ |
+
+- Tự giao việc cho mình: bấm **✓ Hoàn thành** là xong luôn, không chấm sao cho mình.
+- Mỗi lần đổi trạng thái có 1 dòng trong **Trao đổi** (kèm lý do / số sao) và trong **Nhật ký**.
+- **Hoàn thành việc có gắn khách = đã chăm sóc khách**: khách được cập nhật **Liên hệ lần cuối** (+1 tương tác, trang khách ghi
+  "Hoàn thành công việc …"). Luật thu hồi khách và "Đừng quên" tính theo mốc này.
+- Việc cha còn việc con chưa xong vẫn hoàn thành được, CRM chỉ nhắc "Còn N việc con chưa xong".
+
+![Xác nhận hoàn thành + chấm sao](anh/luot2/may_tinh_26_hoan_thanh_cham_sao.png)
+
+### Sửa / xoá
+- **Sửa tại chỗ**: **nhấp đúp** vào ô ở khung Thông tin (tên, thời gian, mức độ, người thực hiện, loại, khối lượng), đổi xong tự lưu; Esc để bỏ.
+- **Sửa tất cả**: mở lại form đầy đủ. Chỉ **người giao việc** (hoặc quản lý) đổi được **người thực hiện**.
 - **Xoá**: có hỏi lại; việc đã xoá không hiện trong danh sách (vẫn còn trong nhật ký).
-- Đổi trạng thái, xác nhận hoàn thành + đánh giá sao, trao đổi trong việc, việc con: (sắp có — phần 2B).
+
+### Các tab
+- **Trao đổi**: ghi tiến độ, hỏi thêm; **Mẫu trả lời nhanh** chèn câu soạn sẵn; **@ Nhắc tên** đồng nghiệp. Ai xem được việc thì trao đổi được.
+- **Khách hàng**: khách gắn với việc; gõ tên / SĐT / mã để gắn thêm, **Bỏ** để gỡ.
+- **Việc con**: chia việc lớn thành bước nhỏ, giao từng người; **+ Thêm việc con** (việc cha điền sẵn); thanh tiến độ "đã xong / huỷ x / y".
+- **Việc liên quan**: nối 2 việc với nhau (gõ tên / mã việc); cả 2 việc đều thấy nhau.
+- **Tệp**: **+ Đính kèm tệp** (chọn được nhiều tệp). Tối đa **10 MB / tệp, 30 tệp / việc**; không nhận tệp chạy được (.exe, .bat, .js, .html…) —
+  cần gửi thì nén .zip. Bấm tên tệp để tải về. Xoá tệp: người sửa được việc hoặc người đã đính kèm.
+- **Nhật ký**: ai đổi gì, lúc nào (giá trị trước → sau).
+
+![Tab Việc con](anh/luot2/may_tinh_28b_tab_viec_con.png)
 
 ## 3. Danh sách công việc
 
@@ -79,10 +107,11 @@ Nhóm không có quyền "Công việc" thì không thấy menu Công việc.
 - Xoá loại đang có việc dùng → chỉ **ẩn** đi (việc cũ vẫn giữ loại).
 
 ### Mẫu trả lời nhanh (Cài đặt → Mẫu trả lời nhanh)
-Câu trả lời soạn sẵn (Đã xong / Đang làm / Cần thêm thông tin…) để chèn nhanh khi trao đổi trong công việc (dùng ở phần 2B).
+Câu trả lời soạn sẵn (Đã xong / Đang làm / Cần thêm thông tin…) để chèn nhanh khi trao đổi trong công việc.
 
 ---
 
 ### Ảnh trên điện thoại
 ![Form trên điện thoại](anh/luot2/dien_thoai_21_form_cong_viec.png)
-![Trang công việc trên điện thoại](anh/luot2/dien_thoai_22_chi_tiet_cong_viec.png)
+![Trang công việc trên điện thoại](anh/luot2/dien_thoai_27_sau_doi_trang_thai.png)
+![Tệp đính kèm trên điện thoại](anh/luot2/dien_thoai_29_tep_dinh_kem.png)

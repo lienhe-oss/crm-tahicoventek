@@ -134,6 +134,18 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       sửa, tab khách, danh sách, nhân viên thấy ở Của tôi) 0 lỗi JS, đã xem ảnh (sửa hiện giờ cùng ngày, ô tìm khách). Tài liệu
       `tai_lieu/HUONG_DAN_LUOT_2.md` mục 1–5 + 7 ảnh. Dự án / đính kèm / trạng thái / Timeline: các phần 2B–2E.
 
+- [x] **06/12/2026 — Lượt 2B: chi tiết công việc → VERSION 0.4.1** (Claude). Tệp mới `app/cong_viec_ct.py`; bảng mới `trao_doi_cv`,
+      `cong_viec_lien_ket`, `tep_cv`. Trạng thái theo vai: người làm Bắt đầu / Báo xong (→ Chờ xác nhận); người giao / quản lý (Xem tất cả,
+      Sửa phòng ban trực thuộc) Xác nhận + sao 1–5 (bắt buộc khi xác nhận việc người khác), Trả lại / Mở lại / Huỷ (bắt buộc lý do), Khôi phục;
+      tự giao cho mình thì Hoàn thành luôn, không sao. Nhóm không có ô Sửa công việc: không đổi trạng thái. **Hoàn thành việc gắn khách → khách
+      cập nhật Liên hệ lần cuối + 1 tương tác + trao đổi hệ thống** (mốc của luật thu hồi / Đừng quên). Trang chi tiết: sửa tại chỗ (nhấp đúp),
+      tab Trao đổi (mẫu trả lời nhanh, @nhắc, dòng hệ thống khi đổi trạng thái) · Khách hàng · Việc con (cha_id, chặn vòng; người không xem được việc
+      cha chỉ thấy mã) · Việc liên quan (2 chiều, việc không được xem chỉ đếm) · Tệp (≤10 MB, ≤30 tệp / việc, chặn đuôi chạy được + html / svg,
+      lưu `du_lieu/tep/cong_viec/<cty>/<việc>/<mã ngẫu nhiên>`, luôn tải về dạng octet-stream, xoá mềm) · Nhật ký. Việc cha còn con chưa xong vẫn
+      hoàn thành được (chỉ nhắc). Kiểm: `tests/test_cong_viec_luot2b.py` (70 điểm) + cả bộ qua; Edge 2 cỡ màn hình (trao đổi + mẫu, hoàn thành chấm
+      4 sao, bắt đầu làm, thêm việc con, đính kèm + tải tệp, nhật ký) 0 lỗi JS, đã xem ảnh (sửa trang tràn ngang trên điện thoại do hàng tab).
+      Tài liệu HUONG_DAN_LUOT_2 mục 2 viết lại + 4 ảnh mới. Tệp đính kèm mới thử trên laptop (chưa có máy chủ).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

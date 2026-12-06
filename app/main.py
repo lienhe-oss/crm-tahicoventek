@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, db, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -447,11 +447,11 @@ def hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(ph
 
 # ================================================================ 06/12/2026 Lượt 2A: công việc
 @app.get("/api/cong-viec")
-def ds_cong_viec(khach_id: int | None = None, cua_toi: bool = False, q: str = "", trang: int = 1, so_dong: int = 50,
+def ds_cong_viec(khach_id: int | None = None, cua_toi: bool = False, q: str = "", trang: int = 1, so_dong: int = 50, cha_id: int | None = None,
                  nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     if khach_id:
         khach.lay_khach(s, nd, khach_id)  # chỉ xem việc của khách mình được xem
-    return CV.danh_sach(s, nd, khach_id, cua_toi, q, trang, so_dong)
+    return CV.danh_sach(s, nd, khach_id, cua_toi, q, trang, so_dong, cha_id)
 
 
 @app.post("/api/cong-viec")
@@ -463,13 +463,64 @@ def tao_cong_viec(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depend
 
 @app.get("/api/cong-viec/{cid}")
 def xem_cong_viec(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
-    return CV.cv_dict(s, nd, CV.lay(s, nd, cid), day_du=True)
+    return CVT.chi_tiet(s, nd, CV.lay(s, nd, cid))  # 06/12/2026 Lượt 2B: kèm nút trạng thái, việc con, liên quan, tệp
 
 
 @app.put("/api/cong-viec/{cid}")
 def sua_cong_viec(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     cv = CV.sua(s, nd, CV.lay(s, nd, cid), body)
     return CV.cv_dict(s, nd, cv, day_du=True)
+
+
+# 06/12/2026 Lượt 2B: trạng thái, trao đổi, nhật ký, việc liên quan, tệp đính kèm
+@app.post("/api/cong-viec/{cid}/trang-thai")
+def trang_thai_cong_viec(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    cv = CVT.doi_trang_thai(s, nd, CV.lay(s, nd, cid), body.get("trang_thai"), body.get("sao"), body.get("ly_do") or "")
+    s.flush()
+    return CVT.chi_tiet(s, nd, cv)
+
+
+@app.get("/api/cong-viec/{cid}/trao-doi")
+def ds_trao_doi_cv(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CVT.ds_trao_doi(s, CV.lay(s, nd, cid))
+
+
+@app.post("/api/cong-viec/{cid}/trao-doi")
+def them_trao_doi_cv(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    td = CVT.them_trao_doi(s, nd, CV.lay(s, nd, cid), body.get("noi_dung"), body.get("nhac"))
+    return {"id": td.id}
+
+
+@app.get("/api/cong-viec/{cid}/nhat-ky")
+def nhat_ky_cv(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CVT.ds_nhat_ky(s, CV.lay(s, nd, cid))
+
+
+@app.post("/api/cong-viec/{cid}/lien-ket")
+def lien_ket_cv(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CVT.lien_ket(s, nd, CV.lay(s, nd, cid), body.get("cong_viec_id"), bool(body.get("bo")))
+    return {"ok": True}
+
+
+@app.post("/api/cong-viec/{cid}/tep")
+def them_tep_cv(cid: int, tep: UploadFile = File(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    b = tep.file.read(CVT.TOI_DA_BYTE + 1)
+    t = CVT.them_tep(s, nd, CV.lay(s, nd, cid), tep.filename or "", b)
+    return {"id": t.id, "ten": t.ten}
+
+
+@app.get("/api/cong-viec/{cid}/tep/{tid}")
+def tai_tep_cv(cid: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t, duong = CVT.lay_tep(s, CV.lay(s, nd, cid), tid)
+    # Luôn tải về (attachment + octet-stream): không mở thẳng trong trình duyệt để tránh tệp chứa mã chạy trong CRM.
+    return FileResponse(duong, media_type="application/octet-stream", filename=t.ten,
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@app.delete("/api/cong-viec/{cid}/tep/{tid}")
+def xoa_tep_cv(cid: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CVT.xoa_tep(s, nd, CV.lay(s, nd, cid), tid)
+    return {"ok": True}
 
 
 @app.delete("/api/cong-viec/{cid}")

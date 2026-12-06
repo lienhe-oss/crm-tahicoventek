@@ -461,3 +461,39 @@ class CongViecKhach(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     cong_viec_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
     khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id"), index=True)
+
+
+# 06/12/2026 Lượt 2B: trao đổi trong công việc, công việc liên quan, tệp đính kèm.
+class TraoDoiCV(Base):
+    __tablename__ = "trao_doi_cv"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    cong_viec_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    loai: Mapped[str] = mapped_column(String(20), default="ghi_chu")  # ghi_chu / he_thong
+    noi_dung: Mapped[str] = mapped_column(Text)
+    nhac: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+
+
+class CongViecLienKet(Base):
+    """2 công việc liên quan nhau (lưu 1 dòng, a_id < b_id)."""
+    __tablename__ = "cong_viec_lien_ket"
+    __table_args__ = (UniqueConstraint("a_id", "b_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    a_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
+    b_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
+
+
+class TepCV(Base):
+    """Tệp đính kèm công việc — lưu ở thư mục dữ liệu của máy chạy CRM (tep/cong_viec/...)."""
+    __tablename__ = "tep_cv"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    cong_viec_id: Mapped[int] = mapped_column(ForeignKey("cong_viec.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(255))
+    duong_dan: Mapped[str] = mapped_column(String(255))  # tương đối trong thư mục dữ liệu
+    kich_thuoc: Mapped[int] = mapped_column(Integer, default=0)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
