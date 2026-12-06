@@ -220,6 +220,15 @@ def _ma_moi(s: Session, ct: int) -> str:
     return f"CV/{datetime.now(GIO_VN).year}/{c.so_dem_cv:06d}"
 
 
+def ma_lien_tiep(s: Session, ct: int, n: int) -> list[str]:
+    """Giữ chỗ n mã liên tiếp 1 lần (tạo hàng loạt — lịch đi tuyến 2G)."""
+    s.execute(update(CongTy).where(CongTy.id == ct).values(so_dem_cv=func.coalesce(CongTy.so_dem_cv, 0) + n))
+    c = s.get(CongTy, ct)
+    s.refresh(c)
+    nam = datetime.now(GIO_VN).year
+    return [f"CV/{nam}/{i:06d}" for i in range(c.so_dem_cv - n + 1, c.so_dem_cv + 1)]
+
+
 def lien_quan_cua(s: Session, cv_id: int) -> list[int]:
     return list(s.scalars(select(CongViecNguoi.nguoi_dung_id).where(CongViecNguoi.cong_viec_id == cv_id).order_by(CongViecNguoi.id)))
 
@@ -310,7 +319,7 @@ def cv_dict(s: Session, nd: NguoiDangDung, cv: CongViec, day_du: bool = False) -
          "du_kien_xong": _iso(cv.du_kien_xong), "muc_do": cv.muc_do, "loai_id": cv.loai_id, "mau": cv.mau or "",
          "khoi_luong": cv.khoi_luong, "trang_thai": cv.trang_thai, "nguoi_lam_id": cv.nguoi_lam_id, "nguoi_giao_id": cv.nguoi_giao_id,
          "sao": cv.sao, "tao_luc": _iso(cv.tao_luc), "xong_luc": _iso(cv.xong_luc), "cham": cham_tien_do(cv), "cha_id": cv.cha_id,
-         "du_an_id": cv.du_an_id, "quan_trong": bool(cv.quan_trong), "quy_trinh_id": cv.quy_trinh_id}
+         "du_an_id": cv.du_an_id, "quan_trong": bool(cv.quan_trong), "quy_trinh_id": cv.quy_trinh_id, "lich_tuyen_id": cv.lich_tuyen_id}
     if day_du:
         d["noi_dung"] = cv.noi_dung
         d["lien_quan"] = lien_quan_cua(s, cv.id)

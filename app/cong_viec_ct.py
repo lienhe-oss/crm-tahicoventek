@@ -303,6 +303,11 @@ def chi_tiet(s: Session, nd: NguoiDangDung, cv: CongViec) -> dict:
     d["du_an"] = DA.ten_du_an(s, nd, {cv.du_an_id}).get(cv.du_an_id) if cv.du_an_id else None
     from . import quy_trinh as QT
     d["quy_trinh"] = QT.ten_quy_trinh(s, cv.quy_trinh_id)
+    if cv.lich_tuyen_id:  # 06/12/2026 Lượt 2G
+        from . import di_tuyen as DT
+        from .models import LichDiTuyen
+        lt = s.get(LichDiTuyen, cv.lich_tuyen_id)
+        d["lich_tuyen"] = {"id": lt.id, "mo_ta": DT.mo_ta(lt.thu, lt.tuan), "huy": lt.huy_luc is not None} if lt else None
     d["so_trao_doi"] = s.scalar(select(func.count()).select_from(TraoDoiCV).where(TraoDoiCV.cong_viec_id == cv.id,
                                                                                   TraoDoiCV.loai == "ghi_chu"))
     return d

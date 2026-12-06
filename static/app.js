@@ -603,6 +603,7 @@ function thanhHangLoat() {
     h("button", { class: "nut", onclick: nutNhom }, "Nhóm khách"),
     h("button", { class: "nut", onclick: nutNguon }, "Nguồn"),
     h("button", { class: "nut", onclick: nutNguoiXem }, "Người liên quan"),
+    co("cong_viec", "them") ? h("button", { class: "nut", onclick: () => hopDiTuyen([...S.chon]) }, "Lịch đi tuyến") : null,
     h("button", { class: "nut", onclick: () => { S.chon.clear(); chay(); } }, "Bỏ chọn"));
 }
 
@@ -1087,7 +1088,7 @@ const nhanLoaiCv = (id) => { const l = loaiCv(id); return l ? h("span", { class:
 const gioPhut = (iso) => new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
 const thoiGianCv = (v) => ngay(v.bat_dau) === ngay(v.ket_thuc) ? `${gioPhut(v.bat_dau)} → ${gioPhut(v.ket_thuc)} ${ngay(v.bat_dau)}` : `${ngayGio(v.bat_dau)} → ${ngayGio(v.ket_thuc)}`;
 const tabViec = (dang) => [["Tổng quan", "#/cong-viec/tong-quan", dang === "tong_quan"], ["Timeline", "#/cong-viec", dang === "timeline"], ["Lịch", "#/cong-viec/lich", dang === "lich"],
-  co("du_an") ? ["Dự án", "#/du-an", dang === "du_an"] : null].filter(Boolean);
+  co("du_an") ? ["Dự án", "#/du-an", dang === "du_an"] : null, ["Đi tuyến", "#/cong-viec/di-tuyen", dang === "di_tuyen"]].filter(Boolean);
 // 2E: dấu ★ việc quan trọng + tên dự án ở dòng việc (dự án không được xem -> chỉ mã).
 const sao_qt = (v) => v.quan_trong ? h("span", { class: "dau-qt", title: "Công việc quan trọng" }, "★") : null;
 const tenDaCv = (v) => v.du_an ? (v.du_an.ten || v.du_an.ma) : "";
@@ -1611,6 +1612,85 @@ function formQuyTrinh(qt, dsNhom) {
       } }, "+ Thêm bước")));
 }
 
+// ---------- Lịch đi tuyến (06/12/2026 Lượt 2G): chọn khách ở danh sách → Thứ · Tuần trong tháng · khoảng ngày → tạo sẵn việc
+// "Đi tuyến: <khách>" cho người phụ trách. Tối đa 1 năm / 3.000 việc mỗi lần. Danh sách lịch để xem / huỷ các lần chưa tới.
+async function hopDiTuyen(khachIds) {
+  const tich = (ds, chon) => h("div", { class: "ds-tich hang-tich" }, ds.map(([v, t]) => h("label", {}, h("input", { type: "checkbox", value: v, checked: chon.includes(v) }), t)));
+  const daTich = (o) => [...o.querySelectorAll("input:checked")].map((x) => +x.value);
+  const oThu = tich(TEN_THU.map((t, i) => [i, t]), []), tuan = tich([1, 2, 3, 4, 5].map((n) => [n, "Tuần " + n]), [1, 2, 3, 4, 5]);
+  const mai = congNgay(homNayVN(), 1);
+  const o = {
+    tu: h("input", { type: "date", value: mai }), den: h("input", { type: "date", value: congNgay(mai, 30) }),
+    gio_bd: h("input", { type: "time", value: "08:00" }), gio_kt: h("input", { type: "time", value: "09:00" }),
+    nguoi: chon(dangDung(S.ch.nguoi_dung), "", "Người phụ trách của từng khách"),
+    loai_id: chon(dangDung(S.ch.loai_cong_viec), "", "— Chưa chọn —"),
+    noi_dung: h("textarea", { rows: 2, placeholder: "Việc cần làm mỗi lần ghé (vd: kiểm máy, nhắc thay dầu, chào hàng mới)" }),
+  };
+  const nhan = (t, e, ghi) => h("label", { class: "o-form" }, h("span", {}, t), e, ghi ? h("span", { class: "nho" }, ghi) : null);
+  let kq = null;
+  await hop(`Thêm lịch đi tuyến cho ${khachIds.length} khách`, [
+    h("div", { class: "o-form" }, h("span", { class: "bat-buoc" }, "Thứ"), oThu),
+    h("div", { class: "o-form" }, h("span", {}, "Tuần trong tháng"), tuan, h("span", { class: "nho" }, "Tuần 1 = ngày 1–7, tuần 2 = ngày 8–14… Để cả 5 tuần = tuần nào cũng đi.")),
+    h("div", { class: "hang-2" }, nhan("Từ ngày", o.tu), nhan("Đến ngày", o.den)),
+    h("div", { class: "hang-2" }, nhan("Giờ bắt đầu", o.gio_bd), nhan("Giờ kết thúc", o.gio_kt)),
+    nhan("Người thực hiện", o.nguoi, "Khách chưa có người phụ trách → giao cho bạn."), nhan("Loại công việc", o.loai_id), nhan("Ghi chú", o.noi_dung)],
+  [{ ten: "Tạo lịch", lam: async () => {
+    const d = { khach: khachIds, thu: daTich(oThu), tuan: daTich(tuan), tu: o.tu.value, den: o.den.value, gio_bd: o.gio_bd.value, gio_kt: o.gio_kt.value,
+      nguoi_lam_id: o.nguoi.value ? +o.nguoi.value : null, loai_id: o.loai_id.value ? +o.loai_id.value : null, noi_dung: o.noi_dung.value };
+    if (!d.thu.length) { thongBao("Chọn ít nhất 1 thứ", true); return false; }
+    const t = await thu_(d);
+    if (!t) return false;
+    const ai = t.nguoi.map((x) => `${tenNguoi(x.id)} ${x.so_viec} việc`).join(", ");
+    if (!(await xacNhan(`Sẽ tạo ${t.so_viec} việc (${t.so_ngay} ngày ${t.mo_ta} × ${khachIds.length} khách) — ${ai}. Ngày đầu: ${t.ngay_dau.slice(0, 4).map(dmy).join(", ")}${t.so_ngay > 4 ? "…" : ""}. Tạo?`))) return false;
+    kq = await thu(() => api("POST", "/api/di-tuyen", d));
+  } }]);
+  async function thu_(d) { try { return await thu(() => api("POST", "/api/di-tuyen", Object.assign({ chay_thu: true }, d))); } catch (_) { return null; } }
+  if (!kq) return;
+  thongBao(`Đã tạo lịch đi tuyến: ${kq.so_viec} việc`);
+  S.chon.clear();
+  dieuHuong("#/cong-viec/di-tuyen/" + kq.id);
+}
+
+const moTaLt = (lt) => `${lt.mo_ta} · ${dmy(lt.tu)} → ${dmy(lt.den)} · ${lt.gio_bd}–${lt.gio_kt}`;
+const tenKhachLt = (lt) => { const co = lt.khach.filter((k) => k.ten); return co.slice(0, 4).map((k) => k.ten).join(", ") + (lt.khach.length > 4 ? ` +${lt.khach.length - 4}` : "") + (co.length ? "" : `${lt.khach.length} khách`); };
+
+async function trangDiTuyen(id) {
+  if (!co("cong_viec")) { dieuHuong("#/khach"); return; }
+  if (!id) {
+    const ds = await thu(() => api("GET", "/api/di-tuyen"));
+    khung("viec", "Công việc", tabViec("di_tuyen"), [
+      h("p", { class: "nho" }, "Tạo lịch: vào Khách hàng → tích chọn khách → \"Lịch đi tuyến\". Mỗi lần ghé là 1 công việc riêng, hoàn thành thì khách được tính đã chăm sóc."),
+      ds.length ? h("section", { class: "the", style: "padding:0" }, ds.map((lt) => h("a", { class: "the-da", href: "#/cong-viec/di-tuyen/" + lt.id },
+        h("div", { class: "dong1" }, h("b", {}, tenKhachLt(lt)), lt.huy_luc ? h("span", { class: "nhan-gd", style: "background:#64748b" }, "Đã huỷ") : null),
+        h("div", { class: "nho" }, moTaLt(lt)),
+        h("div", { class: "nho" }, `${lt.so_viec} việc · ${lt.so_xong} xong · ${lt.so_huy} huỷ · người làm: ${lt.nguoi_lam_id ? tenNguoi(lt.nguoi_lam_id) : "người phụ trách từng khách"} · tạo bởi ${tenNguoi(lt.tao_boi_id)}`))))
+        : h("div", { class: "trong" }, "Chưa có lịch đi tuyến.")]);
+    return;
+  }
+  const lt = await thu(() => api("GET", "/api/di-tuyen/" + id));
+  const d = await thu(() => api("GET", `/api/cong-viec?lich_tuyen_id=${lt.id}&so_dong=200`));
+  const dong = (t, gt) => [h("span", {}, t), h("span", {}, gt)];
+  khung("viec", "Công việc", tabViec("di_tuyen"), [
+    h("div", { style: "margin-bottom:10px" }, h("a", { href: "#/cong-viec/di-tuyen" }, "‹ Danh sách lịch đi tuyến")),
+    h("div", { class: "ct ct-viec" },
+      h("div", { class: "the ct-trai" },
+        h("div", { class: "dau-da" }, h("div", { style: "flex:1;min-width:0" }, h("div", { class: "nho" }, "Lịch đi tuyến" + (lt.huy_luc ? " · đã huỷ " + ngayGio(lt.huy_luc) : "")), h("h2", {}, lt.mo_ta))),
+        h("div", { class: "dong-tt", style: "padding:14px" },
+          dong("Thời gian", `${dmy(lt.tu)} → ${dmy(lt.den)}, ${lt.gio_bd}–${lt.gio_kt}`),
+          dong("Khách", h("span", {}, lt.khach.map((k, i) => [i ? ", " : "", k.ten ? h("a", { href: "#/khach/" + k.id }, k.ten) : h("span", { class: "nho" }, "(khách không thuộc phạm vi bạn xem)")]))),
+          dong("Người thực hiện", lt.nguoi_lam_id ? tenNguoi(lt.nguoi_lam_id) : "Người phụ trách từng khách"),
+          dong("Loại công việc", (loaiCv(lt.loai_id) || {}).ten || "—"), dong("Ghi chú", lt.noi_dung || "—"),
+          dong("Số việc", `${lt.so_viec} (xong ${lt.so_xong}, huỷ ${lt.so_huy})`), dong("Người tạo", `${tenNguoi(lt.tao_boi_id)} · ${ngayGio(lt.tao_luc)}`)),
+        lt.huy_duoc ? h("div", { class: "khoi" }, h("button", { class: "nut do", onclick: async () => {
+          if (!(await xacNhan("Huỷ lịch đi tuyến này? Các lần CHƯA TỚI và chưa làm sẽ chuyển sang Huỷ; lần đã qua / đang làm giữ nguyên."))) return;
+          const r = await thu(() => api("POST", `/api/di-tuyen/${lt.id}/huy`)); thongBao(`Đã huỷ ${r.so_huy} việc chưa tới`); chay();
+        } }, "Huỷ lịch (các lần chưa tới)")) : null),
+      h("div", { class: "the" }, h("div", { style: "padding:12px;display:grid;gap:10px" },
+        h("span", { class: "nho" }, d.tong < lt.so_viec ? `Bạn xem được ${d.tong} / ${lt.so_viec} việc.` : `${d.tong} việc`),
+        d.viec.length ? bangViec([...d.viec].sort((a, b) => a.bat_dau.localeCompare(b.bat_dau))) : h("div", { class: "trong" }, "Không có việc."),
+        d.tong > d.viec.length ? h("p", { class: "nho" }, `Đang hiện ${d.viec.length} / ${d.tong} việc mới nhất.`) : null)))]);
+}
+
 // ---------- Lịch hẹn (06/12/2026 Lượt 2D): công việc xem dạng lịch Tháng / Tuần / Ngày / Danh sách. Bấm ô trống -> thêm việc giờ đó.
 // Mọi phép tính ngày theo giờ Việt Nam (đối tượng Date "dịch +7 giờ", đọc bằng getUTC*), không phụ thuộc múi giờ của máy.
 const VN_MS = 7 * 3600e3;
@@ -1898,6 +1978,7 @@ async function trangCtViec(id, tab) {
     dong("Khối lượng", oSuaCv(v, "khoi_luong", v.khoi_luong ?? "", () => { const o = h("input", { type: "number", min: 0, step: "any", value: v.khoi_luong ?? "" }); return [o, () => o.value === "" ? null : o.value]; })),
     v.du_an ? dong("Dự án", v.du_an.id ? h("a", { href: "#/du-an/" + v.du_an.id }, `${v.du_an.ma} — ${v.du_an.ten}`) : h("span", { class: "nho" }, v.du_an.ma + " (dự án riêng tư, bạn không tham gia)")) : null,
     v.quy_trinh ? dong("Quy trình mẫu", v.quy_trinh.ten) : null,
+    v.lich_tuyen ? dong("Lịch đi tuyến", h("a", { href: "#/cong-viec/di-tuyen/" + v.lich_tuyen.id }, v.lich_tuyen.mo_ta + (v.lich_tuyen.huy ? " (đã huỷ)" : ""))) : null,
     v.cha ? dong("Việc cha", v.cha.id ? h("a", { href: "#/cong-viec/" + v.cha.id }, `${v.cha.ma} — ${v.cha.ten}`) : h("span", { class: "nho" }, v.cha.ma + " (không thuộc phạm vi bạn xem)")) : null,
     v.trang_thai === "xong" ? dong("Hoàn thành lúc", ngayGio(v.xong_luc)) : null,
     v.sao ? dong("Đánh giá", h("span", { class: "sao-hien", title: v.sao + " sao" }, "★".repeat(v.sao) + "☆".repeat(5 - v.sao))) : null,
@@ -2767,6 +2848,7 @@ async function chay() {
       if (p[1] === "tong-quan") return await trangTongQuanViec();
       if (p[1] === "lich") return await trangLich(p[2], p[3]);
       if (p[1] === "quy-trinh") return await trangQuyTrinh(p[2], p[3]);
+      if (p[1] === "di-tuyen") return await trangDiTuyen(p[2] ? +p[2] : null);
       if (p[1] === "nhom") return await trangNhomViec(p[2] || "tat-ca");
       if (p[1] && p[2] === "sua") return await trangFormViec(await thu(() => api("GET", "/api/cong-viec/" + p[1])));
       if (p[1]) return await trangCtViec(+p[1], p[2]);

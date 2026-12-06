@@ -74,7 +74,7 @@ def dk_loc(s: Session, nd: NguoiDangDung, loc: dict) -> list:
         dk.append(CongViec.ma.ilike(f"%{ma}%"))
     if str(loc.get("quan_trong") or "").lower() in ("1", "true"):  # 06/12/2026 Lượt 2E (bù 2C)
         dk.append(CongViec.quan_trong.is_(True))
-    for khoa, cot, ten in (("du_an_id", CongViec.du_an_id, "Dự án"), ("loai_id", CongViec.loai_id, "Loại công việc"), ("nguoi_giao_id", CongViec.nguoi_giao_id, "Người giao"),
+    for khoa, cot, ten in (("lich_tuyen_id", CongViec.lich_tuyen_id, "Lịch đi tuyến"), ("du_an_id", CongViec.du_an_id, "Dự án"), ("loai_id", CongViec.loai_id, "Loại công việc"), ("nguoi_giao_id", CongViec.nguoi_giao_id, "Người giao"),
                            ("nguoi_lam_id", CongViec.nguoi_lam_id, "Người thực hiện"), ("cha_id", CongViec.cha_id, "Việc cha"),
                            ("sao", CongViec.sao, "Số sao")):
         v = _so(loc.get(khoa), ten)

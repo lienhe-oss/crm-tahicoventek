@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -733,6 +733,30 @@ def xoa_quy_trinh(qid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, sc
 def ap_quy_trinh(qid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     cha, con = QT.ap(s, nd, QT.lay(s, nd, qid), body)
     return {"id": cha.id, "ma": cha.ma, "con": con}
+
+
+# 06/12/2026 Lượt 2G: lịch đi tuyến
+@app.post("/api/di-tuyen")
+def tao_di_tuyen(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    if body.get("chay_thu"):
+        return DT.chay_thu(s, nd, body)
+    lt = DT.tao(s, nd, body)
+    return {"id": lt.id, "so_viec": lt.so_viec}
+
+
+@app.get("/api/di-tuyen")
+def ds_di_tuyen(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DT.danh_sach(s, nd)
+
+
+@app.get("/api/di-tuyen/{lid}")
+def xem_di_tuyen(lid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DT.lt_dict(s, nd, DT.lay(s, nd, lid))
+
+
+@app.post("/api/di-tuyen/{lid}/huy")
+def huy_di_tuyen(lid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return {"so_huy": DT.huy(s, nd, DT.lay(s, nd, lid))}
 
 
 @app.get("/api/suc-khoe")

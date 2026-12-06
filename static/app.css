@@ -453,3 +453,7 @@ table.bang { width: 100%; border-collapse: collapse; }
   .buoc-qt > :not(.so-buoc) { grid-column: 2; }
   .dau-buoc-qt { display: none; }
 }
+
+/* 06/12/2026 Lượt 2G: lịch đi tuyến */
+.hang-tich { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.hang-tich label { display: flex; gap: 4px; align-items: center; }

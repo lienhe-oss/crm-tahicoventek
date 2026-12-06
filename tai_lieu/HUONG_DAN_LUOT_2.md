@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.5 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.6 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -68,7 +68,7 @@ Bấm vào 1 dòng công việc để mở trang công việc. Bên trái: thôn
 
 ## 3. Timeline và Tổng quan
 
-Menu **Công việc** có 4 tab: **Tổng quan** · **Timeline** · **Lịch** (mục 3b) · **Dự án** (mục 3c).
+Menu **Công việc** có 5 tab: **Tổng quan** · **Timeline** · **Lịch** (mục 3b) · **Dự án** (mục 3c) · **Đi tuyến** (mục 3f).
 
 ### Timeline
 Công việc chia 4 nhóm (giờ Việt Nam; việc Huỷ không nằm trong nhóm nào):
@@ -179,6 +179,23 @@ trang dự án — khách / dự án được điền sẵn) → **Dùng mẫu n
 ![Áp quy trình](anh/luot2/may_tinh_44_ap_quy_trinh.png)
 ![Việc cha + 7 việc con](anh/luot2/may_tinh_45_viec_theo_quy_trinh.png)
 ![Sửa quy trình mẫu](anh/luot2/may_tinh_41_sua_quy_trinh_mau.png)
+
+## 3f. Lịch đi tuyến
+
+Đi thăm khách định kỳ (vd thứ Hai + thứ Năm hằng tuần) — tạo **sẵn** từng lần ghé thành công việc.
+
+- Khách hàng → tích chọn các khách → thanh dưới bảng bấm **Lịch đi tuyến**.
+- Chọn **Thứ** (T2…CN), **Tuần trong tháng** (Tuần 1 = ngày 1–7, Tuần 2 = ngày 8–14 … Tuần 5 = ngày 29–31; để cả 5 = tuần nào cũng đi),
+  **Từ ngày / Đến ngày** (tối đa 1 năm), giờ, **người thực hiện** (mặc định người phụ trách của từng khách; khách chưa có người phụ trách →
+  giao cho người tạo), loại công việc, ghi chú.
+- Bấm **Tạo lịch** → hiện "Sẽ tạo N việc… cho ai bao nhiêu việc, ngày đầu…" → **Đồng ý** mới tạo. Mỗi lần tối đa 3.000 việc
+  (quá thì rút ngắn khoảng ngày hoặc chọn ít khách hơn).
+- Mỗi lần ghé = 1 việc "Đi tuyến: <tên khách>" gắn khách đó; hoàn thành thì khách được tính đã chăm sóc. Lịch sử khách chỉ ghi 1 dòng cho cả lịch.
+- Công việc → tab **Đi tuyến**: danh sách lịch (khách, thứ, khoảng ngày, số việc / xong / huỷ). Mở lịch → **Huỷ lịch (các lần chưa tới)**:
+  các việc chưa tới giờ và chưa làm chuyển sang Huỷ; lần đã qua / đang làm giữ nguyên. Người tạo lịch (hoặc quản lý xem tất cả công việc) mới huỷ được.
+
+![Hộp thêm lịch đi tuyến](anh/luot2/may_tinh_46_hop_di_tuyen.png)
+![Trang lịch đi tuyến trên điện thoại](anh/luot2/dien_thoai_47_lich_di_tuyen.png)
 
 ## 4. Tab Công việc ở trang khách
 

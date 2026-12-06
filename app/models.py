@@ -445,6 +445,7 @@ class CongViec(Base):
     quan_trong: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # 06/12/2026 Lượt 2E (bù 2C): đánh dấu quan trọng
     # 06/12/2026 Lượt 2F: việc cha tạo bằng "Áp quy trình mẫu" nhớ mẫu nào (hiện ở trang việc).
     quy_trinh_id: Mapped[int | None] = mapped_column(ForeignKey("quy_trinh_mau.id"), nullable=True)
+    lich_tuyen_id: Mapped[int | None] = mapped_column(ForeignKey("lich_di_tuyen.id"), nullable=True, index=True)  # 06/12/2026 Lượt 2G
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xong_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -506,6 +507,28 @@ class TepCV(Base):
 
 
 # 06/12/2026 Lượt 2E: dự án (thư mục -> dự án; dự án riêng tư chỉ người tham gia + người có "Xem tất cả" dự án thấy).
+class LichDiTuyen(Base):
+    """06/12/2026 Lượt 2G: 1 lần "Thêm lịch đi tuyến" từ danh sách khách. Việc tạo ra có CongViec.lich_tuyen_id trỏ về đây."""
+    __tablename__ = "lich_di_tuyen"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    thu: Mapped[list] = mapped_column(JSON, default=list)   # 0 = Thứ Hai … 6 = Chủ nhật
+    tuan: Mapped[list] = mapped_column(JSON, default=list)  # tuần trong tháng 1…5
+    tu: Mapped[date] = mapped_column(Date)
+    den: Mapped[date] = mapped_column(Date)
+    gio_bd: Mapped[str] = mapped_column(String(5), default="08:00")
+    gio_kt: Mapped[str] = mapped_column(String(5), default="09:00")
+    nguoi_lam_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)  # trống = người phụ trách từng khách
+    loai_id: Mapped[int | None] = mapped_column(ForeignKey("loai_cong_viec.id"), nullable=True)
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+    khach: Mapped[list] = mapped_column(JSON, default=list)
+    so_viec: Mapped[int] = mapped_column(Integer, default=0)
+    tao_boi_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"))
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    huy_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    huy_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+
+
 class QuyTrinhMau(Base):
     """06/12/2026 Lượt 2F: quy trình mẫu — các bước (tên, phòng ban / người làm mặc định, hạn giờ / ngày sau bước trước).
     Áp mẫu -> 1 việc cha + mỗi bước 1 việc con. Bước lưu dạng danh sách JSON:

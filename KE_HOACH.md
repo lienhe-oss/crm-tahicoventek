@@ -187,6 +187,17 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       Kiểm: `tests/test_cong_viec_luot2f.py` (46 điểm) + cả bộ qua; Edge 2 cỡ màn hình (thêm mẫu 2 bước ở Cài đặt → chọn mẫu → áp 7 bước →
       việc cha có 7 việc con nối giờ) 0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3e + 4 ảnh.
 
+- [x] **06/12/2026 — Lượt 2G: Lịch đi tuyến → VERSION 0.4.6** (Claude). Bảng `LichDiTuyen` (thứ, tuần trong tháng, khoảng ngày, giờ,
+      người làm hoặc trống = người phụ trách từng khách, loại, ghi chú, danh sách khách, huỷ lúc / bởi); cột `CongViec.lich_tuyen_id`
+      (+ bộ lọc `lich_tuyen_id`). `app/di_tuyen.py`: "tuần n" = lần thứ n của thứ đó trong tháng (ngày 1–7 tuần 1…); khoảng ngày tối đa
+      đúng 1 năm (01/01 → 31/12 được, 01/01 → 01/01 năm sau bị chặn); **mỗi lần tối đa 3.000 việc** (giới hạn kỹ thuật tự đặt — báo Duy);
+      chạy thử (`chay_thu`) trả số việc / người / ngày đầu để người dùng xác nhận trước. Tạo hàng loạt 1 lượt (giữ chỗ mã liên tiếp
+      `CV.ma_lien_tiep`): đo 2.912 việc ≈ 5 giây (cách tạo từng việc như form mất ~37 ms / việc). Lịch sử khách ghi 1 dòng / lịch. Huỷ lịch:
+      việc chưa tới giờ + còn "Mới giao" chuyển Huỷ (nhật ký từng việc); chỉ người tạo hoặc quyền Xem tất cả công việc. Xem lịch: người tạo,
+      người có việc trong lịch, quyền Xem tất cả. Giao diện: nút "Lịch đi tuyến" ở thanh thao tác hàng loạt khách, tab **Đi tuyến**, trang
+      lịch (thông tin + danh sách việc + Huỷ), dòng "Lịch đi tuyến" ở trang việc. Kiểm: `tests/test_cong_viec_luot2g.py` (35 điểm) + cả
+      bộ qua; Edge 2 cỡ màn hình (chọn 2 khách → T2 + T5 → xác nhận → trang lịch → danh sách → huỷ) 0 lỗi JS, đã xem ảnh. Tài liệu mục 3f + 2 ảnh.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
