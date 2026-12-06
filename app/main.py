@@ -464,6 +464,11 @@ def timeline_cong_viec(request: Request, nd=Depends(nguoi), s: Session = Depends
     return CVD.timeline(s, nd, dict(request.query_params))
 
 
+@app.get("/api/cong-viec/lich")
+def lich_cong_viec(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CVD.lich(s, nd, dict(request.query_params))  # 06/12/2026 Lượt 2D: lịch Tháng / Tuần / Ngày / Danh sách
+
+
 @app.get("/api/cong-viec/tong-quan")
 def tong_quan_cong_viec(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return CVD.tong_quan(s, nd)

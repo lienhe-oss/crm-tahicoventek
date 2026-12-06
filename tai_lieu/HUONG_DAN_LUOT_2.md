@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.2 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.3 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -68,7 +68,7 @@ Bấm vào 1 dòng công việc để mở trang công việc. Bên trái: thôn
 
 ## 3. Timeline và Tổng quan
 
-Menu **Công việc** có 2 tab: **Tổng quan** · **Timeline**.
+Menu **Công việc** có 3 tab: **Tổng quan** · **Timeline** · **Lịch** (mục 3b).
 
 ### Timeline
 Công việc chia 4 nhóm (giờ Việt Nam; việc Huỷ không nằm trong nhóm nào):
@@ -98,13 +98,30 @@ Công việc chia 4 nhóm (giờ Việt Nam; việc Huỷ không nằm trong nh�
 - **Công việc của tôi** (việc bạn thực hiện): Hôm nay · Chậm tiến độ · Sắp tới (7 ngày) · Hoàn thành (7 ngày qua).
 - **4 số** (trong phạm vi việc bạn được xem): Đang mở · Quá hạn · **Chờ tôi xác nhận** (việc bạn giao, người làm đã báo xong) ·
   Hoàn thành 7 ngày. Bấm vào ô số để mở danh sách tương ứng.
-- **Lịch 7 ngày của tôi**: hôm nay + 6 ngày tới, việc chậm tô đỏ, việc xong gạch ngang. Lịch đầy đủ Tháng / Tuần / Ngày: phần 2D.
+- **Lịch 7 ngày của tôi**: hôm nay + 6 ngày tới, việc chậm tô đỏ, việc xong gạch ngang. Lịch đầy đủ: tab **Lịch** (mục 3b).
 - Nút **+ Thêm công việc**. Nút Thêm quy trình / Thêm dự án: thêm khi làm phần 2F / 2E.
 
 ![Tổng quan](anh/luot2/may_tinh_32_tong_quan_cong_viec.png)
 
 Bạn **được xem** công việc khi: bạn là người thực hiện, người giao, hoặc người liên quan; hoặc nhóm quyền có "Xem tất cả";
 hoặc có quyền "Công việc của phòng ban trực thuộc" (xem việc của người trong phòng mình và phòng con).
+
+## 3b. Lịch hẹn (Công việc → Lịch)
+
+Lịch hẹn **chính là công việc** xem dạng lịch (không phải mục riêng): hẹn gặp khách, hẹn lắp đặt… cứ thêm thành công việc có giờ.
+
+- 4 kiểu xem: **Tháng** · **Tuần** · **Ngày** · **Danh sách** (theo tháng, nhóm theo ngày). Nút **‹ Hôm nay ›** để chuyển.
+- **Thêm việc nhanh**: kiểu Tháng — bấm chỗ trống trong ô ngày (việc lúc 9:00 ngày đó); kiểu Tuần / Ngày — bấm vào giờ trống
+  (việc bắt đầu đúng giờ đó, dài 1 giờ). Form thêm mới mở ra với giờ đã điền sẵn.
+- Màu khối = màu công việc (không có thì màu loại công việc). Việc chậm tô đỏ, việc xong gạch ngang. Việc Huỷ không hiện (lọc trạng thái Huỷ để xem).
+- Việc kéo dài nhiều ngày hiện ở mọi ngày nó chạm vào.
+- Dùng chung **Tất cả / Của tôi**, ô tìm và **Bộ lọc** với Timeline (phần lọc thời gian trong Bộ lọc không áp vào Lịch — Lịch theo khoảng đang xem).
+- Trên điện thoại: kiểu **Ngày** hoặc **Danh sách** dễ xem hơn kiểu Tuần.
+- Nối Google Calendar: để sau.
+
+![Lịch tháng](anh/luot2/may_tinh_33_lich_thang.png)
+![Lịch tuần](anh/luot2/may_tinh_34_lich_tuan.png)
+![Lịch danh sách trên điện thoại](anh/luot2/dien_thoai_35_lich_danh_sach.png)
 
 ## 4. Tab Công việc ở trang khách
 

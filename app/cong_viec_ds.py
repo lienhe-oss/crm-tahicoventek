@@ -204,3 +204,26 @@ def tong_quan(s: Session, nd: NguoiDangDung) -> dict:
                               for x in ds if CV._utc(x.bat_dau) < b and CV._utc(x.ket_thuc) >= a]})
     return {"cua_toi": cua_toi, "so": so, "lich": lich}
 
+
+# ---------------------------------------------------------------- lịch (06/12/2026 Lượt 2D)
+TOI_DA_LICH = 1500
+TOI_DA_NGAY_LICH = 62
+
+
+def lich(s: Session, nd: NguoiDangDung, loc: dict) -> dict:
+    """Việc có thời gian thực hiện chạm khoảng [tu, den] (ngày giờ VN, tính cả 2 đầu). Mặc định bỏ việc Huỷ (lọc trạng thái Huỷ để xem)."""
+    try:
+        tu = datetime.fromisoformat(str(loc.get("tu") or "")[:10]).date()
+        den = datetime.fromisoformat(str(loc.get("den") or "")[:10]).date()
+    except ValueError:
+        raise HTTPException(400, "Khoảng ngày của lịch không hợp lệ (năm-tháng-ngày).")
+    if den < tu or (den - tu).days > TOI_DA_NGAY_LICH:
+        raise HTTPException(400, f"Lịch xem tối đa {TOI_DA_NGAY_LICH} ngày một lần.")
+    a = datetime(tu.year, tu.month, tu.day, tzinfo=CV.GIO_VN).astimezone(timezone.utc)
+    b = datetime(den.year, den.month, den.day, tzinfo=CV.GIO_VN).astimezone(timezone.utc) + timedelta(days=1)
+    loc = {k: v for k, v in loc.items() if k not in ("tg", "tg_truong", "tu", "den")}  # khoảng ngày của lịch thay cho lọc thời gian
+    dk = dk_loc(s, nd, loc) + [CongViec.bat_dau < b, CongViec.ket_thuc >= a]
+    if not loc.get("trang_thai"):
+        dk.append(CongViec.trang_thai != "huy")
+    ds = s.scalars(select(CongViec).where(*dk).order_by(CongViec.bat_dau, CongViec.id).limit(TOI_DA_LICH + 1)).all()
+    return {"viec": [CV.cv_dict(s, nd, x) for x in ds[:TOI_DA_LICH]], "con_nua": len(ds) > TOI_DA_LICH}

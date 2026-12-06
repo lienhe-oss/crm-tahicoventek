@@ -157,6 +157,13 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       `tests/test_cong_viec_luot2c.py` (42 điểm) + cả bộ qua; Edge 2 cỡ màn hình (Timeline, bộ lọc loại, Tổng quan, nhân viên Tất cả / Của tôi)
       0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3 viết lại + 4 ảnh.
 
+- [x] **06/12/2026 — Lượt 2D: Lịch hẹn (công việc dạng lịch) → VERSION 0.4.3** (Claude). API `/api/cong-viec/lich?tu=&den=` (ngày VN, tối đa 62 ngày,
+      ≤1.500 việc, bỏ việc Huỷ trừ khi lọc Huỷ, dùng chung bộ lọc Timeline trừ lọc thời gian). Giao diện tab **Lịch**: Tháng (lưới 6 tuần, 3 việc / ô
+      + "+n việc nữa") · Tuần / Ngày (lưới giờ, việc trùng giờ chia làn, cuộn sẵn tới 7:00) · Danh sách (theo tháng, nhóm ngày). Bấm ô trống → form
+      thêm việc điền sẵn giờ (`#/cong-viec/them/t<ngày>T<giờ>`). Mọi phép tính ngày theo giờ VN, không phụ thuộc múi giờ máy. Google Calendar để sau
+      (đúng đặc tả). Kiểm: `tests/test_cong_viec_luot2d.py` (12 điểm: biên ngày 23:30 giờ VN, việc nhiều ngày, Huỷ, giới hạn khoảng) + cả bộ qua; Edge
+      2 cỡ màn hình (Tháng, Tuần, bấm 20:00 → form 20:00, Danh sách) 0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3b + 3 ảnh.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần
