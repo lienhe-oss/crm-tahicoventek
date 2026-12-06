@@ -301,6 +301,8 @@ def chi_tiet(s: Session, nd: NguoiDangDung, cv: CongViec) -> dict:
     d["tep"] = ds_tep(s, cv)
     from . import du_an as DA
     d["du_an"] = DA.ten_du_an(s, nd, {cv.du_an_id}).get(cv.du_an_id) if cv.du_an_id else None
+    from . import quy_trinh as QT
+    d["quy_trinh"] = QT.ten_quy_trinh(s, cv.quy_trinh_id)
     d["so_trao_doi"] = s.scalar(select(func.count()).select_from(TraoDoiCV).where(TraoDoiCV.cong_viec_id == cv.id,
                                                                                   TraoDoiCV.loai == "ghi_chu"))
     return d

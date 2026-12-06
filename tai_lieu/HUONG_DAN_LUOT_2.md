@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN
 
-> Bản 0.4.4 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.4.5 · cập nhật 06/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot2/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -154,6 +154,31 @@ Dự án = **nhóm nhiều công việc cùng một mục tiêu** (vd: lắp đ�
 
 ![Việc quan trọng trong dự án](anh/luot2/may_tinh_37_viec_trong_du_an.png)
 ![Tổng quan có khối Công việc quan trọng](anh/luot2/may_tinh_40_tong_quan_quan_trong.png)
+
+## 3e. Quy trình mẫu
+
+Việc lặp lại nhiều phòng cùng làm (vd **Bán hàng lắp đặt**: Duyệt phiếu xuất kho — Kế toán → Kế toán xuất hàng → In đơn và xuất kho — Kho →
+Kỹ thuật kiểm tra → Giao hàng — Kho → Kỹ thuật lắp đặt → Kinh doanh xác nhận) — tạo 1 lần ra **1 việc cha + mỗi bước 1 việc con**.
+
+**Dùng mẫu** (ai thêm được công việc): Công việc → Tổng quan → **+ Theo quy trình mẫu** (hoặc nút cùng tên ở tab Công việc của khách /
+trang dự án — khách / dự án được điền sẵn) → **Dùng mẫu này**:
+- Đặt tên việc cha, giờ **bắt đầu**, **người điều phối** (theo dõi việc cha, mặc định là mình), khách, dự án, ★, ghi chú.
+- Cột phải: từng bước với **người làm** gợi ý sẵn (người cố định của bước → trưởng phòng của phòng ban → người đầu tiên trong phòng →
+  chính mình). Đổi được từng bước. Giờ từng bước tự tính: bước sau bắt đầu khi bước trước hết hạn.
+- Bấm **Tạo công việc** → mở việc cha ở tab Việc con. Người làm các bước được thêm làm **người liên quan** của việc cha (thấy cả quy trình);
+  khách hàng gắn vào việc cha. Trang việc cha ghi dòng **Quy trình mẫu**.
+
+**Sửa mẫu** (Quản trị / người có quyền Cài đặt CRM — Sửa): Cài đặt → **Quy trình mẫu** → **+ Thêm quy trình mẫu** hoặc **Sửa**:
+- Tên, **nhóm quy trình** (gom mẫu cùng nhóm), loại cho việc cha, mô tả (thành nội dung việc cha), **Ẩn** (nhân viên không thấy).
+- Các bước (tối đa 30): tên · phòng ban · người cố định (để "Theo phòng ban" thì lúc áp mới chọn người) · **hạn** (giờ / ngày) · loại ·
+  hướng dẫn cho người làm. Nút ↑ ↓ đổi thứ tự, ✕ bỏ bước. Cả quy trình tối đa 1 năm.
+- Sửa / xoá mẫu không ảnh hưởng công việc đã tạo.
+- Mẫu "Bán hàng lắp đặt" có sẵn để làm ví dụ — **hạn từng bước là số đặt tạm** (4 giờ / 1 ngày), Quản trị sửa lại cho đúng thực tế.
+
+![Chọn quy trình mẫu](anh/luot2/may_tinh_43_chon_quy_trinh.png)
+![Áp quy trình](anh/luot2/may_tinh_44_ap_quy_trinh.png)
+![Việc cha + 7 việc con](anh/luot2/may_tinh_45_viec_theo_quy_trinh.png)
+![Sửa quy trình mẫu](anh/luot2/may_tinh_41_sua_quy_trinh_mau.png)
 
 ## 4. Tab Công việc ở trang khách
 

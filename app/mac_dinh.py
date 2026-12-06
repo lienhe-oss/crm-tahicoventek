@@ -65,6 +65,7 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
         s.add(MauTraoDoi(cong_ty_id=ct.id, ten=t, noi_dung=nd))
     s.flush()
     _cong_viec_mac_dinh(s, ct.id)
+    tao_quy_trinh_mau(s, ct.id)
     ct.muc_nang_cap = MUC_NANG_CAP  # công ty mới đã có đủ quyền mặc định mới nhất
     return ct
 
@@ -104,8 +105,28 @@ def bo_sung_luot_2(s: Session):
 
 # 06/12/2026 Lượt 2E: mức nâng cấp quyền mặc định. Mỗi mức = 1 lần thêm dòng quyền MỚI cho nhóm mặc định (theo tên) chưa có dòng đó;
 # đã áp thì ghi CongTy.muc_nang_cap, không áp lại (Quản trị bỏ quyền đi rồi thì không bị thêm lại khi khởi động).
-MUC_NANG_CAP = 2
+MUC_NANG_CAP = 3
 NANG_CAP_QUYEN = {2: ("du_an",)}
+
+# 06/12/2026 Lượt 2F: quy trình mẫu ví dụ (KE_HOACH_DAY_DU 4.1). Hạn từng bước là số đặt tạm — Quản trị sửa ở Cài đặt → Quy trình mẫu.
+QUY_TRINH_MAU = [("Bán hàng", "Bán hàng lắp đặt", "Đơn bán có lắp đặt: từ duyệt phiếu xuất kho tới kinh doanh xác nhận với khách.", [
+    ("Duyệt phiếu xuất kho", "P. KẾ TOÁN", 4, "gio"), ("Kế toán xuất hàng", "P. KẾ TOÁN", 4, "gio"),
+    ("In đơn và xuất kho", "KHO - VẬN", 4, "gio"), ("Kỹ thuật kiểm tra hàng", "P. KỸ THUẬT", 1, "ngay"),
+    ("Giao hàng", "KHO - VẬN", 1, "ngay"), ("Kỹ thuật lắp đặt / hướng dẫn", "P. KỸ THUẬT", 1, "ngay"),
+    ("Kinh doanh xác nhận với khách", "P. KINH DOANH", 4, "gio")])]
+
+
+def tao_quy_trinh_mau(s: Session, cong_ty_id: int):
+    """Thêm quy trình mẫu ví dụ nếu công ty chưa có mẫu nào (phòng ban không có thì bước đó để trống phòng)."""
+    from .models import QuyTrinhMau
+    if s.scalar(select(QuyTrinhMau.id).where(QuyTrinhMau.cong_ty_id == cong_ty_id)):
+        return
+    phong = {b.ten: b.id for b in s.scalars(select(BoPhan).where(BoPhan.cong_ty_id == cong_ty_id))}
+    for nhom, ten, mo_ta, buoc in QUY_TRINH_MAU:
+        s.add(QuyTrinhMau(cong_ty_id=cong_ty_id, nhom=nhom, ten=ten, mo_ta=mo_ta, buoc=[
+            {"ten": t, "bo_phan_id": phong.get(p), "nguoi_id": None, "loai_id": None, "han_so": n, "han_dv": dv, "noi_dung": ""}
+            for t, p, n, dv in buoc]))
+    s.flush()
 
 
 def bo_sung_quyen(s: Session):
@@ -118,6 +139,8 @@ def bo_sung_quyen(s: Session):
                 them = {k: v for k, v in (mac.get(n.ten) or {}).items() if k in dong and k not in (n.quyen or {})}
                 if them:
                     n.quyen = dict(n.quyen or {}, **them)
+            if muc == 3:
+                tao_quy_trinh_mau(s, ct.id)
         ct.muc_nang_cap = MUC_NANG_CAP
     s.flush()
 

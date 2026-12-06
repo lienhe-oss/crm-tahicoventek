@@ -443,6 +443,8 @@ class CongViec(Base):
     nguoi_giao_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
     sao: Mapped[int | None] = mapped_column(Integer, nullable=True)
     quan_trong: Mapped[bool | None] = mapped_column(Boolean, default=False, nullable=True)  # 06/12/2026 Lượt 2E (bù 2C): đánh dấu quan trọng
+    # 06/12/2026 Lượt 2F: việc cha tạo bằng "Áp quy trình mẫu" nhớ mẫu nào (hiện ở trang việc).
+    quy_trinh_id: Mapped[int | None] = mapped_column(ForeignKey("quy_trinh_mau.id"), nullable=True)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xong_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -504,6 +506,25 @@ class TepCV(Base):
 
 
 # 06/12/2026 Lượt 2E: dự án (thư mục -> dự án; dự án riêng tư chỉ người tham gia + người có "Xem tất cả" dự án thấy).
+class QuyTrinhMau(Base):
+    """06/12/2026 Lượt 2F: quy trình mẫu — các bước (tên, phòng ban / người làm mặc định, hạn giờ / ngày sau bước trước).
+    Áp mẫu -> 1 việc cha + mỗi bước 1 việc con. Bước lưu dạng danh sách JSON:
+    [{"ten", "bo_phan_id", "nguoi_id", "loai_id", "han_so", "han_dv": "gio" | "ngay", "noi_dung"}]."""
+    __tablename__ = "quy_trinh_mau"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    nhom: Mapped[str] = mapped_column(String(120), default="")
+    ten: Mapped[str] = mapped_column(String(255))
+    mo_ta: Mapped[str] = mapped_column(Text, default="")
+    loai_id: Mapped[int | None] = mapped_column(ForeignKey("loai_cong_viec.id"), nullable=True)
+    buoc: Mapped[list] = mapped_column(JSON, default=list)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+    tao_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class ThuMucDuAn(Base):
     __tablename__ = "thu_muc_du_an"
     id: Mapped[int] = mapped_column(primary_key=True)

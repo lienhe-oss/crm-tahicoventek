@@ -176,6 +176,17 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       Kiểm: `tests/test_cong_viec_luot2e.py` (48 điểm) + cả bộ qua; Edge 2 cỡ màn hình (tạo thư mục → dự án → thêm việc ★ từ dự án →
       tệp → Tổng quan → lọc Quan trọng) 0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3c, 3d + 4 ảnh.
 
+- [x] **06/12/2026 — Lượt 2F: Quy trình mẫu → VERSION 0.4.5** (Claude). Bảng `QuyTrinhMau` (nhóm, tên, mô tả, loại việc cha, ẩn, xoá mềm,
+      các bước dạng JSON: tên · phòng ban · người cố định · loại · hạn giờ/ngày · hướng dẫn; tối đa 30 bước, tổng ≤ 1 năm); cột
+      `CongViec.quy_trinh_id`. Quản lý mẫu: quyền Cài đặt CRM ô Sửa (`app/quy_trinh.py`, Cài đặt → Quy trình mẫu). Áp mẫu
+      (`POST /api/quy-trinh-mau/{id}/ap`, ai thêm được công việc): việc cha (người điều phối, khách, dự án, ★) + mỗi bước 1 việc con nối
+      tiếp (bước sau bắt đầu khi bước trước hết hạn); người làm gợi ý: người cố định → trưởng phòng → người đầu tiên trong phòng → người áp;
+      người làm các bước = người liên quan việc cha. Loại công việc bị ẩn sau này thì áp vẫn chạy (bỏ loại). Áp lỗi giữa chừng không để lại việc
+      dở dang (cả lệnh huỷ). Mẫu ví dụ "Bán hàng lắp đặt" 7 bước theo KE_HOACH_DAY_DU 4.1 — **hạn từng bước là số đặt tạm**, công ty mới có sẵn,
+      CSDL cũ thêm 1 lần (`muc_nang_cap` 3, chỉ khi chưa có mẫu nào). Nút "+ Theo quy trình mẫu" ở Tổng quan, tab Công việc của khách, trang dự án.
+      Kiểm: `tests/test_cong_viec_luot2f.py` (46 điểm) + cả bộ qua; Edge 2 cỡ màn hình (thêm mẫu 2 bước ở Cài đặt → chọn mẫu → áp 7 bước →
+      việc cha có 7 việc con nối giờ) 0 lỗi JS, đã xem ảnh. Tài liệu HUONG_DAN_LUOT_2 mục 3e + 4 ảnh.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

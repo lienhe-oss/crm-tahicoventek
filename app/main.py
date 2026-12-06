@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -700,6 +700,39 @@ def tai_tep_du_an(did: int, tid: int, nd=Depends(nguoi), s: Session = Depends(ph
 def xoa_tep_du_an(did: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     DA.xoa_tep(s, nd, DA.lay(s, nd, did), tid)
     return {"ok": True}
+
+
+# 06/12/2026 Lượt 2F: quy trình mẫu
+@app.get("/api/quy-trinh-mau")
+def ds_quy_trinh(ca_an: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return QT.danh_sach(s, nd, ca_an)
+
+
+@app.post("/api/quy-trinh-mau")
+def tao_quy_trinh(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return QT.qt_dict(s, nd, QT.luu(s, nd, body))
+
+
+@app.get("/api/quy-trinh-mau/{qid}")
+def xem_quy_trinh(qid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return QT.qt_dict(s, nd, QT.lay(s, nd, qid), goi_y=True)
+
+
+@app.put("/api/quy-trinh-mau/{qid}")
+def sua_quy_trinh(qid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return QT.qt_dict(s, nd, QT.luu(s, nd, body, QT.lay(s, nd, qid)))
+
+
+@app.delete("/api/quy-trinh-mau/{qid}")
+def xoa_quy_trinh(qid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    QT.xoa(s, nd, QT.lay(s, nd, qid))
+    return {"ok": True}
+
+
+@app.post("/api/quy-trinh-mau/{qid}/ap")
+def ap_quy_trinh(qid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    cha, con = QT.ap(s, nd, QT.lay(s, nd, qid), body)
+    return {"id": cha.id, "ma": cha.ma, "con": con}
 
 
 @app.get("/api/suc-khoe")
