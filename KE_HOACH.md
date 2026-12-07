@@ -298,6 +298,19 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Sửa thêm: tiền cơ hội (3B) đổi sang BigInteger — PostgreSQL Integer chỉ tới ~2,1 tỷ đồng, đơn dự án lớn sẽ tràn. Bảng tiền mới đều BigInteger.
   - Kiểm: `tests/test_san_pham_luot4a.py` + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 75–78). Tài liệu mới `tai_lieu/HUONG_DAN_LUOT_4.md`.
 
+- [x] **08/12/2026 — Lượt 4B: đơn hàng bán + quy trình duyệt → VERSION 0.6.1** (Claude). Đặc tả `DAC_TA_LUOT_4.md` mục 4B.
+  - Bảng mới: `don_hang`, `dong_ban` (dòng sản phẩm dùng chung đơn + báo giá 4D), `ky_thanh_toan`, `trao_doi_ban`; công ty thêm bộ đếm DH / BG + `cau_hinh_ban`.
+  - `app/don_hang.py`: MỌI phép tính tiền ở máy chủ (dòng: SL × giá − CK %/đ + VAT; đơn: − CK đơn + VAT đơn + phí vận chuyển + phí lắp đặt),
+    làm tròn .5 lên (Python round() làm tròn về số chẵn -> lệch 1đ với xem trước). Kỳ thanh toán: % tự ra tiền, số lẻ dồn kỳ cuối, tổng phải = tổng cộng.
+  - Bắt buộc: khách (không Hộp chờ), người thực hiện, nguồn đơn, phương thức TT, ≥1 dòng. Nhân viên chỉ đứng tên mình; phòng ban -> người trong phòng; Xem tất cả -> mọi người.
+  - Phạm vi xem / sửa / huỷ theo quyền "Đơn hàng bán" + "của phòng ban trực thuộc". Duyệt cần ô Duyệt; hủy cần ô Xoá + lý do; không hủy đơn đã có tiền thu (4C).
+  - Cài đặt → Quy trình duyệt (bán hàng): Dùng duyệt đơn (mặc định bật) · Không cho sửa đơn đã duyệt · Người tạo không được tự duyệt (mặc định tắt).
+  - Giá mua chụp lúc lên đơn (đổi giá sản phẩm không đổi giá vốn đơn cũ); lợi nhuận gộp chỉ quyền "Lợi nhuận ĐH". Đơn hệ thống tạo: người tạo = "Hệ thống".
+  - Giao diện (`static/ban_hang.js`): danh sách 7 tab + tìm / lọc + dòng Tổng; form (tìm khách + thêm nhanh khách, tìm sản phẩm đang bán, dòng tự do, xem trước tiền,
+    mẫu cọc 30/70); chi tiết (Duyệt / Hoàn thành / Sửa / Sao chép / Hủy, quy trình, kỳ, trao đổi, nhật ký). Xoá nguồn đơn / HTTT đang dùng = ẩn.
+  - Lỗi bắt được khi thử Edge: `homNayVN` khai báo trùng ở ban_hang.js và app.js -> cả giao diện không chạy. Từ nay kiểm trùng tên giữa 2 tệp mỗi lần sửa.
+  - Kiểm: `tests/test_don_hang_luot4b.py` (≈55 điểm) + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 79–82).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

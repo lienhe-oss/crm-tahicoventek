@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN
 
-> Bản 0.6.0 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.6.1 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot4/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -12,9 +12,9 @@ Menu trái **Bán hàng** có các tab:
 
 - **Sản phẩm**: danh sách hàng hoá / dịch vụ công ty bán (mục 2).
 - **Báo giá** (sắp có — phần 4D).
-- **Đơn hàng** (sắp có — phần 4B).
+- **Đơn hàng**: đơn hàng bán (mục 3). Bấm menu Bán hàng sẽ mở thẳng Đơn hàng (ai không có quyền đơn hàng thì mở Sản phẩm).
 
-Ai thấy tab nào là theo **nhóm quyền** (mục 4).
+Ai thấy tab nào là theo **nhóm quyền** (mục 5).
 
 ## 2. Sản phẩm
 
@@ -35,7 +35,7 @@ Ai thấy tab nào là theo **nhóm quyền** (mục 4).
 ![Form sản phẩm](anh/luot4/may_tinh_76_form_san_pham.png)
 
 - **Mã sản phẩm\*** (không trùng với sản phẩm khác, không phân biệt hoa thường) · **Tên sản phẩm\***.
-- **Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)**: chọn từ danh mục (mục 3). Thiếu thì nhờ bộ phận Quản trị thêm.
+- **Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)**: chọn từ danh mục (mục 4). Thiếu thì nhờ bộ phận Quản trị thêm.
 - **Mô tả ngắn** (hiện dưới tên trong danh sách) · **Mô tả**. Dán chữ có mã HTML từ web vào thì hệ thống tự bỏ mã, giữ chữ.
 - **Giá**: bán lẻ · bán buôn · bán online · **giá mua** (chỉ người có quyền "Lợi nhuận ĐH" thấy và sửa). Gõ số, ô tự thêm dấu chấm.
 - **VAT (%)**: để trống = không chịu thuế.
@@ -57,7 +57,65 @@ Ai thấy tab nào là theo **nhóm quyền** (mục 4).
 - Mã lặp 2 lần trong cùng tệp: dòng sau báo lỗi.
 - **Tải Excel**: tải đúng danh sách đang lọc (cần quyền "Download sản phẩm"). Có ghi nhật ký.
 
-## 3. ⚙ Danh mục bán hàng (Cài đặt)
+## 3. Đơn hàng bán
+
+### Danh sách đơn hàng
+
+![Danh sách đơn hàng](anh/luot4/may_tinh_82_ds_don_hang.png)
+
+- **Tab** (có số đếm): Tất cả · Chờ duyệt · Đã duyệt · Đã hủy · Chưa thanh toán · Đã thanh toán · Đã hoàn thành.
+  ("Chưa thanh toán" không tính đơn đã hủy.) Tab **Đã thu trong kỳ** và **Kỳ thanh toán** có ở phần Thanh toán (sắp có — 4C).
+- **Tìm**: mã đơn · tên / SĐT / mã khách · mã vận đơn.
+- **Lọc**: ngày đặt từ – đến · người thực hiện · nguồn đơn. Nút **Bỏ lọc** xoá hết điều kiện.
+- Cuối bảng có dòng **Tổng**: tổng cộng · đã thu · còn lại của các đơn đang lọc.
+- Mỗi đơn có 2 nhãn: **trạng thái duyệt** (Chờ duyệt / Đã duyệt / Đã hoàn thành / Đã hủy) và **thanh toán** (Chưa / Một phần / Đã thanh toán).
+
+**Ai thấy đơn nào** (theo nhóm quyền):
+- Có ô **Xem tất cả** ở dòng "Đơn hàng bán" → mọi đơn.
+- Không có → đơn mình **thực hiện** hoặc mình **tạo**; có thêm quyền "Đơn hàng bán của phòng ban trực thuộc" → cả đơn của người trong phòng mình và phòng con.
+
+### Thêm đơn hàng
+
+![Form đơn hàng](anh/luot4/may_tinh_80_form_don_hang.png)
+
+Bấm **+ Thêm đơn hàng**, điền theo thứ tự:
+
+1. **Thông tin khách hàng**: gõ tên / SĐT / mã khách rồi chọn. Khách chưa có → **+ Thêm nhanh khách** (tên + SĐT + địa chỉ; khách mới do mình phụ trách).
+   Khách trong Hộp chờ (chưa có SĐT) chưa lên đơn được.
+2. **Thông tin đơn hàng**: mã đơn **tự sinh** khi lưu (DH/2026/000001) · ngày đặt (mặc định hôm nay) · **Người thực hiện\*** · **Nguồn đơn\*** · mã vận đơn ·
+   địa chỉ giao (tự điền địa chỉ khách, sửa được).
+   - Nhân viên chỉ chọn được **chính mình** làm người thực hiện; trưởng nhóm chọn được người trong phòng mình; Sales Admin / người Xem tất cả chọn được mọi người.
+3. **Sản phẩm**: mỗi dòng gõ mã / tên ở ô "Mã sản phẩm" rồi chọn → máy tự điền tên, đơn vị, **giá bán lẻ**, VAT (sửa được, vd đổi sang giá buôn).
+   Danh sách gợi ý hiện cả giá lẻ và giá buôn; chỉ hiện sản phẩm **đang bán**.
+   - Hàng / dịch vụ không có trong danh mục (vd công lắp đặt): để trống ô mã, gõ thẳng tên + đơn giá.
+   - **Chiết khấu** từng dòng: chọn **%** hoặc **đ**. **VAT %** để trống = không chịu thuế.
+   - **Thành tiền** = SL × đơn giá − chiết khấu + VAT.
+4. **Thanh toán**: **Phương thức\*** · chiết khấu đơn (% hoặc đ) · VAT đơn (%) · phí vận chuyển · phí lắp đặt.
+   **Tổng cộng** = tổng tiền hàng − chiết khấu đơn + VAT đơn + phí vận chuyển + phí lắp đặt. Số trên màn hình là xem trước; **máy chủ tính lại khi lưu** (đúng tới từng đồng).
+5. **Kỳ thanh toán** (không bắt buộc): để trống = thanh toán 1 lần. Nút **Mẫu: cọc 30% / giao 70%** điền nhanh 2 kỳ.
+   - Nhập **%** thì máy tự ra số tiền (số lẻ dồn vào kỳ cuối); để trống % thì gõ số tiền.
+   - **Tổng các kỳ phải bằng tổng cộng** — dòng dưới bảng báo ✓ khi khớp. Không khớp thì không lưu được.
+6. **Điều khoản** · **Ghi chú** → bấm **Tạo đơn hàng**.
+
+Trang khách có thêm dòng trao đổi "Tạo đơn hàng DH/… — số tiền".
+
+### Chi tiết đơn
+
+![Chi tiết đơn hàng](anh/luot4/may_tinh_81_chi_tiet_don.png)
+
+- Nút (chỉ hiện nút mình được bấm):
+  - **✓ Duyệt**: đơn Chờ duyệt; người có ô **Duyệt** ở dòng "Đơn hàng bán".
+  - **Hoàn thành**: đơn Đã duyệt → Đã hoàn thành (khi đã giao xong).
+  - **Sửa**: đơn Chờ duyệt / Đã duyệt (trừ khi Cài đặt bật "Không cho sửa đơn đã duyệt"). Sửa số lượng / giá thì tổng và các kỳ % tự tính lại.
+  - **Sao chép**: mở form đơn mới điền sẵn khách + sản phẩm + thanh toán (ngày đặt = hôm nay).
+  - **Hủy đơn**: bắt buộc ghi **lý do**; cần ô **Xoá** ở dòng "Đơn hàng bán". Đơn hủy vẫn giữ ở tab "Đã hủy", không sửa được nữa.
+- Cột trái: thông tin đơn · bảng sản phẩm · tổng cộng · đã thu · còn phải thu · **trao đổi** (ghi chú nội bộ về đơn + dòng hệ thống: tạo, duyệt, hủy…).
+- Cột phải: **Quy trình** (Tạo → Duyệt → Hoàn thành, ai làm, lúc nào) · **Kỳ thanh toán** · **Nhật ký** (bấm để mở: ai sửa gì, trước → sau).
+- Người có quyền **"Lợi nhuận ĐH"** thấy thêm cột **Giá mua** và khung **Lợi nhuận gộp** = doanh thu thuần (trước VAT, đã trừ chiết khấu) − giá vốn.
+  Giá mua được **chụp lúc lên đơn**: sau này đổi giá mua sản phẩm, đơn cũ vẫn giữ giá vốn cũ.
+- Đơn do hệ thống tự tạo (sau này: từ web / sàn) đứng tên người tạo **"Hệ thống"**.
+
+## 4. ⚙ Danh mục bán hàng (Cài đặt)
 
 ![Nhóm sản phẩm](anh/luot4/may_tinh_75_nhom_san_pham.png)
 
@@ -76,8 +134,23 @@ Cài đặt có thêm 6 danh mục:
 - Phần mềm cũ để lẫn: thương hiệu nằm ở 3 chỗ (nhóm, hãng, xuất xứ), "Đài Loan" nằm trong đơn vị tính. Ở đây mỗi thứ 1 chỗ.
 - Xoá mục đang có sản phẩm dùng thì mục đó chỉ bị **ẩn** (sản phẩm cũ vẫn giữ). Nhóm còn nhóm con cũng chỉ ẩn.
 - Nhóm cha không được là chính nó hoặc nhóm con của nó.
+- Xoá **nguồn đơn / hình thức thanh toán** đang có đơn dùng cũng chỉ **ẩn**: đơn mới không chọn được nữa, đơn cũ vẫn giữ và vẫn sửa được.
 
-## 4. ⚙ Quyền (Cài đặt → Phân quyền)
+### ⚙ Quy trình duyệt (bán hàng)
+
+![Quy trình duyệt](anh/luot4/may_tinh_79_quy_trinh_ban.png)
+
+Cài đặt → **Quy trình duyệt (bán hàng)** (cần quyền Cài đặt CRM):
+
+| Tuỳ chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| **Dùng duyệt đơn hàng** | Bật | Tắt thì đơn tạo xong là **Đã duyệt** luôn. |
+| **Không cho sửa đơn đã duyệt** | Tắt | Bật thì đơn đã duyệt không ai sửa được (muốn đổi: hủy, tạo đơn mới). |
+| **Người tạo không được tự duyệt** | Tắt | Bật thì người tạo / người thực hiện không duyệt được đơn của chính mình. Phần mềm cũ có chuyện Sales tự tạo rồi tự duyệt trong 1 phút. |
+
+Ai được duyệt = ô **Duyệt** ở dòng "Đơn hàng bán" trong bảng quyền (mặc định: Ban Giám Đốc, Sales Admin, Trưởng nhóm kinh doanh, Kế toán).
+
+## 5. ⚙ Quyền (Cài đặt → Phân quyền)
 
 Bảng quyền có thêm, đúng thứ tự phần mềm cũ:
 

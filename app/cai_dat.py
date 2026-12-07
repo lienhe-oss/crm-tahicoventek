@@ -13,7 +13,7 @@ from . import quyen as Q
 from .bao_mat import NguoiDangDung, bam_mat_khau, kiem_do_manh
 from . import khach as K
 from .khach import _he_thong, ghi_nhat_ky
-from .models import (DonViTinh, HinhThucTT, NguonDon, NhomSanPham, SanPham, ThuongHieu, XuatXu)
+from .models import (DonHang, DonViTinh, HinhThucTT, NguonDon, NhomSanPham, SanPham, ThuongHieu, XuatXu)
 from .models import (KIEU_TRUONG, BoPhan, CoHoi, CongTy, CongViec, GiaiDoan, KhachHang, KhachNguon, LoaiCongViec, LyDoThatBai, MauTraLoiCV,
                      MauTraoDoi, MoHinhKhach, NguoiDung, NguonKhach, NhomKhach, NhomQuyen, ThanhVien, TruongRieng, bay_gio)
 
@@ -218,7 +218,7 @@ def xoa_danh_muc(s: Session, nd: NguoiDangDung, ten: str, id_: int):
     cot = {"giai_doan": KhachHang.giai_doan_id, "nguon": KhachHang.nguon_id, "nhom": KhachHang.nhom_id,
            "mo_hinh": KhachHang.mo_hinh_id, "loai_cong_viec": CongViec.loai_id, "ly_do_that_bai": CoHoi.ly_do_id,
            "nhom_san_pham": SanPham.nhom_id, "thuong_hieu": SanPham.thuong_hieu_id, "xuat_xu": SanPham.xuat_xu_id,
-           "don_vi_tinh": SanPham.don_vi_id}.get(ten)
+           "don_vi_tinh": SanPham.don_vi_id, "nguon_don": DonHang.nguon_don_id, "hinh_thuc_tt": DonHang.hinh_thuc_tt_id}.get(ten)  # 4B: đơn hàng
     dang_dung = cot is not None and s.scalar(select(func.count()).where(cot == id_)) > 0
     if ten == "nhom_san_pham":
         dang_dung = dang_dung or s.scalar(select(func.count()).select_from(NhomSanPham).where(NhomSanPham.cha_id == id_)) > 0

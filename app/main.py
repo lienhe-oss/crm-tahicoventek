@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -1076,6 +1076,66 @@ def xoa_anh_san_pham(sid: int, nd=Depends(nguoi), s: Session = Depends(phien_db,
     sp = SP.lay(s, nd, sid)
     SP.xoa_anh(s, nd, sp)
     return SP.sp_dict(nd, sp)
+
+
+# ================================================================ 08/12/2026 Lượt 4B: đơn hàng bán + quy trình duyệt
+def _dh_day_du(s: Session, nd, dh) -> dict:
+    d = DH.dh_dict(s, nd, dh, DH._khach_gon(s, {dh.khach_id}).get(dh.khach_id), day_du=True)
+    d["trao_doi"] = DH.ds_trao_doi(s, dh.cong_ty_id, "don", dh.id)
+    d["nhat_ky"] = DH.nhat_ky(s, dh.cong_ty_id, "don_hang", dh.id)
+    return d
+
+
+@app.get("/api/quy-trinh-ban")
+def xem_quy_trinh_ban(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DH.quy_trinh(s, nd.cong_ty_id)
+
+
+@app.put("/api/quy-trinh-ban")
+def luu_quy_trinh_ban(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DH.luu_quy_trinh(s, nd, body)
+
+
+@app.get("/api/don-hang")
+def ds_don_hang(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DH.danh_sach(s, nd, dict(request.query_params))
+
+
+@app.post("/api/don-hang")
+def tao_don_hang(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _dh_day_du(s, nd, DH.tao(s, nd, body))
+
+
+@app.get("/api/don-hang/{did}")
+def xem_don_hang(did: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _dh_day_du(s, nd, DH.lay(s, nd, did))
+
+
+@app.put("/api/don-hang/{did}")
+def sua_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _dh_day_du(s, nd, DH.sua(s, nd, DH.lay(s, nd, did), body))
+
+
+@app.post("/api/don-hang/{did}/duyet")
+def duyet_don_hang(did: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _dh_day_du(s, nd, DH.duyet(s, nd, DH.lay(s, nd, did)))
+
+
+@app.post("/api/don-hang/{did}/hoan-thanh")
+def hoan_thanh_don_hang(did: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _dh_day_du(s, nd, DH.hoan_thanh(s, nd, DH.lay(s, nd, did)))
+
+
+@app.post("/api/don-hang/{did}/huy")
+def huy_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _dh_day_du(s, nd, DH.huy(s, nd, DH.lay(s, nd, did), str(body.get("ly_do") or "")))
+
+
+@app.post("/api/don-hang/{did}/trao-doi")
+def trao_doi_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    dh = DH.lay(s, nd, did)
+    DH.them_trao_doi(s, nd, dh, str(body.get("noi_dung") or ""))
+    return {"trao_doi": DH.ds_trao_doi(s, dh.cong_ty_id, "don", dh.id)}
 
 
 # ================================================================ giao diện

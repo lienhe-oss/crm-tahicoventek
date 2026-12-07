@@ -8,8 +8,8 @@ table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{bo
 th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
 li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
 .muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
-</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-37485535">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN</h1>
-<blockquote>Bản 0.6.0 · cập nhật 08/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot4/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Menu Bán hàng</a></li><li><a href="#m-2">2. Sản phẩm</a></li><li><a href="#m-3">3. ⚙ Danh mục bán hàng (Cài đặt)</a></li><li><a href="#m-4">4. ⚙ Quyền (Cài đặt → Phân quyền)</a></li></ul></nav>
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-43787702">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN</h1>
+<blockquote>Bản 0.6.1 · cập nhật 08/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot4/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Menu Bán hàng</a></li><li><a href="#m-2">2. Sản phẩm</a></li><li><a href="#m-3">3. Đơn hàng bán</a></li><li><a href="#m-4">4. ⚙ Danh mục bán hàng (Cài đặt)</a></li><li><a href="#m-5">5. ⚙ Quyền (Cài đặt → Phân quyền)</a></li></ul></nav>
 <hr>
 <h2 id="m-1">1. Menu Bán hàng</h2>
 <p>Menu trái <b>Bán hàng</b> có các tab:</p>
@@ -18,11 +18,11 @@ li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:
 </li><li>
 <b>Báo giá</b> (sắp có — phần 4D).
 </li><li>
-<b>Đơn hàng</b> (sắp có — phần 4B).
+<b>Đơn hàng</b>: đơn hàng bán (mục 3). Bấm menu Bán hàng sẽ mở thẳng Đơn hàng (ai không có quyền đơn hàng thì mở Sản phẩm).
 </li></ul>
-<p>Ai thấy tab nào là theo <b>nhóm quyền</b> (mục 4).</p>
+<p>Ai thấy tab nào là theo <b>nhóm quyền</b> (mục 5).</p>
 <h2 id="m-2">2. Sản phẩm</h2>
-<h3 id="m-88655312">Danh sách sản phẩm</h3>
+<h3 id="m-80237815">Danh sách sản phẩm</h3>
 <p><img src="anh/luot4/may_tinh_78_ds_san_pham.png" alt="Danh sách sản phẩm" title="Danh sách sản phẩm" loading="lazy"></p>
 <ul><li>
 <b>Tab</b>: Tất cả · Mới (thêm trong 30 ngày) · Ngừng bán · Đã xoá. Mỗi tab có số đếm.
@@ -39,12 +39,12 @@ Bấm 1 dòng để mở / sửa sản phẩm.
 </li><li>
 Chưa có cột <b>Tồn kho</b>: VENTEK đang quản lý tồn ở sàn, sẽ nối sau.
 </li></ul>
-<h3 id="m-86325472">Thêm / sửa sản phẩm</h3>
+<h3 id="m-12169379">Thêm / sửa sản phẩm</h3>
 <p><img src="anh/luot4/may_tinh_76_form_san_pham.png" alt="Form sản phẩm" title="Form sản phẩm" loading="lazy"></p>
 <ul><li>
 <b>Mã sản phẩm\</b>* (không trùng với sản phẩm khác, không phân biệt hoa thường) · <b>Tên sản phẩm\</b>*.
 </li><li>
-<b>Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)</b>: chọn từ danh mục (mục 3). Thiếu thì nhờ bộ phận Quản trị thêm.
+<b>Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)</b>: chọn từ danh mục (mục 4). Thiếu thì nhờ bộ phận Quản trị thêm.
 </li><li>
 <b>Mô tả ngắn</b> (hiện dưới tên trong danh sách) · <b>Mô tả</b>. Dán chữ có mã HTML từ web vào thì hệ thống tự bỏ mã, giữ chữ.
 </li><li>
@@ -60,7 +60,7 @@ Nút <b>Lưu và thêm tiếp</b> (khi thêm mới): lưu xong mở ngay form tr
 </li><li>
 <b>Xoá</b>: sản phẩm sang tab "Đã xoá", khôi phục được. Mã của sản phẩm đã xoá dùng lại được cho sản phẩm mới; khi đó muốn khôi phục sản phẩm cũ phải đổi mã sản phẩm mới trước (hệ thống báo rõ).
 </li></ul>
-<h3 id="m-15236722">Nhập / tải Excel</h3>
+<h3 id="m-41206986">Nhập / tải Excel</h3>
 <p><img src="anh/luot4/may_tinh_77_nhap_san_pham.png" alt="Nhập sản phẩm từ Excel" title="Nhập sản phẩm từ Excel" loading="lazy"></p>
 <ol><li>
 Bấm <b>Nhập Excel</b> → tải <b>tệp mẫu</b> → điền mỗi sản phẩm 1 dòng (giữ dòng tên cột).
@@ -78,7 +78,89 @@ Mã lặp 2 lần trong cùng tệp: dòng sau báo lỗi.
 </li><li>
 <b>Tải Excel</b>: tải đúng danh sách đang lọc (cần quyền "Download sản phẩm"). Có ghi nhật ký.
 </li></ul>
-<h2 id="m-3">3. ⚙ Danh mục bán hàng (Cài đặt)</h2>
+<h2 id="m-3">3. Đơn hàng bán</h2>
+<h3 id="m-90807647">Danh sách đơn hàng</h3>
+<p><img src="anh/luot4/may_tinh_82_ds_don_hang.png" alt="Danh sách đơn hàng" title="Danh sách đơn hàng" loading="lazy"></p>
+<ul><li>
+<b>Tab</b> (có số đếm): Tất cả · Chờ duyệt · Đã duyệt · Đã hủy · Chưa thanh toán · Đã thanh toán · Đã hoàn thành.
+ ("Chưa thanh toán" không tính đơn đã hủy.) Tab <b>Đã thu trong kỳ</b> và <b>Kỳ thanh toán</b> có ở phần Thanh toán (sắp có — 4C).
+</li><li>
+<b>Tìm</b>: mã đơn · tên / SĐT / mã khách · mã vận đơn.
+</li><li>
+<b>Lọc</b>: ngày đặt từ – đến · người thực hiện · nguồn đơn. Nút <b>Bỏ lọc</b> xoá hết điều kiện.
+</li><li>
+Cuối bảng có dòng <b>Tổng</b>: tổng cộng · đã thu · còn lại của các đơn đang lọc.
+</li><li>
+Mỗi đơn có 2 nhãn: <b>trạng thái duyệt</b> (Chờ duyệt / Đã duyệt / Đã hoàn thành / Đã hủy) và <b>thanh toán</b> (Chưa / Một phần / Đã thanh toán).
+</li></ul>
+<p><b>Ai thấy đơn nào</b> (theo nhóm quyền):</p>
+<ul><li>
+Có ô <b>Xem tất cả</b> ở dòng "Đơn hàng bán" → mọi đơn.
+</li><li>
+Không có → đơn mình <b>thực hiện</b> hoặc mình <b>tạo</b>; có thêm quyền "Đơn hàng bán của phòng ban trực thuộc" → cả đơn của người trong phòng mình và phòng con.
+</li></ul>
+<h3 id="m-79294514">Thêm đơn hàng</h3>
+<p><img src="anh/luot4/may_tinh_80_form_don_hang.png" alt="Form đơn hàng" title="Form đơn hàng" loading="lazy"></p>
+<p>Bấm <b>+ Thêm đơn hàng</b>, điền theo thứ tự:</p>
+<ol><li>
+<b>Thông tin khách hàng</b>: gõ tên / SĐT / mã khách rồi chọn. Khách chưa có → <b>+ Thêm nhanh khách</b> (tên + SĐT + địa chỉ; khách mới do mình phụ trách).
+ Khách trong Hộp chờ (chưa có SĐT) chưa lên đơn được.
+</li><li>
+<b>Thông tin đơn hàng</b>: mã đơn <b>tự sinh</b> khi lưu (DH/2026/000001) · ngày đặt (mặc định hôm nay) · <b>Người thực hiện\</b>* · <b>Nguồn đơn\</b>* · mã vận đơn ·
+ địa chỉ giao (tự điền địa chỉ khách, sửa được).
+<ul><li>
+Nhân viên chỉ chọn được <b>chính mình</b> làm người thực hiện; trưởng nhóm chọn được người trong phòng mình; Sales Admin / người Xem tất cả chọn được mọi người.
+</li></ul>
+</li><li>
+<b>Sản phẩm</b>: mỗi dòng gõ mã / tên ở ô "Mã sản phẩm" rồi chọn → máy tự điền tên, đơn vị, <b>giá bán lẻ</b>, VAT (sửa được, vd đổi sang giá buôn).
+ Danh sách gợi ý hiện cả giá lẻ và giá buôn; chỉ hiện sản phẩm <b>đang bán</b>.
+<ul><li>
+Hàng / dịch vụ không có trong danh mục (vd công lắp đặt): để trống ô mã, gõ thẳng tên + đơn giá.
+</li><li>
+<b>Chiết khấu</b> từng dòng: chọn <b>%</b> hoặc <b>đ</b>. <b>VAT %</b> để trống = không chịu thuế.
+</li><li>
+<b>Thành tiền</b> = SL × đơn giá − chiết khấu + VAT.
+</li></ul>
+</li><li>
+<b>Thanh toán</b>: <b>Phương thức\</b>* · chiết khấu đơn (% hoặc đ) · VAT đơn (%) · phí vận chuyển · phí lắp đặt.
+ <b>Tổng cộng</b> = tổng tiền hàng − chiết khấu đơn + VAT đơn + phí vận chuyển + phí lắp đặt. Số trên màn hình là xem trước; <b>máy chủ tính lại khi lưu</b> (đúng tới từng đồng).
+</li><li>
+<b>Kỳ thanh toán</b> (không bắt buộc): để trống = thanh toán 1 lần. Nút <b>Mẫu: cọc 30% / giao 70%</b> điền nhanh 2 kỳ.
+<ul><li>
+Nhập <b>%</b> thì máy tự ra số tiền (số lẻ dồn vào kỳ cuối); để trống % thì gõ số tiền.
+</li><li>
+<b>Tổng các kỳ phải bằng tổng cộng</b> — dòng dưới bảng báo ✓ khi khớp. Không khớp thì không lưu được.
+</li></ul>
+</li><li>
+<b>Điều khoản</b> · <b>Ghi chú</b> → bấm <b>Tạo đơn hàng</b>.
+</li></ol>
+<p>Trang khách có thêm dòng trao đổi "Tạo đơn hàng DH/… — số tiền".</p>
+<h3 id="m-14371902">Chi tiết đơn</h3>
+<p><img src="anh/luot4/may_tinh_81_chi_tiet_don.png" alt="Chi tiết đơn hàng" title="Chi tiết đơn hàng" loading="lazy"></p>
+<ul><li>
+Nút (chỉ hiện nút mình được bấm):
+<ul><li>
+<b>✓ Duyệt</b>: đơn Chờ duyệt; người có ô <b>Duyệt</b> ở dòng "Đơn hàng bán".
+</li><li>
+<b>Hoàn thành</b>: đơn Đã duyệt → Đã hoàn thành (khi đã giao xong).
+</li><li>
+<b>Sửa</b>: đơn Chờ duyệt / Đã duyệt (trừ khi Cài đặt bật "Không cho sửa đơn đã duyệt"). Sửa số lượng / giá thì tổng và các kỳ % tự tính lại.
+</li><li>
+<b>Sao chép</b>: mở form đơn mới điền sẵn khách + sản phẩm + thanh toán (ngày đặt = hôm nay).
+</li><li>
+<b>Hủy đơn</b>: bắt buộc ghi <b>lý do</b>; cần ô <b>Xoá</b> ở dòng "Đơn hàng bán". Đơn hủy vẫn giữ ở tab "Đã hủy", không sửa được nữa.
+</li></ul>
+</li><li>
+Cột trái: thông tin đơn · bảng sản phẩm · tổng cộng · đã thu · còn phải thu · <b>trao đổi</b> (ghi chú nội bộ về đơn + dòng hệ thống: tạo, duyệt, hủy…).
+</li><li>
+Cột phải: <b>Quy trình</b> (Tạo → Duyệt → Hoàn thành, ai làm, lúc nào) · <b>Kỳ thanh toán</b> · <b>Nhật ký</b> (bấm để mở: ai sửa gì, trước → sau).
+</li><li>
+Người có quyền <b>"Lợi nhuận ĐH"</b> thấy thêm cột <b>Giá mua</b> và khung <b>Lợi nhuận gộp</b> = doanh thu thuần (trước VAT, đã trừ chiết khấu) − giá vốn.
+ Giá mua được <b>chụp lúc lên đơn</b>: sau này đổi giá mua sản phẩm, đơn cũ vẫn giữ giá vốn cũ.
+</li><li>
+Đơn do hệ thống tự tạo (sau này: từ web / sàn) đứng tên người tạo <b>"Hệ thống"</b>.
+</li></ul>
+<h2 id="m-4">4. ⚙ Danh mục bán hàng (Cài đặt)</h2>
 <p><img src="anh/luot4/may_tinh_75_nhom_san_pham.png" alt="Nhóm sản phẩm" title="Nhóm sản phẩm" loading="lazy"></p>
 <p>Cài đặt có thêm 6 danh mục:</p>
 <table><thead><tr><th>Danh mục</th><th>Ghi chú</th></tr></thead><tbody><tr><td><b>Nhóm sản phẩm</b></td><td>Dạng <b>cây</b> (chọn "Nhóm cha"). Mặc định: Hoá chất · Phụ kiện · Máy móc / thiết bị · Dịch vụ.</td></tr><tr><td><b>Thương hiệu</b></td><td>Mặc định trống.</td></tr><tr><td><b>Xuất xứ</b></td><td>Chỉ ghi <b>quốc gia</b> (Việt Nam, Đài Loan, Đức…), không ghi thương hiệu.</td></tr><tr><td><b>Đơn vị tính</b></td><td>Cái · Bộ · Chai · Can · Thùng · Hộp · Gói · Lít · Kg · Mét · Cuộn · Lần.</td></tr><tr><td><b>Nguồn đơn hàng</b></td><td>Danh mục <b>riêng</b>, khác nguồn khách: Website · Facebook · Zalo · TikTok Shop · Shopee · Sale tự tìm · Khách giới thiệu · Đại lý.</td></tr><tr><td><b>Hình thức thanh toán</b></td><td>Tiền mặt · Chuyển khoản · COD (thu hộ khi giao). Không để 2 mục trùng nghĩa.</td></tr></tbody></table>
@@ -90,8 +172,15 @@ Phần mềm cũ để lẫn: thương hiệu nằm ở 3 chỗ (nhóm, hãng, x
 Xoá mục đang có sản phẩm dùng thì mục đó chỉ bị <b>ẩn</b> (sản phẩm cũ vẫn giữ). Nhóm còn nhóm con cũng chỉ ẩn.
 </li><li>
 Nhóm cha không được là chính nó hoặc nhóm con của nó.
+</li><li>
+Xoá <b>nguồn đơn / hình thức thanh toán</b> đang có đơn dùng cũng chỉ <b>ẩn</b>: đơn mới không chọn được nữa, đơn cũ vẫn giữ và vẫn sửa được.
 </li></ul>
-<h2 id="m-4">4. ⚙ Quyền (Cài đặt → Phân quyền)</h2>
+<h3 id="m-60097854">⚙ Quy trình duyệt (bán hàng)</h3>
+<p><img src="anh/luot4/may_tinh_79_quy_trinh_ban.png" alt="Quy trình duyệt" title="Quy trình duyệt" loading="lazy"></p>
+<p>Cài đặt → <b>Quy trình duyệt (bán hàng)</b> (cần quyền Cài đặt CRM):</p>
+<table><thead><tr><th>Tuỳ chọn</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><b>Dùng duyệt đơn hàng</b></td><td>Bật</td><td>Tắt thì đơn tạo xong là <b>Đã duyệt</b> luôn.</td></tr><tr><td><b>Không cho sửa đơn đã duyệt</b></td><td>Tắt</td><td>Bật thì đơn đã duyệt không ai sửa được (muốn đổi: hủy, tạo đơn mới).</td></tr><tr><td><b>Người tạo không được tự duyệt</b></td><td>Tắt</td><td>Bật thì người tạo / người thực hiện không duyệt được đơn của chính mình. Phần mềm cũ có chuyện Sales tự tạo rồi tự duyệt trong 1 phút.</td></tr></tbody></table>
+<p>Ai được duyệt = ô <b>Duyệt</b> ở dòng "Đơn hàng bán" trong bảng quyền (mặc định: Ban Giám Đốc, Sales Admin, Trưởng nhóm kinh doanh, Kế toán).</p>
+<h2 id="m-5">5. ⚙ Quyền (Cài đặt → Phân quyền)</h2>
 <p>Bảng quyền có thêm, đúng thứ tự phần mềm cũ:</p>
 <ul><li>
 <b>CRM → Bán hàng</b>:
