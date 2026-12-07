@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, chien_dich as CD, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -804,6 +804,40 @@ def chay_luat_nhac(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depen
     except (TypeError, ValueError):
         raise HTTPException(400, "Luật không hợp lệ.")
     return LN.chay_bang_tay(s, nd, body.get("chay_thu", True) is not False, lid)
+
+
+# 07/12/2026 Lượt 3A: chiến dịch
+@app.get("/api/chien-dich")
+def ds_chien_dich(q: str = "", tao_boi_id: int | None = None, da_xoa: bool = False, tg: str = "", tu: str = "", den: str = "",
+                  sap_xep: str = "moi", gon: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CD.ds_gon(s, nd) if gon else CD.danh_sach(s, nd, q, tao_boi_id, da_xoa, tg, tu, den, sap_xep)
+
+
+@app.post("/api/chien-dich")
+def tao_chien_dich(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CD.cd_dict(s, nd, CD.tao(s, nd, body), day_du=True)
+
+
+@app.get("/api/chien-dich/{cid}")
+def xem_chien_dich(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CD.cd_dict(s, nd, CD.lay(s, nd, cid, ca_da_xoa=True), day_du=True)
+
+
+@app.put("/api/chien-dich/{cid}")
+def sua_chien_dich(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CD.cd_dict(s, nd, CD.sua(s, nd, CD.lay(s, nd, cid), body), day_du=True)
+
+
+@app.delete("/api/chien-dich/{cid}")
+def xoa_chien_dich(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CD.xoa(s, nd, CD.lay(s, nd, cid))
+    return {"ok": True}
+
+
+@app.post("/api/chien-dich/{cid}/khoi-phuc")
+def khoi_phuc_chien_dich(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CD.khoi_phuc(s, nd, CD.lay(s, nd, cid, ca_da_xoa=True))
+    return {"ok": True}
 
 
 @app.get("/api/suc-khoe")

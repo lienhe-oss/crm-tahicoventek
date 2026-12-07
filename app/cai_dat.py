@@ -13,7 +13,7 @@ from . import quyen as Q
 from .bao_mat import NguoiDangDung, bam_mat_khau, kiem_do_manh
 from . import khach as K
 from .khach import _he_thong, ghi_nhat_ky
-from .models import (KIEU_TRUONG, BoPhan, CongTy, CongViec, GiaiDoan, KhachHang, KhachNguon, LoaiCongViec, MauTraLoiCV,
+from .models import (KIEU_TRUONG, BoPhan, CoHoi, CongTy, CongViec, GiaiDoan, KhachHang, KhachNguon, LoaiCongViec, LyDoThatBai, MauTraLoiCV,
                      MauTraoDoi, MoHinhKhach, NguoiDung, NguonKhach, NhomKhach, NhomQuyen, ThanhVien, TruongRieng, bay_gio)
 
 # Danh mục khách sửa chung 1 kiểu: bảng + các trường được sửa (quyền: Cài đặt CRM).
@@ -27,6 +27,7 @@ DANH_MUC = {
     # 06/12/2026 Lượt 2A
     "loai_cong_viec": (LoaiCongViec, ("ten", "bo_phan_id", "mau", "thu_tu", "an")),
     "mau_tra_loi_cv": (MauTraLoiCV, ("ten", "noi_dung")),
+    "ly_do_that_bai": (LyDoThatBai, ("ten", "thu_tu", "an")),  # 07/12/2026 Lượt 3A
 }
 GIOI_TINH = ("nam", "nu", "khac")
 
@@ -188,7 +189,7 @@ def xoa_danh_muc(s: Session, nd: NguoiDangDung, ten: str, id_: int):
     if not o or o.cong_ty_id != nd.cong_ty_id:
         raise HTTPException(404, "Không tìm thấy.")
     cot = {"giai_doan": KhachHang.giai_doan_id, "nguon": KhachHang.nguon_id, "nhom": KhachHang.nhom_id,
-           "mo_hinh": KhachHang.mo_hinh_id, "loai_cong_viec": CongViec.loai_id}.get(ten)
+           "mo_hinh": KhachHang.mo_hinh_id, "loai_cong_viec": CongViec.loai_id, "ly_do_that_bai": CoHoi.ly_do_id}.get(ten)
     dang_dung = cot is not None and s.scalar(select(func.count()).where(cot == id_)) > 0
     if ten == "nguon":
         dang_dung = dang_dung or s.scalar(select(func.count()).select_from(KhachNguon).where(KhachNguon.nguon_id == id_)) > 0

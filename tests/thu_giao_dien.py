@@ -26,6 +26,7 @@ from app.models import BoPhan, NhomQuyen, ThanhVien  # noqa: E402
 ANH = Path(sys.argv[1] if len(sys.argv) > 1 else Path(TMP, "anh"))
 ANH.mkdir(parents=True, exist_ok=True)
 CONG = 8199
+DU_KIEN_400 = ("/api/luat-nhac",)  # các bước cố ý gửi dữ liệu sai để thử bị chặn
 MK = "matkhau123"
 
 
@@ -97,7 +98,10 @@ def main():
                              ("dien_thoai", {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True})):
             trang = tr.new_page(**kho, locale="vi-VN")
             trang.on("pageerror", lambda e: loi.append(f"[{ten_kho}] lỗi JS: {e}"))
-            trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text}") if m.type == "error" else None)
+            # 07/12/2026: lỗi 400 CỐ Ý (bước 2H gõ biến lạ -> bị chặn) không tính là lỗi; mọi lỗi khác vẫn tính.
+            trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text} {(m.location or {}).get('url', '')}")
+                     if m.type == "error" and not ("status of 400" in m.text and (m.location or {}).get("url", "").endswith(DU_KIEN_400)) else None)
+            trang.on("response", lambda r: print(f"[{ten_kho}] {r.status} {r.request.method} {r.url}") if r.status >= 400 else None)
             dang_nhap(trang, goc, "quantri", ten_kho + "_qt")
             trang.screenshot(path=ANH / f"{ten_kho}_1_danh_sach.png", full_page=True)
             trang.click("tbody tr >> nth=0")
@@ -633,6 +637,44 @@ def main():
             trang.screenshot(path=ANH / f"{ten_kho}_50_luat_nhac.png", full_page=True)
             trang.uncheck(f"tr:has-text('{ten_luat}') input[type=checkbox]")
             trang.wait_for_selector(f"tr:has-text('{ten_luat}') .nhan-gd:has-text('Tắt')")
+            # Lượt 3A: Cài đặt → Lý do thất bại; Marketing → Chiến dịch: form 4 bước (thông tin → cài đặt → các bước) -> Hoàn thành -> xem -> danh sách
+            trang.goto(goc + "/#/cai-dat/ly_do_that_bai")
+            trang.wait_for_selector("td:has-text('Chọn đơn vị khác')")
+            ten_cd = "Chia lead Fanpage " + ten_kho
+            trang.goto(goc + "/#/khach")
+            trang.wait_for_selector("table.bang")
+            trang.click(".menu a:has-text('Marketing')")
+            trang.wait_for_selector(".thanh-loc button:has-text('+ Thêm chiến dịch')")
+            trang.click("button:has-text('+ Thêm chiến dịch')")
+            trang.wait_for_selector(".thanh-buoc button.dang:has-text('Thông tin chiến dịch')")
+            trang.fill(".form-viec input[maxlength='255']", ten_cd)
+            trang.fill(".form-viec textarea", "Mục tiêu: gọi lead Fanpage trong 15 phút. KPI: 30% lên đơn.")
+            trang.screenshot(path=ANH / f"{ten_kho}_51_form_chien_dich_b1.png", full_page=True)
+            trang.click(".chan-buoc button:has-text('Tiếp')")
+            trang.wait_for_selector(".o-form:has-text('Bảng nhân viên') select")
+            trang.select_option(".o-form:has-text('Bảng nhân viên') select", label="Sale Thử Một")
+            trang.wait_for_selector(".bang-nguoi-cd td:has-text('Sale Thử Một')")
+            trang.check(".ds-tich label:has-text('Chọn đơn vị khác') input")
+            trang.check(".ds-tich label:has-text('Dừng nhu cầu') input")
+            trang.screenshot(path=ANH / f"{ten_kho}_52_form_chien_dich_b2.png", full_page=True)
+            trang.click(".chan-buoc button:has-text('Tiếp')")
+            trang.wait_for_selector(".dong-buoc-cd")
+            trang.click("button:has-text('+ Thêm bước')")
+            trang.fill(".dong-buoc-cd:last-child input[placeholder='Tên bước']", "Chờ hàng")
+            trang.fill(".dong-buoc-cd:last-child .o-xs", "50")
+            trang.click(".dong-buoc-cd:last-child button[title='Lên']")
+            trang.screenshot(path=ANH / f"{ten_kho}_53_form_chien_dich_b3.png", full_page=True)
+            trang.click(".thanh-buoc button:has-text('Thông tin chiến dịch')")
+            if trang.input_value(".form-viec input[maxlength='255']") != ten_cd:
+                loi.append(f"[{ten_kho}] chuyển qua lại các bước form chiến dịch bị mất tên")
+            trang.click(".dau-form button:has-text('Hoàn thành')")
+            trang.wait_for_selector(f".dau-form h2:has-text('{ten_cd}')")
+            if [t.strip() for t in trang.locator(".ds-buoc-xem li b").all_inner_texts()] != ["Thông tin khách hàng", "Tiếp cận khách hàng", "Gặp mặt và chăm sóc", "Chờ hàng", "Chốt sales - Bán hàng"]:
+                loi.append(f"[{ten_kho}] thứ tự bước chiến dịch sai: {trang.locator('.ds-buoc-xem li b').all_inner_texts()}")
+            trang.screenshot(path=ANH / f"{ten_kho}_54_xem_chien_dich.png", full_page=True)
+            trang.click("a:has-text('‹ Danh sách chiến dịch')")
+            trang.wait_for_selector(f".bang-cd td:has-text('{ten_cd}')")
+            trang.screenshot(path=ANH / f"{ten_kho}_55_ds_chien_dich.png", full_page=True)
             trang.goto(goc + "/#/cong-viec")
             trang.wait_for_selector(".nhom-viec .bang-viec")
             trang.click(f".bang-viec td:has-text('{ten_viec}')")
@@ -662,6 +704,15 @@ def main():
             if ten_kho == "may_tinh" and not trang.locator(".bang-viec td:has-text('(máy tính)')").count():
                 loi.append(f"[{ten_kho}] nhân viên không thấy việc được giao ở Của tôi")
             trang.screenshot(path=ANH / f"{ten_kho}_25_nhan_vien_viec_cua_toi.png", full_page=True)
+            # Lượt 3A: nhân viên (trong bảng nhân viên) thấy chiến dịch, không có nút thêm / sửa
+            trang.goto(goc + "/#/chien-dich")
+            trang.wait_for_selector(f".bang-cd td:has-text('Chia lead Fanpage {ten_kho}')")
+            if trang.locator("button:has-text('+ Thêm chiến dịch')").count():
+                loi.append(f"[{ten_kho}] nhân viên thấy nút Thêm chiến dịch")
+            trang.click(f".bang-cd td:has-text('Chia lead Fanpage {ten_kho}')")
+            trang.wait_for_selector(".ds-buoc-xem")
+            if trang.locator("button:has-text('⚙ Cài đặt'), .dau-form button:has-text('Xoá')").count():
+                loi.append(f"[{ten_kho}] nhân viên thấy nút sửa / xoá chiến dịch")
             trang.goto(goc + "/#/cong-viec")
             trang.wait_for_selector(".chip-gd button.dang:has-text('Tất cả')")
             trang.wait_for_selector(".bang-viec")

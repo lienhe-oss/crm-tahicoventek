@@ -66,6 +66,7 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
     s.flush()
     _cong_viec_mac_dinh(s, ct.id)
     tao_quy_trinh_mau(s, ct.id)
+    tao_ly_do_that_bai(s, ct.id)
     ct.muc_nang_cap = MUC_NANG_CAP  # công ty mới đã có đủ quyền mặc định mới nhất
     return ct
 
@@ -105,8 +106,21 @@ def bo_sung_luot_2(s: Session):
 
 # 06/12/2026 Lượt 2E: mức nâng cấp quyền mặc định. Mỗi mức = 1 lần thêm dòng quyền MỚI cho nhóm mặc định (theo tên) chưa có dòng đó;
 # đã áp thì ghi CongTy.muc_nang_cap, không áp lại (Quản trị bỏ quyền đi rồi thì không bị thêm lại khi khởi động).
-MUC_NANG_CAP = 3
-NANG_CAP_QUYEN = {2: ("du_an",)}
+MUC_NANG_CAP = 4
+NANG_CAP_QUYEN = {2: ("du_an",), 4: ("chien_dich", "co_hoi")}  # 07/12/2026 Lượt 3A: mức 4 = chiến dịch + cơ hội
+
+# 07/12/2026 Lượt 3A: lý do thất bại chung (theo lý do mất khách thật ở phần mềm cũ, bỏ các dòng "chuyển người lên đơn" = bàn giao).
+LY_DO_THAT_BAI = ["Giá / ngân sách không phù hợp", "Chọn đơn vị khác", "Dừng nhu cầu", "Không có hàng phù hợp",
+                  "Sai số điện thoại / không liên lạc được", "Trùng khách / trùng đơn", "Khách bấm nhầm", "Khác"]
+
+
+def tao_ly_do_that_bai(s: Session, cong_ty_id: int):
+    from .models import LyDoThatBai
+    if s.scalar(select(LyDoThatBai.id).where(LyDoThatBai.cong_ty_id == cong_ty_id)):
+        return
+    for i, t in enumerate(LY_DO_THAT_BAI):
+        s.add(LyDoThatBai(cong_ty_id=cong_ty_id, ten=t, thu_tu=i))
+    s.flush()
 
 # 06/12/2026 Lượt 2F: quy trình mẫu ví dụ (KE_HOACH_DAY_DU 4.1). Hạn từng bước là số đặt tạm — Quản trị sửa ở Cài đặt → Quy trình mẫu.
 QUY_TRINH_MAU = [("Bán hàng", "Bán hàng lắp đặt", "Đơn bán có lắp đặt: từ duyệt phiếu xuất kho tới kinh doanh xác nhận với khách.", [
@@ -141,6 +155,8 @@ def bo_sung_quyen(s: Session):
                     n.quyen = dict(n.quyen or {}, **them)
             if muc == 3:
                 tao_quy_trinh_mau(s, ct.id)
+            if muc == 4:
+                tao_ly_do_that_bai(s, ct.id)
         ct.muc_nang_cap = MUC_NANG_CAP
     s.flush()
 

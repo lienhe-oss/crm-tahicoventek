@@ -208,6 +208,18 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       form có nút chèn biến). Kiểm: `tests/test_cong_viec_luot2h.py` (42 điểm) + cả bộ qua; Edge 2 cỡ màn hình (biến lạ bị chặn → lưu TẮT →
       chạy thử → bật → tắt) 0 lỗi JS, đã xem ảnh. Tài liệu mục 3g + 2 ảnh. **Hết Lượt 2 (2A–2H)**; Báo cáo công việc ở Lượt 5.
 
+- [x] **07/12/2026 — Lượt 3A: nền Chiến dịch → VERSION 0.5.0** (Claude; Duy 07/12 "làm tiếp lượt tiếp theo"). Đặc tả `DAC_TA_LUOT_3.md`
+      (3A–3F). Bảng `LyDoThatBai` (danh mục CHUNG, 8 lý do mặc định — phần mềm cũ gõ lại từng chiến dịch, lẫn "chuyển người lên đơn"),
+      `ChienDich` (mã CD0001, chờ đăng ký giây, cho trùng, quản lý, tham gia Tất cả / Phòng ban (+ phòng con) / Nhân viên, xem toàn bộ,
+      ẩn thông tin, lý do dùng, chiến dịch đích khi thành công / thất bại, cách chia + ưu tiên NPT + đặt NPT khách (dùng ở 3C), các bước
+      JSON có id cố định + xác suất), `ChienDichNguoi` (bảng nhân viên: nhận tự động, %, thứ tự), `CoHoi`, `TraoDoiCoHoi` (dùng từ 3B),
+      `CongTy.so_dem_cd`. Quyền mới Chiến dịch + Cơ hội (T Th S X A) cho nhóm mặc định; `MUC_NANG_CAP` 4 (CSDL cũ thêm quyền + lý do 1 lần).
+      `app/chien_dich.py` + API `/api/chien-dich` (danh sách lọc tên / người tạo / Đang dùng–Đã xoá / thời gian / sắp xếp + thống kê cơ hội
+      mới trong tháng / tổng khách; xem theo quyền; sửa / xoá chỉ quản lý / người tạo / Xem tất cả; không xoá bước đang có cơ hội; chia %
+      tổng phải 100; người đã nghỉ trong bảng tự bỏ khi sửa). Giao diện: menu Marketing → Chiến dịch, form 4 bước (bấm qua lại không mất
+      chữ), trang xem chiến dịch, Cài đặt → Lý do thất bại. Kiểm: `tests/test_chien_dich_luot3a.py` (52 điểm) + cả bộ qua; Edge 2 cỡ màn
+      hình 0 lỗi JS (thêm bỏ qua lỗi 400 CỐ Ý của bước 2H), đã xem ảnh, sửa bố cục điện thoại. Tài liệu mới `tai_lieu/HUONG_DAN_LUOT_3.md`.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

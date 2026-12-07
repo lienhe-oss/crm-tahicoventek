@@ -118,7 +118,7 @@ function khung(menuDang, tieuDe, tabs, noiDung) {
   const cts = S.toi.cong_ty || [];
   app.replaceChildren(h("div", { class: "khung" },
     h("nav", { class: "menu", "aria-label": "Menu chính" },
-      MENU.filter(([ma]) => ma !== "viec" || co("cong_viec")).map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
+      MENU.filter(([ma]) => ma !== "viec" || co("cong_viec")).map(([ma, ten, link]) => [ma, ten, ma === "marketing" && co("chien_dich") ? "#/chien-dich" : link]).map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
       h("div", { class: "gian" }),
       tabCaiDatDuoc().length ? h("a", { href: "#/cai-dat", class: menuDang === "cai_dat" ? "dang" : "" }, bieuTuong("cai_dat"), "Cài đặt") : null),
     h("div", { class: "than" },
@@ -2297,6 +2297,7 @@ const DM = {
   // 06/12/2026 Lượt 2A: loại công việc (gộp "nhãn" + "loại" của phần mềm cũ; mã không đổi khi đổi tên) + mẫu trả lời nhanh.
   loai_cong_viec: ["Loại công việc", [["ten", "Tên", "chu"], ["ma", "Mã", "ma"], ["bo_phan_id", "Bộ phận sở hữu", "bo_phan"], ["mau", "Màu", "mau"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
   mau_tra_loi_cv: ["Mẫu trả lời nhanh", [["ten", "Tên", "chu"], ["noi_dung", "Nội dung", "chu_dai"]]],
+  ly_do_that_bai: ["Lý do thất bại", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],  // 07/12/2026 Lượt 3A: dùng chung mọi chiến dịch
 };
 const KIEU = { chu: "Chữ 1 dòng", so: "Số", chu_dai: "Chữ nhiều dòng", hop_tich: "Ô tích", chon_1: "Chọn 1", chon_nhieu: "Chọn nhiều", nhan: "Nhãn (chỉ hiện chữ)", lien_ket: "Đường link", ngay_gio: "Ngày giờ", ngay: "Ngày" };
 const GIOI_TINH = { nam: "Nam", nu: "Nữ", khac: "Khác" };
@@ -2945,6 +2946,207 @@ async function caiDatThuHoi() {
   return vung;
 }
 
+// ================================================================ 07/12/2026 Lượt 3A: chiến dịch (Marketing → Chiến dịch)
+const tabMkt = (dang) => [co("chien_dich") ? ["Chiến dịch", "#/chien-dich", dang === "cd"] : null].filter(Boolean);
+const locCd = () => (S.locCd = S.locCd || { q: "", tao_boi_id: "", da_xoa: "", tg: "", tu: "", den: "", sap_xep: "moi" });
+const CACH_CHIA = { tay: "Không tự chia", deu: "Chia đều số lượng", luot: "Chia theo lượt", phan_tram: "Chia theo %" };
+const KIEU_TG = { tat_ca: "Tất cả", phong_ban: "Phòng ban", nhan_vien: "Nhân viên" };
+const BUOC_CD_MAC_DINH = [["Thông tin khách hàng", 20], ["Tiếp cận khách hàng", 40], ["Gặp mặt và chăm sóc", 60], ["Chốt sales - Bán hàng", 80]];
+const tomChu = (t, n) => { t = (t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "…" : t; };
+const tenLyDo = (id) => (timTheoId(S.ch.ly_do_that_bai, id) || {}).ten || "—";
+const nhanO = (t, e, bb, ghi) => h("label", { class: "o-form" }, h("span", { class: bb ? "bat-buoc" : "" }, t), e, ghi ? h("span", { class: "nho" }, ghi) : null);
+
+async function trangDsChienDich() {
+  if (!co("chien_dich")) { khung("marketing", "Marketing", [], h("div", { class: "trong" }, "Nhóm quyền của bạn chưa được vào Chiến dịch.")); return; }
+  const L = locCd();
+  const d = await thu(() => api("GET", "/api/chien-dich?" + new URLSearchParams(Object.entries(L).filter(([, v]) => v !== ""))));
+  const tim = h("input", { type: "search", placeholder: "Tìm tên / mã chiến dịch…", value: L.q });
+  let hen; tim.oninput = () => { clearTimeout(hen); hen = setTimeout(() => { L.q = tim.value.trim(); chay().then(() => { const o = document.querySelector(".thanh-loc input[type=search]"); if (o) { o.focus(); o.setSelectionRange(o.value.length, o.value.length); } }); }, 400); };
+  const doi = (f, e) => { e.onchange = () => { L[f] = e.value; chay(); }; return e; };
+  const oChon = (f, ds) => doi(f, h("select", { "aria-label": f }, ds.map(([v, t]) => h("option", { value: v, selected: L[f] === v }, t))));
+  const nguoiTao = doi("tao_boi_id", chon(S.ch.nguoi_dung, L.tao_boi_id, "— Người tạo —"));
+  khung("marketing", "Marketing", tabMkt("cd"), [
+    h("div", { class: "thanh-loc" }, tim, nguoiTao, oChon("da_xoa", [["", "Đang sử dụng"], ["true", "Đã xoá"]]),
+      oChon("tg", [["", "Mọi lúc"], ["thang_nay", "Tháng này"], ["thang_truoc", "Tháng trước"], ["nam_nay", "Năm nay"], ["khoang", "Khoảng ngày…"]]),
+      L.tg === "khoang" ? [doi("tu", h("input", { type: "date", value: L.tu, title: "Từ ngày" })), doi("den", h("input", { type: "date", value: L.den, title: "Đến ngày" }))] : null,
+      oChon("sap_xep", [["moi", "Mới tạo trước"], ["cu", "Cũ trước"], ["ten", "Theo tên"]]),
+      h("span", { style: "flex:1" }),
+      d.them_duoc ? h("button", { class: "nut chinh", onclick: () => dieuHuong("#/chien-dich/them") }, "+ Thêm chiến dịch") : null),
+    d.chien_dich.length ? h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-cd" },
+      h("thead", {}, h("tr", {}, ["#", "Tên chiến dịch", "Ngày tạo", "Người phụ trách", "Cơ hội mới trong tháng", "Tổng số khách"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, d.chien_dich.map((c, i) => h("tr", { style: "cursor:pointer", onclick: () => dieuHuong("#/chien-dich/" + c.id) },
+        h("td", { class: "nho" }, i + 1),
+        h("td", { class: "o-ten-cd" }, h("a", { href: "#/chien-dich/" + c.id, onclick: (e) => e.stopPropagation() }, h("span", { class: "ma-cd" }, c.ma), " ", c.ten),
+          c.mo_ta ? h("div", { class: "nho" }, tomChu(c.mo_ta, 140)) : null),
+        h("td", {}, ngay(c.tao_luc)), h("td", {}, tenNguoi(c.quan_ly_id)),
+        h("td", { class: "so" }, c.thong_ke.moi_thang), h("td", { class: "so" }, c.thong_ke.so_khach))))))
+      : h("div", { class: "trong" }, L.q || L.tao_boi_id || L.tg || L.da_xoa ? "Không có chiến dịch khớp bộ lọc." : "Chưa có chiến dịch. Bấm \"+ Thêm chiến dịch\" để bắt đầu."),
+    d.chien_dich.length >= 1000 ? h("p", { class: "nho" }, "Chỉ hiện 1000 chiến dịch — gõ ô tìm để thu hẹp.") : null]);
+}
+
+const BUOC_FORM_CD = ["Thông tin chiến dịch", "Cài đặt chiến dịch", "Các bước xử lý cơ hội", "Khách hàng và mục tiêu"];
+async function trangFormChienDich(cd, buocDau) {
+  const moi = !cd;
+  if (moi ? !co("chien_dich", "them") : !cd.sua_duoc) { dieuHuong(moi ? "#/chien-dich" : "#/chien-dich/" + cd.id); return; }
+  const dsCd = (await thu(() => api("GET", "/api/chien-dich?gon=true"))).filter((x) => moi || x.id !== cd.id);
+  const nguoi = dangDung(S.ch.nguoi_dung);
+  const d = moi ? { ten: "", ma: "", cho_giay: 0, cho_trung: true, mo_ta: "", quan_ly_id: S.toi.id, tham_gia_kieu: "nhan_vien", tham_gia_phong: [],
+    xem_toan_bo: false, an_thong_tin: false, ly_do_ids: [], thanh_cong_cd_id: null, that_bai_cd_id: null, cach_chia: "tay", uu_tien_npt: false,
+    dat_npt_khach: false, buoc: BUOC_CD_MAC_DINH.map(([ten, xs]) => ({ ten, mo_ta: "", xac_suat: xs })), nguoi: [] } : JSON.parse(JSON.stringify(cd));
+  let buocSo = Math.min(4, Math.max(1, +buocDau || 1));
+  const vung = h("div"), thanhBuoc = h("div", { class: "thanh-buoc", role: "tablist" }), chan = h("div", { class: "chan-buoc" });
+  const inp = (f, props) => { const e = h("input", Object.assign({ value: d[f] ?? "" }, props || {})); e.oninput = () => { d[f] = e.type === "number" ? e.value : e.value; }; return e; };
+  const ta = (f, props) => { const e = h("textarea", props || {}, d[f] || ""); e.oninput = () => { d[f] = e.value; }; return e; };
+  const tich = (f, t) => { const e = h("input", { type: "checkbox", checked: !!d[f] }); e.onchange = () => { d[f] = e.checked; }; return h("label", { class: "o-check" }, e, t); };
+  const radio = (f, v, t, veLai) => { const e = h("input", { type: "radio", name: "cd_" + f, checked: d[f] === v }); e.onchange = () => { d[f] = v; if (veLai) ve(); }; return h("label", { class: "o-check" }, e, t); };
+  const nguoiCo = (id) => nguoi.concat(id && !timTheoId(nguoi, id) ? [timTheoId(S.ch.nguoi_dung, id)].filter(Boolean) : []);
+
+  const b1 = () => h("div", { class: "form-viec" },
+    h("section", { class: "the cot-form" }, h("h3", {}, "Thông tin chiến dịch"),
+      nhanO("Tên chiến dịch", inp("ten", { maxlength: 255, placeholder: `Chiến dịch bán hàng ngày ${dmy(homNayVN())}` }), false, "Bỏ trống = tên theo ngày tạo."),
+      nhanO("Mã chiến dịch", inp("ma", { maxlength: 40, placeholder: moi ? "Bỏ trống = tự sinh (CD0001)" : "" })),
+      nhanO("Thời gian chờ để đăng ký được cơ hội mới (giây)", inp("cho_giay", { type: "number", min: 0, max: 86400 }), false,
+        "Người tham gia vừa tự lấy 1 cơ hội ở mục \"Chưa có\" thì phải chờ bấy nhiêu giây mới lấy được cơ hội tiếp. 0 = không chờ."),
+      h("div", { class: "o-form" }, h("span", {}, "Cho phép trùng cơ hội"), h("div", { class: "hang-chon" }, radio("cho_trung", true, "Có"), radio("cho_trung", false, "Không")),
+        h("span", { class: "nho" }, "Không = 1 khách chỉ có 1 cơ hội đang mở trong chiến dịch này.")),
+      nhanO("Mô tả chiến dịch", ta("mo_ta", { rows: 8, placeholder: "Mục tiêu, ai thực hiện, KPI đo lường, nguyên tắc…" }))),
+    h("section", { class: "the cot-form ghi-chu-cd" }, h("h3", {}, "Chú thích"),
+      h("p", {}, "Chiến dịch là 1 kế hoạch bán hàng thu nhỏ: khách mục tiêu, ai bán, bán theo những bước nào."),
+      h("p", {}, "Mỗi khách trong chiến dịch là 1 cơ hội, mỗi cơ hội có 1 người phụ trách. Người tham gia tự lấy cơ hội ở mục \"Chưa có\", hoặc người quản lý chia."),
+      h("p", {}, "Không cần tạo chiến dịch mới mỗi tháng: dùng 1 chiến dịch cố định, xem theo tháng bằng bộ lọc ngày.")));
+
+  const b2 = () => {
+    const ql = chon(nguoiCo(d.quan_ly_id), d.quan_ly_id); ql.onchange = () => { d.quan_ly_id = +ql.value; };
+    const chipPhong = h("div", { class: "chip-ds" });
+    const vePhong = () => chipPhong.replaceChildren(...d.tham_gia_phong.map((id) => h("span", { class: "chip" }, tenPhong(id),
+      h("button", { type: "button", title: "Bỏ", onclick: () => { d.tham_gia_phong = d.tham_gia_phong.filter((x) => x !== id); vePhong(); } }, "×"))));
+    vePhong();
+    const themPhong = chonCay(S.ch.bo_phan || [], "", "+ Thêm phòng ban");
+    themPhong.onchange = () => { const v = +themPhong.value; if (v && !d.tham_gia_phong.includes(v)) { d.tham_gia_phong.push(v); vePhong(); } themPhong.value = ""; };
+    const chonCdDich = (f) => { const e = chon(dsCd, d[f], "— Không chuyển —", (x) => `${x.ma} · ${x.ten}`); e.onchange = () => { d[f] = e.value ? +e.value : null; }; return e; };
+    const lyDo = dangDung(S.ch.ly_do_that_bai);
+    return h("div", { class: "form-viec" },
+      h("section", { class: "the cot-form" }, h("h3", {}, "Người bán hàng"),
+        nhanO("Người quản lý", ql, true, "Thấy toàn bộ cơ hội, chia / trộn cơ hội, sửa chiến dịch."),
+        h("div", { class: "o-form" }, h("span", {}, "Người tham gia"),
+          h("div", { class: "hang-chon" }, Object.entries(KIEU_TG).map(([v, t]) => radio("tham_gia_kieu", v, t, true))),
+          h("span", { class: "nho" }, d.tham_gia_kieu === "tat_ca" ? "Mọi người trong công ty." : d.tham_gia_kieu === "phong_ban" ? "Người trong các phòng đã chọn (gồm cả phòng con)." : "Chỉ những người trong bảng nhân viên bên dưới.")),
+        d.tham_gia_kieu === "phong_ban" ? h("div", { class: "o-form" }, h("span", { class: "bat-buoc" }, "Phòng ban tham gia"), chipPhong, themPhong) : null,
+        bangNguoiCd(d, nguoi),
+        tich("xem_toan_bo", "Cho phép người tham gia xem toàn bộ cơ hội (không tích = mỗi người chỉ thấy cơ hội của mình + mục \"Chưa có\")"),
+        tich("an_thong_tin", "Ẩn thông tin cơ hội: người không phụ trách thấy SĐT / email bị che")),
+      h("section", { class: "the cot-form" }, h("h3", {}, "Khi thành công / thất bại"),
+        nhanO("Thành công → tạo cơ hội ở chiến dịch", chonCdDich("thanh_cong_cd_id")),
+        nhanO("Thất bại → tạo cơ hội ở chiến dịch", chonCdDich("that_bai_cd_id"), false, "Vd: thất bại → chiến dịch nuôi dưỡng."),
+        h("div", { class: "o-form" }, h("span", {}, "Lý do thất bại dùng trong chiến dịch"),
+          h("div", { class: "ds-tich" }, lyDo.map((x) => { const e = h("input", { type: "checkbox", checked: d.ly_do_ids.includes(x.id) });
+            e.onchange = () => { d.ly_do_ids = e.checked ? d.ly_do_ids.concat(x.id) : d.ly_do_ids.filter((i) => i !== x.id); };
+            return h("label", { class: "o-check" }, e, x.ten); })),
+          h("span", { class: "nho" }, "Không tích lý do nào = dùng mọi lý do. Danh mục chung ở Cài đặt → Lý do thất bại."))));
+  };
+
+  const b3 = () => {
+    const ds = h("div", { class: "ds-buoc-cd" });
+    const veDs = () => ds.replaceChildren(...d.buoc.map((b, i) => {
+      const ten = h("input", { value: b.ten, maxlength: 120, placeholder: "Tên bước", "aria-label": `Tên bước ${i + 1}` }); ten.oninput = () => { b.ten = ten.value; };
+      const mt = h("input", { value: b.mo_ta || "", maxlength: 500, placeholder: "Mô tả (không bắt buộc)", "aria-label": `Mô tả bước ${i + 1}` }); mt.oninput = () => { b.mo_ta = mt.value; };
+      const xs = h("input", { type: "number", min: 0, max: 100, value: b.xac_suat ?? "", class: "o-xs", "aria-label": `Xác suất bước ${i + 1}` }); xs.oninput = () => { b.xac_suat = xs.value === "" ? null : +xs.value; };
+      const doiCho = (j) => { const t = d.buoc[i]; d.buoc[i] = d.buoc[j]; d.buoc[j] = t; veDs(); };
+      return h("div", { class: "dong-buoc-cd" }, h("b", { class: "so-buoc" }, i + 1), ten, h("span", { class: "o-xs-b" }, xs, "%"), mt,
+        h("span", { class: "nut-buoc" },
+          h("button", { type: "button", class: "nut nho-nut", title: "Lên", disabled: i === 0, onclick: () => doiCho(i - 1) }, "↑"),
+          h("button", { type: "button", class: "nut nho-nut", title: "Xuống", disabled: i === d.buoc.length - 1, onclick: () => doiCho(i + 1) }, "↓"),
+          h("button", { type: "button", class: "nut do nho-nut", title: "Xoá bước", disabled: d.buoc.length === 1, onclick: () => { d.buoc.splice(i, 1); veDs(); } }, "✕")));
+    }));
+    veDs();
+    return h("section", { class: "the cot-form" }, h("h3", {}, "Các bước xử lý cơ hội"),
+      h("p", { class: "nho", style: "margin:0" }, "Các bước chuyển khách từ chưa quan tâm → muốn mua. Vd: Tiềm năng › Xác định nhu cầu › Chăm sóc › Chốt sale. % = xác suất chốt khi cơ hội ở bước đó."),
+      ds, h("div", {}, h("button", { type: "button", class: "nut", onclick: () => { d.buoc.push({ ten: "", mo_ta: "", xac_suat: null }); veDs(); ds.lastChild.querySelector("input").focus(); } }, "+ Thêm bước")),
+      h("p", { class: "nho", style: "margin:0" }, "Không cần tạo bước \"Thành công\" / \"Thất bại\": mỗi cơ hội có kết quả Thành công (số tiền) hoặc Thất bại (chọn lý do) riêng."));
+  };
+
+  const b4 = () => h("section", { class: "the cot-form" }, h("h3", {}, "Khách hàng và mục tiêu"),
+    h("p", {}, "Lưu chiến dịch xong, thêm khách vào chiến dịch bằng nút \"+ Thêm cơ hội\" trong trang chiến dịch (sắp có ở phần 3B)."),
+    h("p", { class: "nho" }, "Tự động thêm khách theo điều kiện (không tương tác N ngày, theo nhóm / tỉnh / người phụ trách) sắp có ở phần 3F."));
+
+  const ve = () => {
+    thanhBuoc.replaceChildren(...BUOC_FORM_CD.map((t, i) => h("button", { type: "button", role: "tab", "aria-selected": buocSo === i + 1 ? "true" : "false",
+      class: buocSo === i + 1 ? "dang" : "", onclick: () => { buocSo = i + 1; ve(); } }, h("b", {}, i + 1), " ", t)));
+    vung.replaceChildren(buocSo === 1 ? b1() : buocSo === 2 ? b2() : buocSo === 3 ? b3() : b4());
+    chan.replaceChildren(buocSo > 1 ? h("button", { class: "nut", onclick: () => { buocSo--; ve(); } }, "‹ Quay lại") : h("span"),
+      buocSo < 4 ? h("button", { class: "nut", onclick: () => { buocSo++; ve(); } }, "Tiếp ›") : h("span"));
+  };
+  const luu = async (nut) => {
+    nut.disabled = true;
+    try {
+      const gui = Object.assign({}, d, { cho_giay: +d.cho_giay || 0, nguoi: d.nguoi.map((x) => ({ nguoi_dung_id: x.nguoi_dung_id, nhan_tu_dong: x.nhan_tu_dong !== false, phan_tram: +x.phan_tram || 0 })) });
+      for (const f of ["id", "tham_gia", "thong_ke", "sua_duoc", "xoa_duoc", "quan_ly", "la_tham_gia", "tao_luc", "tao_boi_id", "da_xoa"]) delete gui[f];
+      if (!String(gui.ma || "").trim()) delete gui.ma;
+      const r = await thu(() => moi ? api("POST", "/api/chien-dich", gui) : api("PUT", "/api/chien-dich/" + cd.id, gui));
+      thongBao(moi ? `Đã thêm chiến dịch ${r.ma}` : "Đã lưu");
+      dieuHuong("#/chien-dich/" + r.id);
+    } catch (_) { /* đã báo lỗi */ } finally { nut.disabled = false; }
+  };
+  ve();
+  khung("marketing", "Marketing", tabMkt("cd"), [
+    h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1" }, moi ? "Thêm mới chiến dịch" : `Sửa chiến dịch ${cd.ma}`),
+      h("button", { class: "nut", onclick: () => dieuHuong(moi ? "#/chien-dich" : "#/chien-dich/" + cd.id) }, "Huỷ"),
+      h("button", { class: "nut chinh", onclick: (e) => luu(e.target) }, moi ? "Hoàn thành" : "Lưu")),
+    thanhBuoc, vung, chan]);
+}
+
+function bangNguoiCd(d, nguoi) {
+  const vung = h("div", { class: "o-form" });
+  const ve = () => {
+    const them = chon(nguoi.filter((x) => !d.nguoi.some((y) => y.nguoi_dung_id === x.id)), "", "+ Thêm nhân viên");
+    them.onchange = () => { if (them.value) d.nguoi.push({ nguoi_dung_id: +them.value, nhan_tu_dong: true, phan_tram: 0 }); ve(); };
+    vung.replaceChildren(h("span", { class: d.tham_gia_kieu === "nhan_vien" ? "bat-buoc" : "" }, "Bảng nhân viên"),
+      d.nguoi.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-nguoi-cd" }, h("tbody", {}, d.nguoi.map((x, i) =>
+        h("tr", {}, h("td", { class: "nho" }, i + 1), h("td", {}, tenNguoi(x.nguoi_dung_id)),
+          h("td", { class: "nut-dong" },
+            h("button", { type: "button", class: "nut nho-nut", title: "Lên", disabled: i === 0, onclick: () => { [d.nguoi[i - 1], d.nguoi[i]] = [d.nguoi[i], d.nguoi[i - 1]]; ve(); } }, "↑"),
+            h("button", { type: "button", class: "nut do nho-nut", title: "Bỏ", onclick: () => { d.nguoi.splice(i, 1); ve(); } }, "✕"))))))) : h("span", { class: "nho" }, "Chưa có ai."),
+      them,
+      h("span", { class: "nho" }, d.tham_gia_kieu === "nhan_vien" ? "Người trong bảng = người tham gia chiến dịch." : "Kiểu Tất cả / Phòng ban: bảng này dùng cho việc chia cơ hội tự động (phần 3C)."));
+  };
+  ve();
+  return vung;
+}
+
+async function trangCtChienDich(id) {
+  const cd = await thu(() => api("GET", "/api/chien-dich/" + id));
+  const tk = cd.thong_ke;
+  const dong = (t, v) => h("div", { class: "dong-tt" }, h("span", { class: "nho" }, t), h("span", {}, v));
+  khung("marketing", "Marketing", tabMkt("cd"), [
+    h("div", { style: "margin-bottom:10px" }, h("a", { href: "#/chien-dich" }, "‹ Danh sách chiến dịch")),
+    h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1" }, h("span", { class: "ma-cd" }, cd.ma), " ", cd.ten,
+      cd.da_xoa ? h("span", { class: "nhan-gd", style: "background:#64748b;margin-left:8px" }, "Đã xoá") : null),
+      cd.sua_duoc && !cd.da_xoa ? h("button", { class: "nut", onclick: () => dieuHuong(`#/chien-dich/${cd.id}/sua`) }, "⚙ Cài đặt") : null,
+      cd.xoa_duoc && !cd.da_xoa ? h("button", { class: "nut do", onclick: async () => {
+        if (!(await xacNhan(`Xoá chiến dịch "${cd.ten}"? Cơ hội vẫn giữ nguyên; khôi phục được ở bộ lọc "Đã xoá".`))) return;
+        await thu(() => api("DELETE", "/api/chien-dich/" + cd.id)); thongBao("Đã xoá chiến dịch"); dieuHuong("#/chien-dich");
+      } }, "Xoá") : null,
+      cd.xoa_duoc && cd.da_xoa ? h("button", { class: "nut chinh", onclick: async () => {
+        await thu(() => api("POST", `/api/chien-dich/${cd.id}/khoi-phuc`)); thongBao("Đã khôi phục"); chay();
+      } }, "Khôi phục") : null),
+    h("div", { class: "form-viec" },
+      h("section", { class: "the cot-form" }, h("h3", {}, "Các bước xử lý"),
+        h("ol", { class: "ds-buoc-xem" }, cd.buoc.map((b) => h("li", {}, h("b", {}, b.ten), b.xac_suat !== null ? h("span", { class: "nho" }, ` · ${b.xac_suat}%`) : null,
+          b.mo_ta ? h("div", { class: "nho" }, b.mo_ta) : null))),
+        cd.mo_ta ? [h("h3", {}, "Mô tả"), h("div", { class: "mo-ta-cd" }, cd.mo_ta)] : null),
+      h("section", { class: "the cot-form" }, h("h3", {}, "Cài đặt"),
+        dong("Người quản lý", tenNguoi(cd.quan_ly_id)),
+        dong("Người tham gia", `${KIEU_TG[cd.tham_gia_kieu]}${cd.tham_gia_kieu === "phong_ban" ? ": " + cd.tham_gia_phong.map(tenPhong).join(", ") : ""} (${cd.tham_gia.length} người)`),
+        dong("Xem toàn bộ cơ hội", cd.xem_toan_bo ? "Có" : "Chỉ cơ hội của mình"),
+        dong("Cho phép trùng cơ hội", cd.cho_trung ? "Có" : "Không"),
+        dong("Thời gian chờ đăng ký", cd.cho_giay ? `${cd.cho_giay} giây` : "Không chờ"),
+        dong("Ẩn thông tin", cd.an_thong_tin ? "Có" : "Không"),
+        dong("Lý do thất bại", cd.ly_do_ids.length ? cd.ly_do_ids.map(tenLyDo).join(", ") : "Mọi lý do"),
+        dong("Thống kê", `${tk.so_co_hoi} cơ hội (${tk.dang_mo} đang mở) · ${tk.so_khach} khách · ${tk.moi_thang} mới trong tháng`),
+        dong("Người tạo", `${tenNguoi(cd.tao_boi_id)} · ${ngayGio(cd.tao_luc)}`))),
+    h("p", { class: "nho" }, "Bảng Kanban cơ hội của chiến dịch sắp có ở phần 3B.")]);
+}
+
 function trangSapCo(ma) {
   const ten = { marketing: ["Marketing", "Chiến dịch + cơ hội (cột kéo thả, chia khách) — đợt 3"], viec: ["Công việc", "Giao việc, nhắc việc quá hạn — đợt 2"], ban: ["Bán hàng", "Sản phẩm, báo giá, đơn hàng — đợt 4"], bao_cao: ["Báo cáo", "Khách mới theo nguồn, phễu, xếp hạng sale — sau đợt 4"] }[ma] || ["", ""];
   khung(ma, ten[0], [], h("div", { class: "the trong" }, h("h2", {}, "Sắp có"), h("p", {}, ten[1])));
@@ -2990,6 +3192,12 @@ async function chay() {
       if (p[1] && p[2] === "sua") return await trangFormDuAn(await thu(() => api("GET", "/api/du-an/" + p[1])));
       if (p[1]) return await trangCtDuAn(+p[1], p[2]);
       return await trangDsDuAn();
+    }
+    if (p[0] === "chien-dich") {  // 07/12/2026 Lượt 3A
+      if (p[1] === "them") return await trangFormChienDich(null, p[2]);
+      if (p[1] && p[2] === "sua") return await trangFormChienDich(await thu(() => api("GET", "/api/chien-dich/" + p[1])), p[3]);
+      if (p[1]) return await trangCtChienDich(+p[1], p[2]);
+      return await trangDsChienDich();
     }
     if (p[0] === "hanh-trinh") return await trangHanhTrinh();
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);

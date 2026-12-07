@@ -1,0 +1,150 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:0 auto;padding:24px 18px 60px;line-height:1.6;color:#1e293b;background:#f8fafc}
+h1{color:#0f766e;border-bottom:3px solid #0f766e;padding-bottom:6px}h2{color:#0f766e;margin-top:36px;border-bottom:1px solid #cbd5e1;padding-bottom:4px}
+h3{margin-top:24px}a{color:#0f766e}code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+blockquote{margin:12px 0;padding:8px 14px;background:#ecfdf5;border-left:4px solid #0f766e;border-radius:4px}
+table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
+li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
+.muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-34362822">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH</h1>
+<blockquote>Bản 0.5.0 · cập nhật 07/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot3/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Chiến dịch là gì?</a></li><li><a href="#m-2">2. Danh sách chiến dịch</a></li><li><a href="#m-3">3. Thêm chiến dịch (4 bước)</a></li><li><a href="#m-4">4. Trang chiến dịch</a></li><li><a href="#m-5">5. ⚙ Cài đặt và quyền</a></li></ul></nav>
+<hr>
+<h2 id="m-1">1. Chiến dịch là gì?</h2>
+<p><b>Chiến dịch</b> = 1 kế hoạch bán hàng thu nhỏ: khách mục tiêu, ai bán, bán theo những bước nào.</p>
+<ul><li>
+Mỗi khách trong chiến dịch là 1 <b>cơ hội</b>. Mỗi cơ hội có 1 người phụ trách, đang ở 1 bước, và có kết quả <b>Thành công</b> hoặc <b>Thất bại</b>.
+</li><li>
+Ví dụ cách dùng: hàng chờ lead Fanpage chia cho Sales gọi · pipeline bán hàng dự án · danh sách telesales gọi lại khách cũ.
+</li><li>
+<b>Không cần tạo chiến dịch mới mỗi tháng.</b> Dùng 1 chiến dịch cố định, xem theo tháng bằng bộ lọc ngày.
+ Phần mềm cũ phải tạo lại hằng tháng, quên là đơn rơi vào tháng cũ.
+</li></ul>
+<p>Menu: <b>Marketing → Chiến dịch</b>. Ai không có quyền "Chiến dịch" thì menu Marketing vẫn hiện "Sắp có".</p>
+<h2 id="m-2">2. Danh sách chiến dịch</h2>
+<p><img src="anh/luot3/may_tinh_55_ds_chien_dich.png" alt="Danh sách chiến dịch" title="Danh sách chiến dịch" loading="lazy"></p>
+<ul><li>
+<b>Lọc</b>: tìm tên / mã · người tạo · <b>Đang sử dụng / Đã xoá</b> · thời gian tạo (Tháng này / Tháng trước / Năm nay / Khoảng ngày) · sắp xếp.
+</li><li>
+<b>Bảng</b>: # · Tên chiến dịch (mã + vài dòng đầu của mô tả) · Ngày tạo · Người phụ trách (= người quản lý) · Cơ hội mới trong tháng · Tổng số khách.
+</li><li>
+Bấm 1 dòng để mở chiến dịch.
+</li><li>
+Mình thấy chiến dịch nào:
+<ul><li>
+Chiến dịch mình quản lý, mình tạo, hoặc mình tham gia.
+</li><li>
+Nếu nhóm quyền có <b>Xem tất cả</b> chiến dịch thì thấy mọi chiến dịch.
+</li></ul>
+</li></ul>
+<h2 id="m-3">3. Thêm chiến dịch (4 bước)</h2>
+<p>Bấm <b>+ Thêm chiến dịch</b>. Thanh 4 bước ở trên <b>bấm qua lại được</b>, chữ đã gõ không mất. Bấm <b>Hoàn thành</b> ở bước nào cũng lưu được.</p>
+<h3 id="m-81861814">Bước ① Thông tin chiến dịch</h3>
+<p><img src="anh/luot3/may_tinh_51_form_chien_dich_b1.png" alt="Bước 1" title="Bước 1" loading="lazy"></p>
+<ul><li>
+<b>Tên</b> (bỏ trống thì tự đặt "Chiến dịch bán hàng ngày dd/mm/yyyy").
+</li><li>
+<b>Mã</b> (bỏ trống thì tự sinh <code>CD0001</code>; mã không được trùng).
+</li><li>
+<b>Thời gian chờ để đăng ký được cơ hội mới (giây)</b>: chống 1 người lấy liên tục cơ hội ở mục "Chưa có". Để 0 là không chờ.
+</li><li>
+<b>Cho phép trùng cơ hội</b>: chọn <b>Không</b> thì 1 khách chỉ có 1 cơ hội đang mở trong chiến dịch.
+</li><li>
+<b>Mô tả</b>: mục tiêu, ai thực hiện, KPI, nguyên tắc… (xuống dòng thoải mái).
+</li></ul>
+<h3 id="m-48583148">Bước ② Cài đặt chiến dịch</h3>
+<p><img src="anh/luot3/may_tinh_52_form_chien_dich_b2.png" alt="Bước 2" title="Bước 2" loading="lazy"></p>
+<ul><li>
+<b>Người quản lý</b>: thấy toàn bộ cơ hội, chia / trộn cơ hội, sửa chiến dịch. Mặc định là người tạo.
+</li><li>
+<b>Người tham gia</b> (chọn 1):
+<ul><li>
+<b>Tất cả</b>: mọi người trong công ty.
+</li><li>
+<b>Phòng ban</b>: người trong các phòng đã chọn, gồm cả phòng con.
+</li><li>
+<b>Nhân viên</b>: chỉ những người trong <b>Bảng nhân viên</b>.
+</li></ul>
+</li><li>
+<b>Bảng nhân viên</b>: thêm người bằng ô "+ Thêm nhân viên"; đổi thứ tự bằng ↑; bỏ người bằng ✕.
+ Kiểu Tất cả / Phòng ban: bảng này chỉ dùng cho việc chia cơ hội tự động (sắp có — phần 3C).
+</li><li>
+<b>Cho phép người tham gia xem toàn bộ cơ hội</b>: không tích thì mỗi người chỉ thấy cơ hội của mình và mục "Chưa có".
+</li><li>
+<b>Ẩn thông tin cơ hội</b>: ai không phải người phụ trách cơ hội thì thấy SĐT / email bị che.
+</li><li>
+<b>Khi thành công / thất bại → tạo cơ hội ở chiến dịch khác</b>. Ví dụ: thất bại thì chuyển khách sang chiến dịch nuôi dưỡng.
+ Phần này bắt đầu chạy từ phần 3E (sắp có).
+</li><li>
+<b>Lý do thất bại dùng trong chiến dịch</b>: tích chọn từ danh mục chung. Không tích lý do nào = dùng mọi lý do.
+</li></ul>
+<h3 id="m-24674174">Bước ③ Các bước xử lý cơ hội</h3>
+<p><img src="anh/luot3/may_tinh_53_form_chien_dich_b3.png" alt="Bước 3" title="Bước 3" loading="lazy"></p>
+<ul><li>
+Mặc định có 4 bước:
+</li></ul>
+<table><thead><tr><th>Bước</th><th>Xác suất</th></tr></thead><tbody><tr><td>Thông tin khách hàng</td><td>20%</td></tr><tr><td>Tiếp cận khách hàng</td><td>40%</td></tr><tr><td>Gặp mặt và chăm sóc</td><td>60%</td></tr><tr><td>Chốt sales - Bán hàng</td><td>80%</td></tr></tbody></table>
+<ul><li>
+Sửa tên / mô tả / % ngay tại chỗ. <b>+ Thêm bước</b>; ↑ ↓ đổi thứ tự; ✕ xoá bước.
+</li><li>
+<b>Không cần tạo bước "Thành công" / "Thất bại"</b>. Mỗi cơ hội có kết quả riêng: Thành công (ghi số tiền) hoặc Thất bại (chọn lý do).
+ Phần mềm cũ làm "thất bại" thành 1 cột thường nên báo cáo thắng / thua không đếm được.
+</li><li>
+Đổi tên hay đổi thứ tự bước thì cơ hội đang ở bước đó <b>không bị ảnh hưởng</b>.
+</li><li>
+<b>Không xoá được bước đang có cơ hội</b>: hệ thống báo số cơ hội; chuyển chúng sang bước khác trước.
+</li></ul>
+<p>Trên điện thoại, mỗi bước hiện 2 dòng:</p>
+<p><img src="anh/luot3/dien_thoai_53_form_chien_dich_b3.png" alt="Bước 3 trên điện thoại" title="Bước 3 trên điện thoại" loading="lazy"></p>
+<h3 id="m-59858299">Bước ④ Khách hàng và mục tiêu</h3>
+<ul><li>
+Thêm khách vào chiến dịch bằng nút "+ Thêm cơ hội" trong trang chiến dịch (sắp có — phần 3B).
+</li><li>
+Tự động thêm khách theo điều kiện (sắp có — phần 3F).
+</li></ul>
+<h2 id="m-4">4. Trang chiến dịch</h2>
+<p><img src="anh/luot3/may_tinh_54_xem_chien_dich.png" alt="Xem chiến dịch" title="Xem chiến dịch" loading="lazy"></p>
+<ul><li>
+Trang này hiện các bước xử lý, mô tả, cài đặt và thống kê (số cơ hội, số cơ hội đang mở, số khách, số cơ hội mới trong tháng).
+</li><li>
+<b>⚙ Cài đặt</b>: mở lại form 4 bước để sửa. Chỉ hiện với người quản lý / người tạo / người có Xem tất cả, và nhóm quyền phải có ô Sửa.
+</li><li>
+<b>Xoá</b>: chuyển chiến dịch sang "Đã xoá". Cơ hội vẫn giữ nguyên. Muốn khôi phục: chọn bộ lọc "Đã xoá" → mở chiến dịch → <b>Khôi phục</b>.
+</li><li>
+Bảng Kanban cơ hội: sắp có ở phần 3B.
+</li></ul>
+<h2 id="m-5">5. ⚙ Cài đặt và quyền</h2>
+<ul><li>
+<b>Cài đặt → Lý do thất bại</b>: danh mục <b>dùng chung</b> cho mọi chiến dịch. Có sẵn 8 lý do:
+<ul><li>
+Giá / ngân sách không phù hợp
+</li><li>
+Chọn đơn vị khác
+</li><li>
+Dừng nhu cầu
+</li><li>
+Không có hàng phù hợp
+</li><li>
+Sai số điện thoại / không liên lạc được
+</li><li>
+Trùng khách / trùng đơn
+</li><li>
+Khách bấm nhầm
+</li><li>
+Khác
+ Xoá một lý do đang được dùng thì lý do đó chỉ bị ẩn.
+ "Chuyển người khác lên đơn" <b>không phải</b> lý do thất bại: đó là chuyển người phụ trách.
+</li></ul>
+</li><li>
+<b>Cài đặt → Phân quyền</b> có thêm nhóm dòng <b>Chiến dịch - Cơ hội</b>:
+</li></ul>
+<table><thead><tr><th>Dòng</th><th>Ô</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td>Chiến dịch</td><td>Truy cập · Thêm · Sửa · Xoá · Xem tất cả</td><td>Không Xem tất cả = chỉ chiến dịch mình quản lý / tạo / tham gia. Sửa / Xoá chỉ với chiến dịch mình quản lý / tạo (trừ khi có Xem tất cả).</td></tr><tr><td>Cơ hội</td><td>Truy cập · Thêm · Sửa · Xoá · Xem tất cả</td><td>Dùng từ phần 3B.</td></tr></tbody></table>
+<ul><li>
+Quyền mặc định của các nhóm (tạm, Quản trị sửa lại cho đúng thực tế):
+</li></ul>
+<table><thead><tr><th>Nhóm</th><th>Chiến dịch</th><th>Cơ hội</th></tr></thead><tbody><tr><td>Ban Giám Đốc, Sales Admin</td><td>đủ 5 ô</td><td>đủ 5 ô</td></tr><tr><td>Trưởng nhóm kinh doanh</td><td>Truy cập · Thêm · Sửa</td><td>Truy cập · Thêm · Sửa · Xoá</td></tr><tr><td>Nhân viên kinh doanh</td><td>Truy cập</td><td>Truy cập · Thêm · Sửa</td></tr><tr><td>Marketing</td><td>Truy cập · Thêm · Sửa · Xoá</td><td>Truy cập · Thêm · Sửa</td></tr><tr><td>Kế toán, Chỉ xem</td><td>Truy cập · Xem tất cả</td><td>Truy cập · Xem tất cả</td></tr><tr><td>Kho, Kỹ thuật</td><td>—</td><td>—</td></tr></tbody></table>
+<ul><li>
+Máy đang chạy bản cũ: lần khởi động đầu tiên sau khi cập nhật tự thêm các quyền này + 8 lý do thất bại (chỉ 1 lần).
+ Quản trị bỏ quyền đi rồi thì khởi động lại cũng không bị thêm lại.
+</li></ul></body></html>

@@ -457,3 +457,37 @@ table.bang { width: 100%; border-collapse: collapse; }
 /* 06/12/2026 Lượt 2G: lịch đi tuyến */
 .hang-tich { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .hang-tich label { display: flex; gap: 4px; align-items: center; }
+
+/* 07/12/2026 Lượt 3A: chiến dịch */
+.ma-cd { font-size: 12px; color: var(--chu-phu); font-variant-numeric: tabular-nums; }
+.bang-cd td.so { text-align: right; font-variant-numeric: tabular-nums; }
+.bang-cd .o-ten-cd { white-space: normal; min-width: 260px; max-width: 520px; }
+.bang-cd .o-ten-cd a { font-weight: 600; text-decoration: none; }
+.thanh-buoc { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+.thanh-buoc button { flex: 1 0 auto; border: 1px solid var(--vien); background: var(--the); border-radius: 8px; padding: 8px 12px; cursor: pointer; white-space: nowrap; text-align: left; }
+.thanh-buoc button b { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--vien); margin-right: 4px; font-size: 12px; }
+.thanh-buoc button.dang { border-color: var(--chinh); background: var(--chinh-nhat); }
+.thanh-buoc button.dang b { background: var(--chinh); color: #fff; }
+.chan-buoc { display: flex; justify-content: space-between; margin-top: 12px; }
+.hang-chon { display: flex; gap: 16px; flex-wrap: wrap; }
+.ds-tich { display: grid; gap: 4px; }
+.o-check input { flex-shrink: 0; }
+.ghi-chu-cd p { margin: 0; font-size: 14px; color: var(--chu-phu); }
+.ds-buoc-cd { display: grid; gap: 6px; }
+.dong-buoc-cd { display: grid; grid-template-columns: 24px minmax(120px, 1fr) 84px minmax(120px, 1.4fr) auto; gap: 6px; align-items: center; }
+.dong-buoc-cd .nut-buoc { display: flex; gap: 4px; justify-content: flex-end; }
+.dong-buoc-cd .so-buoc { text-align: center; color: var(--chu-phu); }
+.o-xs-b { display: flex; align-items: center; gap: 3px; }
+.o-xs { width: 64px; }
+.nho-nut { padding: 4px 8px; min-width: 30px; }
+.bang-nguoi-cd td { padding: 4px 8px; }
+.bang-nguoi-cd .nut-dong { text-align: right; white-space: nowrap; }
+.ds-buoc-xem { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.mo-ta-cd { white-space: pre-wrap; font-size: 14px; }
+.dong-tt { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px; font-size: 14px; }
+@media (max-width: 640px) {
+  .dong-buoc-cd { grid-template-columns: 22px minmax(0, 1fr) 106px; padding-bottom: 6px; border-bottom: 1px solid var(--vien); }
+  .dong-buoc-cd > input:nth-of-type(2) { grid-column: 2; }
+  .bang-cd .o-ten-cd { min-width: 200px; }
+  .dong-tt { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}

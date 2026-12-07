@@ -33,6 +33,7 @@ class CongTy(Base):
     # 06/12/2026 Lượt 2E: mã dự án DA/2026/0001 + mức nâng cấp quyền mặc định đã áp (CSDL cũ tự thêm quyền mới 1 lần)
     so_dem_da: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
     muc_nang_cap: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
+    so_dem_cd: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)  # 07/12/2026 Lượt 3A: mã chiến dịch CD0001
 
 
 class BoPhan(Base):
@@ -631,3 +632,103 @@ class TepDuAn(Base):
     nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ================================================================ 07/12/2026 Lượt 3: chiến dịch + cơ hội
+class LyDoThatBai(Base):
+    """Danh mục CHUNG lý do thất bại của cơ hội (phần mềm cũ: gõ lại riêng từng chiến dịch, lẫn cả "chuyển người lên đơn")."""
+    __tablename__ = "ly_do_that_bai"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(200))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ChienDich(Base):
+    """Chiến dịch = đường ống bán hàng + giỏ khách. Các bước lưu JSON [{"id", "ten", "mo_ta", "xac_suat"}] (id cố định, không đổi khi
+    đổi tên / thứ tự). Thành công / Thất bại là kết quả thật của cơ hội, không phải 1 bước.
+    tham_gia_kieu: "tat_ca" (mọi người trong công ty) / "phong_ban" (tham_gia_phong + phòng con) / "nhan_vien" (bảng ChienDichNguoi).
+    cach_chia: "tay" (không tự chia) / "deu" (cân bằng số cơ hội đang mở) / "luot" (lần lượt) / "phan_tram"."""
+    __tablename__ = "chien_dich"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma: Mapped[str] = mapped_column(String(40))
+    ten: Mapped[str] = mapped_column(String(255))
+    mo_ta: Mapped[str] = mapped_column(Text, default="")
+    cho_giay: Mapped[int] = mapped_column(Integer, default=0)  # thời gian chờ giữa 2 lần tự lấy cơ hội
+    cho_trung: Mapped[bool] = mapped_column(Boolean, default=True)  # cho 1 khách nhiều cơ hội đang mở trong chiến dịch
+    quan_ly_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    tham_gia_kieu: Mapped[str] = mapped_column(String(20), default="nhan_vien")
+    tham_gia_phong: Mapped[list] = mapped_column(JSON, default=list)
+    xem_toan_bo: Mapped[bool] = mapped_column(Boolean, default=False)
+    an_thong_tin: Mapped[bool] = mapped_column(Boolean, default=False)
+    ly_do_ids: Mapped[list] = mapped_column(JSON, default=list)  # trống = dùng mọi lý do thất bại
+    thanh_cong_cd_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # thành công -> tạo cơ hội ở chiến dịch này
+    that_bai_cd_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cach_chia: Mapped[str] = mapped_column(String(20), default="tay")
+    uu_tien_npt: Mapped[bool] = mapped_column(Boolean, default=False)  # ưu tiên chia cho người phụ trách khách
+    dat_npt_khach: Mapped[bool] = mapped_column(Boolean, default=False)  # chia xong đặt luôn người phụ trách khách
+    luot_tiep: Mapped[int] = mapped_column(Integer, default=0)  # con trỏ chia theo lượt
+    buoc: Mapped[list] = mapped_column(JSON, default=list)
+    tu_them: Mapped[dict] = mapped_column(JSON, default=dict)  # 3F: tự thêm khách theo điều kiện
+    tao_boi_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"))
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ChienDichNguoi(Base):
+    """Bảng nhân viên của chiến dịch: ai nhận cơ hội tự động, % (chia theo %), thứ tự (chia theo lượt)."""
+    __tablename__ = "chien_dich_nguoi"
+    __table_args__ = (UniqueConstraint("chien_dich_id", "nguoi_dung_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chien_dich_id: Mapped[int] = mapped_column(ForeignKey("chien_dich.id"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    nhan_tu_dong: Mapped[bool] = mapped_column(Boolean, default=True)
+    phan_tram: Mapped[int] = mapped_column(Integer, default=0)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class CoHoi(Base):
+    """Cơ hội = 1 khách trong 1 chiến dịch. ket_qua: "mo" (đang thực hiện) / "thanh_cong" / "that_bai"."""
+    __tablename__ = "co_hoi"
+    __table_args__ = (Index("ix_co_hoi_cd_ket_qua", "chien_dich_id", "ket_qua"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    chien_dich_id: Mapped[int] = mapped_column(ForeignKey("chien_dich.id"), index=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(255))
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+    lien_he_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_lien_he.id"), nullable=True)
+    email: Mapped[str] = mapped_column(String(200), default="")
+    sdt: Mapped[str] = mapped_column(String(20), default="")
+    buoc_id: Mapped[int] = mapped_column(Integer, default=1)
+    ket_qua: Mapped[str] = mapped_column(String(20), default="mo", index=True)
+    phu_trach_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True, index=True)
+    xac_suat: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    doanh_thu: Mapped[int] = mapped_column(Integer, default=0)  # doanh thu dự kiến (đồng)
+    nguon: Mapped[str] = mapped_column(String(30), default="du_lieu_khach")
+    chi_tiet_nguon: Mapped[str] = mapped_column(String(255), default="")
+    so_tien: Mapped[int | None] = mapped_column(Integer, nullable=True)  # thành công: số tiền kiếm được
+    ly_do_id: Mapped[int | None] = mapped_column(ForeignKey("ly_do_that_bai.id"), nullable=True)
+    ly_do_ghi: Mapped[str] = mapped_column(Text, default="")
+    ket_thuc_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    giao_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    tu_lay: Mapped[bool] = mapped_column(Boolean, default=False)  # người phụ trách tự lấy ở "Chưa có" (tính thời gian chờ)
+    tao_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TraoDoiCoHoi(Base):
+    """Trao đổi + dòng hệ thống trong 1 cơ hội."""
+    __tablename__ = "trao_doi_co_hoi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    co_hoi_id: Mapped[int] = mapped_column(ForeignKey("co_hoi.id"), index=True)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    loai: Mapped[str] = mapped_column(String(20), default="ghi_chu")
+    noi_dung: Mapped[str] = mapped_column(Text)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
