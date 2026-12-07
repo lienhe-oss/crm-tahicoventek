@@ -566,6 +566,11 @@ def xuat(s: Session, nd: NguoiDangDung, cot: list[str], loc: dict) -> tuple[byte
                                  loc.get("hop_cho", False), loc.get("cua_toi", False), loc.get("sap_xep") or "moi", loc)
     if loc.get("giai_doan_id"):
         dk.append(KhachHang.giai_doan_id == loc["giai_doan_id"])
+    if loc.get("ids"):  # 08/12/2026 Lượt 3G: tải đúng các khách đã chọn (vd khách của cơ hội đã tích)
+        try:
+            dk.append(KhachHang.id.in_([int(i) for i in str(loc["ids"]).split(",") if i.strip()]))
+        except ValueError:
+            raise HTTPException(400, "Danh sách khách không hợp lệ.")
     tong = s.scalar(select(func.count()).select_from(KhachHang).where(*dk))
     if tong > XUAT_TOI_DA:
         raise HTTPException(400, f"Có {tong:,} khách — tối đa {XUAT_TOI_DA:,} khách mỗi lần tải. Lọc bớt rồi tải từng phần.".replace(",", "."))

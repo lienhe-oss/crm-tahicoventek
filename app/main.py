@@ -356,10 +356,10 @@ def nhap_khach(tep: UploadFile = File(...), ghi_de: bool = Form(False), chay_thu
 def xuat_khach(cot: str = "", q: str = "", giai_doan_id: int | None = None, phu_trach_id: int | None = None,
                nguon_id: int | None = None, nhom_id: int | None = None, hop_cho: bool = False, cua_toi: bool = False,
                sap_xep: str = "moi", tg: str = "", tg_truong: str = "", tu: str = "", den: str = "", nhanh: str = "",
-               dk: str = "", cach: str = "va", nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+               dk: str = "", cach: str = "va", ids: str = "", nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     loc = {"q": q, "giai_doan_id": giai_doan_id, "phu_trach_id": phu_trach_id, "nguon_id": nguon_id, "nhom_id": nhom_id,
            "hop_cho": hop_cho, "cua_toi": cua_toi, "sap_xep": sap_xep, "tg": tg, "tg_truong": tg_truong, "tu": tu, "den": den,
-           "nhanh": nhanh, "dk": dk, "cach": cach}
+           "nhanh": nhanh, "dk": dk, "cach": cach, "ids": ids}
     noi_dung, _ = XL.xuat(s, nd, [c for c in cot.split(",") if c], loc)
     return _tep_tai(noi_dung, XL.ten_tep_xuat())
 
@@ -917,7 +917,33 @@ def _ch_day_du(s, nd, ch):
     d["ly_do"] = [{"id": x.id, "ten": x.ten} for x in CH.ly_do_dung(s, cd)]
     d["tham_gia"] = CD.nguoi_tham_gia(s, cd)
     d["lien_he"] = khach.lien_he_cua(s, ch.khach_id) if not d["an"] else []
+    d["tep"] = CH.ds_tep(s, ch)  # 08/12/2026 Lượt 3G
     return d
+
+
+@app.post("/api/co-hoi/{hid}/tep")
+def them_tep_co_hoi(hid: int, tep: UploadFile = File(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t = CH.them_tep(s, nd, CH.lay(s, nd, hid), tep.filename or "", tep.file.read(CVT.TOI_DA_BYTE + 1))
+    return {"id": t.id, "ten": t.ten}
+
+
+@app.get("/api/co-hoi/{hid}/tep/{tid}")
+def tai_tep_co_hoi(hid: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    t, duong = CH.lay_tep(s, CH.lay(s, nd, hid), tid)
+    return FileResponse(duong, media_type="application/octet-stream", filename=t.ten,
+                        headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"})
+
+
+@app.delete("/api/co-hoi/{hid}/tep/{tid}")
+def xoa_tep_co_hoi(hid: int, tid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CH.xoa_tep(s, nd, CH.lay(s, nd, hid), tid)
+    return {"ok": True}
+
+
+@app.post("/api/co-hoi/khach-ids")
+def khach_cua_co_hoi(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """08/12/2026 Lượt 3G: khách của các cơ hội đã chọn (để tải Excel / chỉ định nhóm khách hàng loạt)."""
+    return {"khach_ids": CH.khach_cua(s, nd, body.get("ids"))}
 
 
 @app.get("/api/co-hoi/{hid}")

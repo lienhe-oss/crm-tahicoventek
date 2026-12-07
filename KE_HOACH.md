@@ -272,6 +272,19 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Giao diện: bước ④ form chiến dịch (khối tự thêm + Chạy thử + Chạy ngay), Cài đặt → Luật đổi mối quan hệ.
   - Kiểm: `tests/test_tu_them_luot3f.py` 34 điểm + cả bộ qua; pyflakes + cú pháp app.js sạch; Edge 2 cỡ 0 lỗi JS. Tài liệu HUONG_DAN_LUOT_3 mục 10.
 
+- [x] **08/12/2026 — Lượt 3G: bù chỗ còn thiếu so với bản khảo sát phần mềm cũ (Duy: "ok làm") → VERSION 0.5.6** (Claude).
+  - So lại bản khảo sát phần mềm cũ lượt 3, mục 6: bộ lọc nhóm / mối quan hệ / nguồn khách + trùng khách ĐÃ có từ 3B; còn thiếu:
+    lọc SĐT / email + "cơ hội trùng SĐT / trùng email", đính kèm tệp ở cơ hội, hàng loạt "Tải khách hàng" / "Nhóm khách hàng".
+  - `co_hoi.dieu_kien_loc`: `sdt`, `email` (cơ hội hoặc khách, 1 phần), `trung_sdt`, `trung_email` (cùng chiến dịch nếu đang lọc chiến dịch, email không phân biệt hoa thường).
+  - Bảng mới `tep_co_hoi` + API tệp cơ hội `/api/co-hoi/{id}/tep[/{tid}]` (dùng chung kiểm tệp của công việc: 10 MB, 30 tệp, chặn .exe…); trao đổi ghi dòng xám.
+  - `/api/co-hoi/khach-ids` (khách không trùng của cơ hội đã chọn, theo quyền xem) -> giao diện gọi `/api/khach/xuat?ids=` (thêm tham số `ids`)
+    và `/api/khach/hang-loat` doi_nhom (giữ nguyên kiểm quyền + hoàn tác 24 giờ của khách).
+  - Giao diện: Bộ lọc thêm ô SĐT / Email / 2 ô tích; Marketing → Cơ hội có nút Bộ lọc; thanh hàng loạt thêm 2 nút; trang cơ hội có khối Tệp đính kèm.
+    Sửa CSS: ô tích trong lưới form (hộp Bộ lọc) nằm cùng dòng với chữ (trước bị tách 2 dòng).
+  - Chưa làm (chờ Duy): ô "Ngành kinh doanh" (CRM chưa có trường ngành ở khách), "Số khách hàng phụ trách" ở cách chia (khảo sát chưa rõ nghĩa),
+    trường tuỳ chỉnh cơ hội, gửi email / SMS / ZNS.
+  - Kiểm: `tests/test_co_hoi_luot3g.py` 27 điểm + cả bộ qua; Edge 2 cỡ 0 lỗi JS (ảnh 72–74). Bài Edge thêm chờ mạng yên trước bấm bước ④ (lần vẽ cũ đè).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

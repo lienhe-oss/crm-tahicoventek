@@ -636,6 +636,20 @@ class TepDuAn(Base):
 
 
 # ================================================================ 07/12/2026 Lượt 3: chiến dịch + cơ hội
+class TepCoHoi(Base):
+    """08/12/2026 Lượt 3G: tệp đính kèm cơ hội (phần mềm cũ có ô Đính kèm ở form cơ hội)."""
+    __tablename__ = "tep_co_hoi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    co_hoi_id: Mapped[int] = mapped_column(ForeignKey("co_hoi.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(255))
+    duong_dan: Mapped[str] = mapped_column(String(255))
+    kich_thuoc: Mapped[int] = mapped_column(Integer, default=0)
+    nguoi_dung_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class LyDoThatBai(Base):
     """Danh mục CHUNG lý do thất bại của cơ hội (phần mềm cũ: gõ lại riêng từng chiến dịch, lẫn cả "chuyển người lên đơn")."""
     __tablename__ = "ly_do_that_bai"

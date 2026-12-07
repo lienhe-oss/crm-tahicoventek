@@ -103,6 +103,9 @@ table.bang { width: 100%; border-collapse: collapse; }
 .luoi-form label, .o-form { display: grid; gap: 4px; font-size: 13px; color: var(--chu-phu); }
 .luoi-form label > *, .o-form > * { color: var(--chu); }
 .luoi-form .rong { grid-column: 1 / -1; }
+/* 08/12/2026 Lượt 3G: ô tích trong lưới form (vd hộp Bộ lọc cơ hội) nằm cùng dòng với chữ, không bị dãn thành lưới */
+.luoi-form label.o-check { display: flex; gap: 8px; align-items: center; color: var(--chu); }
+.luoi-form label.o-check input { width: auto; }
 .bat-buoc::after { content: " *"; color: var(--do); }
 .canh-bao { background: #fef3c7; color: #78350f; border-radius: 6px; padding: 8px 10px; font-size: 13px; }
 .loi-o { color: var(--do); font-size: 12px; }

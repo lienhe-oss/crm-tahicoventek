@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH
 
-> Bản 0.5.5 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.5.6 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot3/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -102,7 +102,11 @@ Bấm 1 chiến dịch trong danh sách → mở thẳng **bảng Kanban** cơ h
 - **Thanh lọc**:
   - **+ Thêm cơ hội**: chỉ người quản lý / người tham gia mới thấy.
   - Ô tìm: tên cơ hội, tên / SĐT / mã khách.
-  - **Bộ lọc**: người phụ trách (có mục "Chưa có người phụ trách") · người tạo · ngày tạo · nguồn cơ hội · nhóm / mối quan hệ / nguồn của khách · chỉ cơ hội trùng.
+  - **Bộ lọc**: người phụ trách (có mục "Chưa có người phụ trách") · người tạo · ngày tạo · nguồn cơ hội · nhóm / mối quan hệ / nguồn của khách · **số điện thoại · email** (gõ 1 phần cũng được) · chỉ cơ hội trùng khách · **cơ hội trùng số điện thoại · cơ hội trùng email**.
+
+    ![Bộ lọc cơ hội](anh/luot3/may_tinh_72_loc_co_hoi_trung.png)
+
+    - "Trùng số điện thoại / email": các cơ hội có cùng SĐT / email (khác khách cũng tính, email không phân biệt hoa thường). Đang xem 1 chiến dịch thì chỉ so trong chiến dịch đó; ở Marketing → Cơ hội mà không chọn chiến dịch thì so trên mọi chiến dịch.
   - **Tôi / Tất cả / Chưa có** kèm số đếm. Người quản lý mặc định xem **Tất cả**; người khác mặc định xem **Tôi**.
   - **Kanban / Danh sách**: đổi cách xem.
 - **Cột**:
@@ -176,6 +180,13 @@ Tab **Thông tin**:
   | Sửa / đổi kết quả | Nhóm quyền có ô **Sửa** Cơ hội, và là người phụ trách, người quản lý chiến dịch, hoặc có Xem tất cả |
   | Xoá | Nhóm quyền có ô **Xoá**, và là người quản lý chiến dịch, người tạo cơ hội, hoặc có Xem tất cả |
 
+- **Tệp đính kèm** (dưới cùng trang): bấm **+ Đính kèm tệp** (báo giá, ảnh, hợp đồng…).
+  - Tối đa 10 MB / tệp, 30 tệp / cơ hội. Không nhận tệp chạy được (.exe, .bat…).
+  - Ai sửa được cơ hội thì đính kèm được. Ai xem được cơ hội thì tải về được. Xoá: người sửa được cơ hội hoặc người đã đính kèm.
+  - Mỗi lần đính kèm / xoá có dòng xám trong Trao đổi.
+
+  ![Tệp đính kèm cơ hội](anh/luot3/may_tinh_74_tep_co_hoi.png)
+
 - **Ẩn thông tin**: chiến dịch bật "Ẩn thông tin" thì ai không phải người phụ trách / quản lý thấy SĐT dạng `090****001`, email dạng `ho***@…`.
 
 **Nhân viên kinh doanh** mở chiến dịch: mặc định thấy cơ hội của mình (**Tôi**). Bấm **Chưa có** để xem cơ hội chưa ai nhận, bấm **Nhận** để lấy về mình.
@@ -234,6 +245,7 @@ Tab **Thông tin**:
 - Xem cơ hội của **mọi chiến dịch** mình được xem trong 1 bảng: Tên (kèm khách) · Thời gian đăng ký · Người phụ trách · Trạng thái · Nguồn · Chiến dịch · Doanh thu dự kiến.
   - Cơ hội thành công thì cột tiền là số tiền thật.
 - **Lọc**: tìm tên cơ hội / tên / SĐT khách · trạng thái (Đang thực hiện / Thành công / Thất bại) · chiến dịch · người phụ trách (có "Chưa có") · người tạo · nguồn · khoảng ngày đăng ký.
+  - Nút **Bộ lọc**: thêm nhóm / mối quan hệ / nguồn của khách, SĐT, email, cơ hội trùng khách / trùng SĐT / trùng email (giống bộ lọc trong chiến dịch, mục 4).
 - **Sắp xếp**: mới đăng ký / cũ / mới cập nhật / doanh thu cao. Nút nhanh **Của tôi / Tất cả / Chưa có**. 50 dòng / trang.
 - Bấm 1 dòng mở trang chi tiết cơ hội. Bấm tên chiến dịch mở bảng Kanban của chiến dịch đó.
 - Ai có quyền Cơ hội nhưng không có quyền Chiến dịch: menu Marketing mở thẳng trang này.
@@ -268,7 +280,7 @@ Tab **Thông tin**:
 
 ### Chọn nhiều cơ hội
 
-![Chọn nhiều cơ hội](anh/luot3/may_tinh_67_chon_nhieu_co_hoi.png)
+![Chọn nhiều cơ hội](anh/luot3/may_tinh_73_hang_loat_khach_cua_co_hoi.png)
 
 - Ở dạng **Danh sách** (trong chiến dịch) hoặc **Marketing → Cơ hội**: tích ô đầu dòng (ô ở tiêu đề = chọn cả trang).
 - Thanh **Đã chọn N** hiện ra với các nút:
@@ -279,6 +291,8 @@ Tab **Thông tin**:
 | **Đổi bước** | Chỉ có trong 1 chiến dịch. Cơ hội đã kết thúc giữ nguyên. |
 | **Sao chép sang chiến dịch** | Tạo cơ hội mới (cùng khách, doanh thu) ở chiến dịch đích, bước đầu tiên. Chiến dịch đích tự chia. Cơ hội gốc giữ nguyên. |
 | **Thêm công việc** | Mỗi cơ hội 1 việc "Tên việc — Tên khách", có hạn. Người làm = người phụ trách cơ hội (chưa có thì là mình). Việc gắn khách. |
+| **Tải khách hàng** | Tải Excel danh sách **khách** của các cơ hội đã chọn (mỗi khách 1 dòng, khách mình không xem được thì bỏ). Cột = các cột đang hiện ở danh sách khách. Cần ô Download khách hàng. Có ghi nhật ký. |
+| **Nhóm khách hàng** | Chỉ định (hoặc bỏ) nhóm cho **khách** của các cơ hội đã chọn. Giống "Nhóm khách" ở danh sách khách: mỗi khách 1 nhóm, hoàn tác được trong 24 giờ, tối đa 1.000 khách / lần. |
 | **Xoá** | Cần ô Xoá cơ hội. |
 
 - Bấm xong có hộp xác nhận, rồi hộp kết quả: làm được bao nhiêu, cơ hội nào không làm được kèm lý do (vd không có quyền, trùng).

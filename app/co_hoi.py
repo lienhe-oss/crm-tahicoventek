@@ -22,7 +22,7 @@ from . import cong_viec as CV
 from . import khach as K
 from . import quyen as Q
 from .bao_mat import NguoiDangDung
-from .models import (ChienDich, ChienDichNguoi, CoHoi, KhachHang, LyDoThatBai, NguoiDung, NguoiLienHe, NhatKy, ThanhVien,
+from .models import (ChienDich, TepCoHoi, ChienDichNguoi, CoHoi, KhachHang, LyDoThatBai, NguoiDung, NguoiLienHe, NhatKy, ThanhVien,
                      TraoDoiCoHoi, bay_gio)
 
 NGUON = {"du_lieu_khach": "Dữ liệu khách hàng", "du_lieu_cong_ty": "Dữ liệu công ty", "tu_dong": "Tự động", "chien_dich": "Chuyển từ chiến dịch khác"}
@@ -451,6 +451,60 @@ def ds_trao_doi(s: Session, ch: CoHoi) -> list[dict]:
             for t in s.scalars(select(TraoDoiCoHoi).where(TraoDoiCoHoi.co_hoi_id == ch.id).order_by(TraoDoiCoHoi.tao_luc.desc(), TraoDoiCoHoi.id.desc()).limit(500))]
 
 
+# ---------------------------------------------------------------- 08/12/2026 Lượt 3G: tệp đính kèm cơ hội
+THU_MUC_TEP = "tep/co_hoi"
+
+
+def ds_tep(s: Session, ch: CoHoi) -> list[dict]:
+    ten = dict(s.execute(select(NguoiDung.id, NguoiDung.ho_ten)).all())
+    return [{"id": t.id, "ten": t.ten, "kich_thuoc": t.kich_thuoc, "nguoi": ten.get(t.nguoi_dung_id, ""), "nguoi_dung_id": t.nguoi_dung_id,
+             "tao_luc": CV._iso(t.tao_luc)}
+            for t in s.scalars(select(TepCoHoi).where(TepCoHoi.co_hoi_id == ch.id, TepCoHoi.xoa_luc.is_(None)).order_by(TepCoHoi.id))]
+
+
+def them_tep(s: Session, nd: NguoiDangDung, ch: CoHoi, ten: str, noi_dung: bytes) -> TepCoHoi:
+    from . import cong_viec_ct as CVT
+    cd = s.get(ChienDich, ch.chien_dich_id)
+    if not sua_duoc(nd, ch, cd) or cd.xoa_luc is not None:
+        raise HTTPException(403, "Bạn không có quyền đính kèm tệp vào cơ hội này.")
+    dang = s.scalar(select(func.count()).select_from(TepCoHoi).where(TepCoHoi.co_hoi_id == ch.id, TepCoHoi.xoa_luc.is_(None)))
+    ten, tuong_doi = CVT.kiem_va_luu_tep(ch.cong_ty_id, THU_MUC_TEP, ch.id, ten, noi_dung, dang)
+    t = TepCoHoi(cong_ty_id=ch.cong_ty_id, co_hoi_id=ch.id, ten=ten, duong_dan=tuong_doi, kich_thuoc=len(noi_dung), nguoi_dung_id=nd.nguoi.id)
+    s.add(t)
+    s.flush()
+    he_thong(s, ch, nd, f"Đính kèm tệp: {ten}")
+    return t
+
+
+def lay_tep(s: Session, ch: CoHoi, tep_id: int):
+    from . import cong_viec_ct as CVT
+    t = s.scalar(select(TepCoHoi).where(TepCoHoi.id == tep_id, TepCoHoi.co_hoi_id == ch.id, TepCoHoi.xoa_luc.is_(None)))
+    if not t:
+        raise HTTPException(404, "Không tìm thấy tệp.")
+    return t, CVT.duong_tep(t.duong_dan)
+
+
+def xoa_tep(s: Session, nd: NguoiDangDung, ch: CoHoi, tep_id: int):
+    t, _ = lay_tep(s, ch, tep_id)
+    if not (sua_duoc(nd, ch, s.get(ChienDich, ch.chien_dich_id)) or t.nguoi_dung_id == nd.nguoi.id):
+        raise HTTPException(403, "Bạn không có quyền xoá tệp này.")
+    t.xoa_luc = bay_gio()
+    he_thong(s, ch, nd, f"Xoá tệp: {t.ten}")
+
+
+def khach_cua(s: Session, nd: NguoiDangDung, ids) -> list[int]:
+    """08/12/2026 Lượt 3G: khách (không trùng) của các cơ hội đã chọn mà mình xem được — cho "Tải khách hàng" / "Nhóm khách hàng"."""
+    try:
+        ids = [int(i) for i in (ids or [])][:5000]
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Danh sách cơ hội không hợp lệ.")
+    if not ids:
+        raise HTTPException(400, "Chưa chọn cơ hội nào.")
+    pv = PhamVi(s, nd) if not nd.co("co_hoi", Q.A) else None
+    dk = dieu_kien_xem(s, nd, pv)
+    return list(dict.fromkeys(s.scalars(select(CoHoi.khach_id).where(*dk, CoHoi.id.in_(ids)).order_by(CoHoi.id))))
+
+
 def nhat_ky(s: Session, ch: CoHoi) -> list[dict]:
     ten = dict(s.execute(select(NguoiDung.id, NguoiDung.ho_ten)).all())
     return [{"hanh_dong": n.hanh_dong, "truoc": n.truoc, "sau": n.sau, "nguoi": ten.get(n.nguoi_dung_id, "Hệ thống"), "luc": CV._iso(n.luc)}
@@ -537,6 +591,18 @@ def dieu_kien_loc(s: Session, nd: NguoiDangDung, L: dict, pv: PhamVi | None = No
             loc_k.append(cot == so(f))
     if loc_k:
         dk.append(CoHoi.khach_id.in_(select(KhachHang.id).where(KhachHang.cong_ty_id == nd.cong_ty_id, *loc_k)))
+    # 08/12/2026 Lượt 3G: lọc SĐT / email (của cơ hội hoặc của khách) + "cơ hội trùng SĐT / trùng email" như phần mềm cũ
+    for f, cot_ch, cot_k in (("sdt", CoHoi.sdt, KhachHang.sdt), ("email", CoHoi.email, KhachHang.email)):
+        v = str(L.get(f) or "").strip()
+        if v:
+            tim = f"%{v}%"
+            dk.append(or_(cot_ch.ilike(tim), CoHoi.khach_id.in_(select(KhachHang.id).where(KhachHang.cong_ty_id == nd.cong_ty_id, cot_k.ilike(tim)))))
+    for f, cot in (("trung_sdt", CoHoi.sdt), ("trung_email", CoHoi.email)):
+        if L.get(f) in (True, "true", "1"):
+            nhom = select(func.lower(cot)).where(CoHoi.cong_ty_id == nd.cong_ty_id, CoHoi.xoa_luc.is_(None), cot != "")
+            if so("chien_dich_id"):
+                nhom = nhom.where(CoHoi.chien_dich_id == so("chien_dich_id"))
+            dk.append(func.lower(cot).in_(nhom.group_by(func.lower(cot)).having(func.count() > 1)))
     if L.get("trung") in (True, "true", "1"):  # khách có từ 2 cơ hội trở lên (trong chiến dịch đang lọc / toàn hệ thống)
         nhom = select(CoHoi.khach_id).where(CoHoi.cong_ty_id == nd.cong_ty_id, CoHoi.xoa_luc.is_(None))
         if so("chien_dich_id"):
