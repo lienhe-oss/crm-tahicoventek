@@ -261,6 +261,17 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Kiểm: `tests/test_co_hoi_luot3e.py` 30 điểm + cả bộ qua; Edge 2 cỡ 0 lỗi JS. Bài thử Edge thêm "chờ mạng yên" ở bước nhân viên: bấm quá nhanh thì lần vẽ trang trước
     có thể đè trang sau (giao diện hiện chưa chặn lần vẽ cũ — người dùng thật ít gặp, bấm lại là đúng; ghi lại để sửa chung ở `chay()` sau).
 
+- [x] **07/12/2026 — Lượt 3F: tự động thêm khách vào chiến dịch + luật đổi mối quan hệ khi cơ hội thành công → VERSION 0.5.5 (XONG Lượt 3)** (Claude).
+  - `app/tu_them.py`: cấu hình `chien_dich.tu_them` (2 khối "Từ danh sách khách" / "Từ nhóm": trong khối khớp tất cả, giữa khối khớp 1; khối bật phải có ≥1 điều kiện
+    để không kéo cả kho khách). Máy tự chạy mỗi 10 phút (tắt bằng `CRM_TU_THEM_TU_DONG=0`), tối đa 500 khách / lượt (cũ nhất trước), bỏ qua khách đã có BẤT KỲ cơ hội
+    trong chiến dịch (kể cả đã kết thúc) + khách Hộp chờ; cơ hội nguồn "tu_dong", Hệ thống tạo, chiến dịch tự chia. Ghi `lan_cuoi`.
+  - API: `POST /api/tu-them/chay-thu` (không ghi gì), `POST /api/chien-dich/{id}/tu-them/chay` (Chạy ngay), `GET/PUT /api/luat-mqh`.
+  - Luật đổi mối quan hệ (`cai_dat_crm`): cơ hội thành công ở mọi chiến dịch -> khách sang mối quan hệ đã chọn; "không hạ cấp" mặc định bật; lỗi luật không làm hỏng
+    việc ghi thành công (savepoint + log). Điều kiện "không đặt hàng N ngày", "đơn có sản phẩm X", "đơn đầu tiên" chờ Lượt 4 (Đơn hàng).
+  - Sao chép chiến dịch: chép điều kiện tự thêm nhưng để TẮT (bản sao không tự kéo khách khi chưa ai bật).
+  - Giao diện: bước ④ form chiến dịch (khối tự thêm + Chạy thử + Chạy ngay), Cài đặt → Luật đổi mối quan hệ.
+  - Kiểm: `tests/test_tu_them_luot3f.py` 34 điểm + cả bộ qua; pyflakes + cú pháp app.js sạch; Edge 2 cỡ 0 lỗi JS. Tài liệu HUONG_DAN_LUOT_3 mục 10.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

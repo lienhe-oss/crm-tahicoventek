@@ -526,3 +526,4 @@ table.bang { width: 100%; border-collapse: collapse; }
 }
 .nut-nhan { margin-top: 6px; width: 100%; }  /* 07/12/2026 Lượt 3C */
 .hang-ngay { display: inline-flex; gap: 4px; align-items: center; }  /* 07/12/2026 Lượt 3D */
+.khoi-tu-them { border: 1px solid var(--vien); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }  /* 07/12/2026 Lượt 3F */

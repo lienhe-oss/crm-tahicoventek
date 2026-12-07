@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -26,8 +26,9 @@ async def _vong_doi(_app):
         mac_dinh.bo_sung_quyen(s)  # 06/12/2026 Lượt 2E: quyền mới (Dự án) cho nhóm mặc định (1 lần / công ty)
     viec = asyncio.create_task(_thu_hoi_dinh_ky()) if thu_hoi.bat_tu_dong() else None
     nhac = asyncio.create_task(_nhac_dinh_ky()) if LN.bat_tu_dong() else None  # 06/12/2026 Lượt 2H
+    them = asyncio.create_task(_tu_them_dinh_ky()) if TT.bat_tu_dong() else None  # 07/12/2026 Lượt 3F
     yield
-    for v in (viec, nhac):
+    for v in (viec, nhac, them):
         if v:
             v.cancel()
 
@@ -40,6 +41,16 @@ async def _nhac_dinh_ky():
         except Exception:
             log.exception("Chạy luật nhắc chăm sóc định kỳ lỗi")
         await asyncio.sleep(LN.CHU_KY_GIAY)
+
+
+async def _tu_them_dinh_ky():
+    """07/12/2026 Lượt 3F: mỗi 10 phút tự thêm khách vào chiến dịch đang bật "Tự động thêm khách". Lỗi chỉ ghi log."""
+    while True:
+        try:
+            await asyncio.to_thread(TT.tu_chay)
+        except Exception:
+            log.exception("Tự thêm khách định kỳ lỗi")
+        await asyncio.sleep(TT.CHU_KY_GIAY)
 
 
 async def _thu_hoi_dinh_ky():
@@ -813,6 +824,27 @@ def chay_luat_nhac(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depen
 def ds_chien_dich(q: str = "", tao_boi_id: int | None = None, da_xoa: bool = False, tg: str = "", tu: str = "", den: str = "",
                   sap_xep: str = "moi", gon: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return CD.ds_gon(s, nd) if gon else CD.danh_sach(s, nd, q, tao_boi_id, da_xoa, tg, tu, den, sap_xep)
+
+
+@app.post("/api/tu-them/chay-thu")
+def chay_thu_tu_them(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3F: đếm + liệt kê khách sẽ được tự thêm (không ghi gì)."""
+    return TT.chay_thu(s, nd, body)
+
+
+@app.post("/api/chien-dich/{cid}/tu-them/chay")
+def chay_ngay_tu_them(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TT.chay_ngay(s, nd, CD.lay(s, nd, cid))
+
+
+@app.get("/api/luat-mqh")
+def xem_luat_mqh(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TT.doc_luat_mqh(s, nd)
+
+
+@app.put("/api/luat-mqh")
+def luu_luat_mqh(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TT.luu_luat_mqh(s, nd, body)
 
 
 @app.post("/api/chien-dich/{cid}/sao-chep")

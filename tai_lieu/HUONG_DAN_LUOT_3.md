@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH
 
-> Bản 0.5.4 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.5.5 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot3/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -85,7 +85,7 @@ Trên điện thoại, mỗi bước hiện 2 dòng:
 ### Bước ④ Khách hàng và mục tiêu
 
 - Thêm khách vào chiến dịch bằng nút **+ Thêm cơ hội** trong trang chiến dịch (xem mục 5).
-- Tự động thêm khách theo điều kiện (sắp có — phần 3F).
+- **Tự động thêm khách** theo điều kiện: xem mục 10.
 
 ## 4. Trang chiến dịch = bảng cơ hội (Kanban)
 
@@ -308,6 +308,7 @@ Tab **Thông tin**:
   - Cách chia.
   - Lý do thất bại.
   - Các bước.
+  - Điều kiện tự thêm khách (mục 10), nhưng ở bản sao **để TẮT**: muốn chạy thì vào ⚙ Cài đặt → bước ④ bật lên.
 - Người quản lý chiến dịch mới = người bấm sao chép. Mã tự sinh.
 - Tích **Lấy cơ hội**: chép kèm các cơ hội **đang mở** mà mình xem được.
   - Giữ khách, bước, doanh thu.
@@ -321,7 +322,46 @@ Tab **Thông tin**:
 - Mỗi khách 1 dòng (khách có cơ hội mình xem được trong chiến dịch): SĐT · mối quan hệ · số cơ hội · cơ hội mới nhất (bước / kết quả) · người phụ trách · tổng tiền thành công.
 - Tìm theo tên / SĐT / mã khách. 50 khách / trang. Bấm tên khách mở trang khách, bấm bước mở cơ hội.
 
-## 10. ⚙ Cài đặt và quyền
+## 10. Tự động thêm khách + luật đổi mối quan hệ
+
+### Tự động thêm khách vào chiến dịch
+
+Mở chiến dịch → **⚙ Cài đặt** → bước **④ Khách hàng và mục tiêu** (cần ô Sửa chiến dịch).
+
+![Tự động thêm khách](anh/luot3/may_tinh_70_tu_them_khach.png)
+
+- Tích **Bật tự động thêm khách**: máy tự chạy **mỗi 10 phút**.
+- Có 2 khối điều kiện, tích khối nào thì khối đó được dùng:
+  - **Từ danh sách khách**: ngày tạo khách từ … đến …; không tương tác (không liên hệ) từ … ngày.
+  - **Từ nhóm**: nhóm khách, tỉnh / thành, người phụ trách khách, mối quan hệ.
+- Trong **1 khối**: khách phải khớp **tất cả** điều kiện đã điền. Giữa **2 khối**: khớp 1 trong 2 là được.
+- Khối đã tích phải điền ít nhất 1 điều kiện (để không lỡ kéo cả kho khách vào).
+- Khách được thêm: cơ hội mới, nguồn **Tự động**, người tạo **Hệ thống**, chiến dịch tự chia theo cách chia ở bước ②.
+- Không thêm:
+  - Khách đã có cơ hội trong chiến dịch này, **kể cả cơ hội đã kết thúc** (thành công / thất bại).
+  - Khách đang ở Hộp chờ.
+- Mỗi lượt thêm tối đa **500 khách**; còn thừa thì lượt sau (10 phút sau) thêm tiếp.
+- **Chạy thử (không ghi gì)**: xem trước sẽ thêm bao nhiêu khách + vài tên mẫu.
+- **Chạy ngay**: thêm luôn, không chờ 10 phút. Ô dưới cùng ghi lần chạy cuối (lúc nào, thêm mấy khách).
+- Điều kiện "không đặt hàng N ngày" và "đơn hàng có sản phẩm X" sẽ có ở Lượt 4 (phần Đơn hàng).
+
+Trên điện thoại:
+
+![Tự động thêm khách trên điện thoại](anh/luot3/dien_thoai_70_tu_them_khach.png)
+
+### Luật đổi mối quan hệ khi cơ hội thành công
+
+**Cài đặt → Luật đổi mối quan hệ** (bộ phận Quản trị / người được sửa cài đặt).
+
+![Luật đổi mối quan hệ](anh/luot3/may_tinh_71_luat_mqh.png)
+
+- Bật + chọn mối quan hệ đích: khi 1 cơ hội (ở **bất kỳ** chiến dịch nào) được ghi **Thành công**, khách tự chuyển sang mối quan hệ đó.
+- Trang khách ghi lại "Đổi mối quan hệ … (luật: cơ hội thành công …)".
+- **Không hạ cấp** (mặc định tích): khách đang ở mối quan hệ đứng sau (vd đã là VIP) thì giữ nguyên.
+- Cơ hội **thất bại** không đổi mối quan hệ. Mặc định luật **tắt**.
+- Điều kiện "có đơn hàng đầu tiên" sẽ có ở Lượt 4.
+
+## 11. ⚙ Cài đặt và quyền
 
 - **Cài đặt → Lý do thất bại**: danh mục **dùng chung** cho mọi chiến dịch. Có sẵn 8 lý do:
   - Giá / ngân sách không phù hợp

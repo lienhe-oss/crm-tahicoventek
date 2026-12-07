@@ -102,6 +102,8 @@ def sao_chep(s: Session, nd: NguoiDangDung, goc: ChienDich, d: dict) -> tuple[Ch
                 "ly_do_ids": list(goc.ly_do_ids or []), "quan_ly_id": nd.nguoi.id,
                 "buoc": [{"ten": b["ten"], "mo_ta": b.get("mo_ta", ""), "xac_suat": b.get("xac_suat")} for b in goc.buoc],
                 "nguoi": [{"nguoi_dung_id": x.nguoi_dung_id, "nhan_tu_dong": x.nhan_tu_dong, "phan_tram": x.phan_tram} for x in CD.bang_nguoi(s, goc.id)]})
+    if goc.tu_them:  # 07/12/2026 Lượt 3F: chép điều kiện tự thêm khách nhưng để TẮT (tránh bản sao tự kéo khách khi chưa ai bật)
+        moi["tu_them"] = {k: v for k, v in goc.tu_them.items() if k != "lan_cuoi"} | {"bat": False}
     if d.get("ma"):
         moi["ma"] = d["ma"]
     cd = CD.tao(s, nd, moi)

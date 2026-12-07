@@ -9,6 +9,7 @@ Người được chia = bảng nhân viên có tích "Nhận cơ hội tự đ�
 Ưu tiên người phụ trách khách (cd.uu_tien_npt): khách có người phụ trách đang nằm trong danh sách được chia -> giao luôn.
 Đặt người phụ trách khách (cd.dat_npt_khach, mặc định tắt): chia xong đổi người phụ trách khách thành người nhận cơ hội.
 """
+import logging
 from datetime import timedelta, timezone
 
 from fastapi import HTTPException
@@ -108,8 +109,13 @@ def dat_npt_khach(s: Session, nd: NguoiDangDung | None, cd: ChienDich, ch: CoHoi
 
 def sau_ket_qua(s: Session, nd: NguoiDangDung | None, cd: ChienDich, ch: CoHoi, k: KhachHang):
     """Cơ hội vừa thành công / thất bại: 3E tạo cơ hội ở chiến dịch đích (nếu chiến dịch có cài); 3F đổi MQH."""
-    from . import co_hoi_hl
+    from . import co_hoi_hl, tu_them
     co_hoi_hl.chuyen_sau_ket_qua(s, nd, cd, ch, k)
+    try:  # 07/12/2026 Lượt 3F: lỗi luật đổi mối quan hệ không được làm hỏng việc ghi kết quả
+        with s.begin_nested():
+            tu_them.ap_luat_mqh(s, nd, cd, ch, k)
+    except Exception:
+        logging.getLogger("crm.chia").exception("Áp luật đổi mối quan hệ lỗi (cơ hội %s)", ch.id)
 
 
 def chuyen_theo_khach(s: Session, nd: NguoiDangDung | None, k: KhachHang, cu: int | None, moi: int) -> dict:

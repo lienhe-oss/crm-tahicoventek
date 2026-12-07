@@ -2315,6 +2315,7 @@ const TAB_CD = [
   ["thu_hoi", "Luật thu hồi khách", () => co("cai_dat_crm")],  // 06/12/2026 Lượt 1G
   ["quy_trinh", "Quy trình mẫu", () => co("cai_dat_crm")],  // 06/12/2026 Lượt 2F
   ["luat_nhac", "Luật nhắc chăm sóc", () => co("cai_dat_crm")],  // 06/12/2026 Lượt 2H
+  ["luat_mqh", "Luật đổi mối quan hệ", () => co("cai_dat_crm")],  // 07/12/2026 Lượt 3F
   ...Object.entries(DM).map(([m, [t]]) => [m, t, () => co("cai_dat_crm")]),
   ["thung_rac", "Thùng rác", () => co("xoa_han_khach")],
 ];
@@ -2350,6 +2351,7 @@ async function trangCaiDat(tab, phu) {
   else if (tab === "he_thong") nd = caiDatHeThong();
   else if (tab === "thung_rac") nd = await caiDatThungRac();
   else if (tab === "thu_hoi") nd = await caiDatThuHoi();
+  else if (tab === "luat_mqh") nd = await caiDatLuatMqh();
   else if (tab === "quy_trinh") nd = await caiDatQuyTrinh(phu);
   else if (tab === "luat_nhac") nd = await caiDatLuatNhac(phu);
   else nd = caiDatDanhMuc(tab);
@@ -2874,6 +2876,22 @@ function bangKetQuaThuHoi(kq) {
     kq.so_thu_hoi > (kq.thu_hoi || []).length ? h("p", { class: "nho" }, `Hiện ${kq.thu_hoi.length} khách đầu.`) : null);
 }
 
+// 07/12/2026 Lượt 3F: cơ hội thành công -> đổi mối quan hệ khách (mặc định tắt)
+async function caiDatLuatMqh() {
+  const d = await thu(() => api("GET", "/api/luat-mqh"));
+  const bat = h("input", { type: "checkbox", checked: d.bat, disabled: !d.sua_duoc }), khongHa = h("input", { type: "checkbox", checked: d.khong_ha, disabled: !d.sua_duoc });
+  const g = chon(dangDung(S.ch.giai_doan), d.giai_doan_id, "— Chọn mối quan hệ —"); g.disabled = !d.sua_duoc;
+  return h("div", { class: "the", style: "padding:14px;display:grid;gap:10px;max-width:720px" },
+    h("h3", { style: "margin:0" }, "Luật đổi mối quan hệ theo sự kiện"),
+    h("p", { class: "nho", style: "margin:0" }, "Khi 1 cơ hội (ở bất kỳ chiến dịch nào) được ghi Thành công, hệ thống tự đổi mối quan hệ của khách. Trang khách ghi lại \"Đổi mối quan hệ … (luật: cơ hội thành công …)\". Mặc định tắt."),
+    h("label", { class: "o-check" }, bat, h("b", {}, "Bật: cơ hội thành công → đổi mối quan hệ khách thành")), g,
+    h("label", { class: "o-check" }, khongHa, "Không hạ cấp: khách đang ở mối quan hệ đứng sau (vd đã là VIP) thì giữ nguyên"),
+    h("p", { class: "nho", style: "margin:0" }, "Điều kiện \"có đơn hàng đầu tiên\" sẽ có ở Lượt 4 (phần Đơn hàng)."),
+    d.sua_duoc ? h("div", {}, h("button", { class: "nut chinh", onclick: async () => {
+      await thu(() => api("PUT", "/api/luat-mqh", { bat: bat.checked, giai_doan_id: g.value ? +g.value : null, khong_ha: khongHa.checked })); thongBao("Đã lưu luật"); chay();
+    } }, "Lưu")) : h("p", { class: "nho" }, "Nhóm quyền của bạn chỉ xem được."));
+}
+
 async function caiDatThuHoi() {
   let d = await thu(() => api("GET", "/api/thu-hoi"));
   let doi = false;
@@ -2997,7 +3015,7 @@ async function trangFormChienDich(cd, buocDau) {
   const dsCd = (await thu(() => api("GET", "/api/chien-dich?gon=true"))).filter((x) => moi || x.id !== cd.id);
   const nguoi = dangDung(S.ch.nguoi_dung);
   const d = moi ? { ten: "", ma: "", cho_giay: 0, cho_trung: true, mo_ta: "", quan_ly_id: S.toi.id, tham_gia_kieu: "nhan_vien", tham_gia_phong: [],
-    xem_toan_bo: false, an_thong_tin: false, ly_do_ids: [], thanh_cong_cd_id: null, that_bai_cd_id: null, cach_chia: "tay", uu_tien_npt: false,
+    xem_toan_bo: false, an_thong_tin: false, ly_do_ids: [], thanh_cong_cd_id: null, that_bai_cd_id: null, cach_chia: "tay", uu_tien_npt: false, tu_them: {},
     dat_npt_khach: false, buoc: BUOC_CD_MAC_DINH.map(([ten, xs]) => ({ ten, mo_ta: "", xac_suat: xs })), nguoi: [] } : JSON.parse(JSON.stringify(cd));
   let buocSo = Math.min(4, Math.max(1, +buocDau || 1));
   const vung = h("div"), thanhBuoc = h("div", { class: "thanh-buoc", role: "tablist" }), chan = h("div", { class: "chan-buoc" });
@@ -3083,9 +3101,53 @@ async function trangFormChienDich(cd, buocDau) {
       h("p", { class: "nho", style: "margin:0" }, "Không cần tạo bước \"Thành công\" / \"Thất bại\": mỗi cơ hội có kết quả Thành công (số tiền) hoặc Thất bại (chọn lý do) riêng."));
   };
 
-  const b4 = () => h("section", { class: "the cot-form" }, h("h3", {}, "Khách hàng và mục tiêu"),
-    h("p", {}, "Lưu chiến dịch xong, thêm khách vào chiến dịch bằng nút \"+ Thêm cơ hội\" trong trang chiến dịch (mở chiến dịch → bảng Kanban)."),
-    h("p", { class: "nho" }, "Tự động thêm khách theo điều kiện (không tương tác N ngày, theo nhóm / tỉnh / người phụ trách) sắp có ở phần 3F."));
+  // 07/12/2026 Lượt 3F: tự động thêm khách theo điều kiện (mặc định tắt) + Chạy thử
+  const b4 = () => {
+    const t = d.tu_them = d.tu_them || {};
+    t.danh_sach = t.danh_sach || {}; t.nhom = t.nhom || {};
+    for (const f of ["nhom_ids", "tinh", "phu_trach_ids", "giai_doan_ids"]) t.nhom[f] = t.nhom[f] || [];
+    const tichT = (o, f, ten) => { const e = h("input", { type: "checkbox", checked: !!o[f] }); e.onchange = () => { o[f] = e.checked; }; return h("label", { class: "o-check" }, e, ten); };
+    const nhieu = (mang, ds, ten, nhan) => {
+      const vung = h("div", { class: "chip-ds" });
+      const ve2 = () => vung.replaceChildren(...mang.map((id) => h("span", { class: "chip" }, nhan(id),
+        h("button", { type: "button", title: "Bỏ", onclick: () => { mang.splice(mang.indexOf(id), 1); ve2(); } }, "×"))));
+      const them = chon(ds, "", ten); them.onchange = () => { const v = +them.value; if (v && !mang.includes(v)) mang.push(v); them.value = ""; ve2(); };
+      ve2();
+      return h("div", { style: "display:grid;gap:6px" }, vung, them);
+    };
+    const ngayO = (f) => { const e = h("input", { type: "date", value: t.danh_sach[f] || "" }); e.onchange = () => { t.danh_sach[f] = e.value; }; return e; };
+    const nNgay = h("input", { type: "number", min: 1, max: 3650, value: t.danh_sach.khong_tuong_tac_ngay || "", placeholder: "Vd: 30" });
+    nNgay.oninput = () => { t.danh_sach.khong_tuong_tac_ngay = nNgay.value ? +nNgay.value : null; };
+    const tinh = h("input", { value: t.nhom.tinh.join(", "), placeholder: "Vd: TP.HCM, Bình Dương" });
+    tinh.oninput = () => { t.nhom.tinh = tinh.value.split(",").map((x) => x.trim()).filter(Boolean); };
+    const kq = h("div", { class: "nho" });
+    const lc = t.lan_cuoi;
+    return h("div", { class: "form-viec" },
+      h("section", { class: "the cot-form" }, h("h3", {}, "Tự động thêm khách"),
+        h("p", { class: "nho", style: "margin:0" }, "Thêm tay: nút \"+ Thêm cơ hội\" trong chiến dịch, hoặc chọn nhiều khách ở danh sách khách → Thêm cơ hội."),
+        tichT(t, "bat", h("b", {}, "Bật tự động thêm khách (máy chạy mỗi 10 phút)")),
+        h("p", { class: "nho", style: "margin:0" }, "Khách khớp 1 trong các khối đang bật sẽ được thêm (khớp đủ mọi điều kiện đã điền trong khối). Khách đã có cơ hội trong chiến dịch (kể cả đã kết thúc), khách Hộp chờ thì bỏ qua. Cơ hội mới: nguồn Tự động, chiến dịch tự chia."),
+        h("div", { class: "khoi-tu-them" }, tichT(t.danh_sach, "bat", h("b", {}, "Từ danh sách khách")),
+          h("div", { class: "luoi-form" }, nhanO("Ngày tạo khách từ", ngayO("tu")), nhanO("đến", ngayO("den")),
+            nhanO("Không tương tác (không liên hệ) từ … ngày", nNgay))),
+        h("div", { class: "khoi-tu-them" }, tichT(t.nhom, "bat", h("b", {}, "Từ nhóm")),
+          h("div", { class: "luoi-form" }, nhanO("Nhóm khách", nhieu(t.nhom.nhom_ids, dangDung(S.ch.nhom), "+ Thêm nhóm", tenNhom)),
+            nhanO("Tỉnh / thành (cách nhau dấu phẩy)", tinh),
+            nhanO("Người phụ trách khách", nhieu(t.nhom.phu_trach_ids, dangDung(S.ch.nguoi_dung), "+ Thêm người", tenNguoi)),
+            nhanO("Mối quan hệ", nhieu(t.nhom.giai_doan_ids, dangDung(S.ch.giai_doan), "+ Thêm mối quan hệ", (id) => (timTheoId(S.ch.giai_doan, id) || {}).ten || "?")))),
+        h("p", { class: "nho", style: "margin:0" }, "Điều kiện \"không đặt hàng N ngày\" và \"đơn hàng có sản phẩm X\" sẽ có ở Lượt 4 (phần Đơn hàng)."),
+        h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
+          h("button", { type: "button", class: "nut", onclick: async () => {
+            const r = await thu(() => api("POST", "/api/tu-them/chay-thu", { chien_dich_id: moi ? null : cd.id, tu_them: t }));
+            kq.replaceChildren(h("b", {}, `Chạy thử: sẽ thêm ${r.so} khách`), r.so > r.toi_da ? ` (mỗi lượt tối đa ${r.toi_da}, lượt sau thêm tiếp)` : "",
+              r.so_xem_duoc < r.so ? ` · bạn xem được ${r.so_xem_duoc}` : "", r.mau.length ? h("div", {}, "Vd: " + r.mau.map((x) => x.ten).join(", ")) : null);
+          } }, "Chạy thử (không ghi gì)"),
+          !moi && cd.sua_duoc && (cd.tu_them || {}).bat ? h("button", { type: "button", class: "nut", onclick: async () => {
+            const r = await thu(() => api("POST", `/api/chien-dich/${cd.id}/tu-them/chay`)); thongBao(`Đã thêm ${r.so} khách`);
+          } }, "Chạy ngay (theo cài đặt đã lưu)") : null),
+        kq,
+        lc ? h("p", { class: "nho", style: "margin:0" }, `Lần chạy gần nhất: ${ngayGio(lc.luc)} · thêm ${lc.so} khách${lc.loi ? " · bỏ qua: " + lc.loi : ""}`) : null));
+  };
 
   const ve = () => {
     thanhBuoc.replaceChildren(...BUOC_FORM_CD.map((t, i) => h("button", { type: "button", role: "tab", "aria-selected": buocSo === i + 1 ? "true" : "false",

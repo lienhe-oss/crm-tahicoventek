@@ -34,6 +34,7 @@ class CongTy(Base):
     so_dem_da: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
     muc_nang_cap: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
     so_dem_cd: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)  # 07/12/2026 Lượt 3A: mã chiến dịch CD0001
+    luat_mqh: Mapped[dict | None] = mapped_column(JSON, nullable=True)  # 07/12/2026 Lượt 3F: cơ hội thành công -> đổi mối quan hệ (mặc định tắt)
 
 
 class BoPhan(Base):

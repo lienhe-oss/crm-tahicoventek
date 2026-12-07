@@ -178,6 +178,9 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: ChienDich | None) -> dict
     for f in ("cho_trung", "xem_toan_bo", "an_thong_tin", "uu_tien_npt", "dat_npt_khach"):
         if f in d:
             ra[f] = bool(d.get(f))
+    if "tu_them" in d:  # 07/12/2026 Lượt 3F
+        from . import tu_them
+        ra["tu_them"] = tu_them.chuan(d.get("tu_them"), cu.tu_them if cu else None)
     if cu is None or ("quan_ly_id" in d and str(d.get("quan_ly_id")) != str(cu.quan_ly_id)):  # giữ nguyên người cũ (kể cả đã nghỉ) thì không kiểm lại
         ra["quan_ly_id"] = CV._dang_lam(s, ct, d.get("quan_ly_id") or nd.nguoi.id)
     if "tham_gia_kieu" in d:
@@ -376,6 +379,7 @@ def cd_dict(s: Session, nd: NguoiDangDung, cd: ChienDich, tk: dict | None = None
         d["tham_gia"] = nguoi_tham_gia(s, cd)
         d["sua_duoc"], d["xoa_duoc"], d["quan_ly"] = sua_duoc(nd, cd), xoa_duoc(nd, cd), la_quan_ly(nd, cd)
         d["la_tham_gia"] = la_tham_gia(s, cd, nd.nguoi.id)
+        d["tu_them"] = cd.tu_them or {}
     return d
 
 
