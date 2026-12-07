@@ -559,3 +559,7 @@ table.bang { width: 100%; border-collapse: collapse; }
 .quy-trinh-don { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .quy-trinh-don li { color: var(--chu-phu); } .quy-trinh-don li.xong { color: inherit; } .quy-trinh-don li.xong::marker { color: #16a34a; }
 .bang-ky td:first-child { min-width: 150px; }
+/* 08/12/2026 Lượt 4C: phiếu thu */
+.phieu-thu { border: 1px solid var(--vien); border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; }
+.phieu-thu .so-phieu { color: #16a34a; }
+.phieu-thu.da-huy { background: var(--nen); } .phieu-thu.da-huy .so-phieu { text-decoration: line-through; color: var(--chu-phu); }

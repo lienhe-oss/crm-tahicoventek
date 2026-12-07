@@ -111,6 +111,7 @@ def quyen_tren(s: Session, nd: NguoiDangDung, dh: DonHang) -> dict:
         "hoan_thanh": dh.trang_thai == "da_duyet" and (_duoc(s, nd, dh, Q.D) or _duoc(s, nd, dh, Q.S)),
         "thanh_toan": dh.trang_thai in ("da_duyet", "hoan_thanh") and dh.da_thu < dh.tong_cong and _duoc(s, nd, dh, Q.TT),
         "sao_chep": nd.co("don_hang", Q.TH),
+        "huy_phieu": _duoc(s, nd, dh, Q.TT),  # 4C
     }
 
 
@@ -379,6 +380,9 @@ def tao(s: Session, nd: NguoiDangDung, d: dict) -> DonHang:
         dh.duyet_luc = bay_gio()
     s.add(dh)
     s.flush()
+    if not dung_duyet:
+        from . import thanh_toan as TT
+        TT.ghi_hinh_thuc(s, dh)
     ghi_dong(s, dh.cong_ty_id, "don", dh.id, dong)
     _ghi_ky(s, dh, ky)
     he_thong(s, dh, nd, "Tạo đơn hàng" + ("" if dung_duyet else " (không dùng duyệt đơn — tự Đã duyệt)"))
@@ -406,19 +410,12 @@ def sua(s: Session, nd: NguoiDangDung, dh: DonHang, d: dict) -> DonHang:
     ghi_dong(s, dh.cong_ty_id, "don", dh.id, dong)
     _ghi_ky(s, dh, ky)
     s.flush()
-    phan_bo_lai(s, dh)
+    from . import thanh_toan as TT
+    TT.phan_bo_lai(s, dh)  # 4C: số đã thu chia lại vào kỳ mới
     sau = _tom_tat(dh)
     doi = {f for f in sau if sau[f] != truoc[f]}
     K.ghi_nhat_ky(s, nd, "don_hang", dh.id, "sua", truoc={f: truoc[f] for f in doi}, sau={f: sau[f] for f in doi} | {"dong_sp": len(dong)})
     return dh
-
-
-def phan_bo_lai(s: Session, dh: DonHang):
-    """Chia lại số đã thu vào các kỳ theo thứ tự (4C dùng sau khi sửa đơn / thu / huỷ phiếu)."""
-    con = dh.da_thu or 0
-    for k in ky_cua(s, dh.id):
-        k.da_thu = min(k.so_tien, con)
-        con -= k.da_thu
 
 
 def duyet(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
@@ -429,6 +426,8 @@ def duyet(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
     if tu_duyet_bi_cam(s, nd, dh.tao_boi_id, dh.nguoi_thuc_hien_id):
         raise HTTPException(403, "Cài đặt không cho người tạo / người thực hiện tự duyệt đơn của mình — nhờ người khác duyệt.")
     dh.trang_thai, dh.duyet_boi_id, dh.duyet_luc = "da_duyet", nd.nguoi.id, bay_gio()
+    from . import thanh_toan as TT
+    TT.ghi_hinh_thuc(s, dh)
     he_thong(s, dh, nd, "Duyệt đơn hàng")
     K.ghi_nhat_ky(s, nd, "don_hang", dh.id, "duyet", truoc={"trang_thai": "cho_duyet"}, sau={"trang_thai": "da_duyet"})
     return dh
@@ -516,7 +515,7 @@ def dh_dict(s: Session, nd: NguoiDangDung, dh: DonHang, khach: dict | None = Non
     d = {"id": dh.id, "ma": dh.ma, "khach_id": dh.khach_id, "ngay_dat": dh.ngay_dat.isoformat(), "nguoi_thuc_hien_id": dh.nguoi_thuc_hien_id,
          "nguon_don_id": dh.nguon_don_id, "hinh_thuc_tt_id": dh.hinh_thuc_tt_id, "tong_cong": dh.tong_cong, "da_thu": dh.da_thu or 0,
          "con_lai": max(0, dh.tong_cong - (dh.da_thu or 0)) if dh.trang_thai != "da_huy" else 0, "trang_thai": dh.trang_thai,
-         "tt_thanh_toan": tt_thanh_toan(dh), "tao_boi_id": dh.tao_boi_id, "tao_luc": CV._iso(dh.tao_luc), "ma_van_don": dh.ma_van_don}
+         "tt_thanh_toan": tt_thanh_toan(dh), "hinh_thuc": dh.hinh_thuc, "tao_boi_id": dh.tao_boi_id, "tao_luc": CV._iso(dh.tao_luc), "ma_van_don": dh.ma_van_don}
     if khach is not None:
         d["khach"] = khach
     if day_du:
@@ -530,6 +529,9 @@ def dh_dict(s: Session, nd: NguoiDangDung, dh: DonHang, khach: dict | None = Non
                   "ky": [{"id": k.id, "noi_dung": k.noi_dung, "phan_tram": k.phan_tram, "so_tien": k.so_tien, "han": k.han.isoformat() if k.han else None,
                           "da_thu": k.da_thu or 0} for k in ky_cua(s, dh.id)],
                   "quyen": quyen_tren(s, nd, dh)})
+        from . import thanh_toan as TT
+        d["phieu_thu"] = [TT.phieu_dict(p) for p in TT.phieu_cua(s, dh.id)]
+        d["ky_mac_dinh"] = TT.ky_mac_dinh(s, dh)
         if dh.chien_dich_id:
             cd = s.get(ChienDich, dh.chien_dich_id)
             d["chien_dich"] = {"id": cd.id, "ma": cd.ma, "ten": cd.ten}
@@ -591,5 +593,8 @@ def danh_sach(s: Session, nd: NguoiDangDung, L: dict) -> dict:
     ds = s.scalars(select(DonHang).where(*dk_tab).order_by(*SAP_XEP.get(L.get("sap_xep") or "moi", SAP_XEP["moi"]))
                    .offset((trang - 1) * so_dong).limit(so_dong)).all()
     kh = _khach_gon(s, {x.khach_id for x in ds})
+    from . import thanh_toan as TT  # 4C: 2 tab đặc biệt (phiếu thu theo ngày thu / kỳ còn thiếu) — chỉ đếm ở đây
+    dem["thu_trong_ky"] = TT.ds_da_thu(s, nd, dict(L, so_dong=1))["tong"]
+    dem["ky_tt"] = TT.ds_ky(s, nd, dict(L, so_dong=1))["tong"]
     return {"don_hang": [dh_dict(s, nd, x, kh.get(x.khach_id)) for x in ds], "tong": tong[0], "trang": trang, "so_dong": so_dong, "dem": dem,
             "tong_tien": int(tong[1]), "tong_da_thu": int(tong[2])}

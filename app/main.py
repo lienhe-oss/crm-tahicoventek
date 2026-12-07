@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -381,6 +381,8 @@ def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:
         d["so_co_hoi"] = s.scalar(select(func.count()).select_from(CH.CoHoi).where(*CH.dieu_kien_loc(s, nd, {"khach_id": k.id})))
     d["so_gioi_thieu"] = s.scalar(select(func.count()).select_from(KhachHang).where(
         KhachHang.gioi_thieu_khach_id == k.id, *khach.dieu_kien_xem(s, nd)))
+    if nd.co("don_hang"):  # 08/12/2026 Lượt 4C: số đơn / giá trị / đã thu / mua gần nhất (đơn Đã duyệt + Hoàn thành)
+        d["ban_hang"] = TTOAN.so_lieu_khach(s, k.cong_ty_id, k.id)
     return d
 
 
@@ -1129,6 +1131,30 @@ def hoan_thanh_don_hang(did: int, nd=Depends(nguoi), s: Session = Depends(phien_
 @app.post("/api/don-hang/{did}/huy")
 def huy_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return _dh_day_du(s, nd, DH.huy(s, nd, DH.lay(s, nd, did), str(body.get("ly_do") or "")))
+
+
+@app.post("/api/don-hang/{did}/thu")
+def thu_tien_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    dh = DH.lay(s, nd, did)
+    TTOAN.thu(s, nd, dh, body)
+    return _dh_day_du(s, nd, dh)
+
+
+@app.post("/api/don-hang/{did}/phieu-thu/{pid}/huy")
+def huy_phieu_thu(did: int, pid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    dh = DH.lay(s, nd, did)
+    TTOAN.huy_phieu(s, nd, dh, pid, str(body.get("ly_do") or ""))
+    return _dh_day_du(s, nd, dh)
+
+
+@app.get("/api/phieu-thu")
+def ds_phieu_thu(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TTOAN.ds_da_thu(s, nd, dict(request.query_params))
+
+
+@app.get("/api/ky-thanh-toan")
+def ds_ky_thanh_toan(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TTOAN.ds_ky(s, nd, dict(request.query_params))
 
 
 @app.post("/api/don-hang/{did}/trao-doi")

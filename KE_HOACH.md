@@ -311,6 +311,15 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Lỗi bắt được khi thử Edge: `homNayVN` khai báo trùng ở ban_hang.js và app.js -> cả giao diện không chạy. Từ nay kiểm trùng tên giữa 2 tệp mỗi lần sửa.
   - Kiểm: `tests/test_don_hang_luot4b.py` (≈55 điểm) + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 79–82).
 
+- [x] **08/12/2026 — Lượt 4C: thu tiền (phiếu thu) + số liệu khách → VERSION 0.6.2** (Claude). Đặc tả `DAC_TA_LUOT_4.md` mục 4C.
+  - Bảng `phieu_thu` (mã PT/2026/000001), `app/thanh_toan.py`. Thu: cần ô Thanh toán + đơn Đã duyệt / Hoàn thành; không thu quá còn lại; ngày thu không sau hôm nay.
+  - MỖI phiếu trừ vào kỳ: bắt đầu từ kỳ chọn (mặc định kỳ sớm nhất còn thiếu), thừa dồn kỳ sau (sửa lỗi phần mềm cũ: kỳ 100% vẫn "Chưa thanh toán").
+    Đã thu đơn + kỳ luôn tính lại từ các phiếu còn hiệu lực (thu / hủy phiếu / sửa đơn). Hủy phiếu cần lý do; đơn có phiếu thì không hủy đơn.
+  - Đơn lần đầu / tái mua ghi lúc đơn thành Đã duyệt. Trang khách: ô "Giá trị đơn (N đơn)" thật (đơn Đã duyệt + Hoàn thành; rê chuột: đã thu, còn nợ, mua gần nhất).
+  - Danh sách đơn thêm 2 tab: "Đã thu trong kỳ" (phiếu thu theo ngày thu, lọc hình thức thu) · "Kỳ thanh toán" (kỳ còn thiếu theo hạn, quá hạn đỏ).
+  - Lỗi bắt được bằng test: lọc phiếu thu theo hình thức đang lọc nhầm hình thức của ĐƠN -> sửa lọc theo phiếu.
+  - Kiểm: `tests/test_thanh_toan_luot4c.py` + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 83–84; script Edge xoá thông báo nổi trước khi chụp ảnh tài liệu).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

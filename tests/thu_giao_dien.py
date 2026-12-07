@@ -967,6 +967,30 @@ def main():
             trang.click(".chan-hop button:has-text('Đồng ý')")
             trang.wait_for_selector("h2 .nhan-gd:has-text('Đã duyệt')")
             trang.screenshot(path=ANH / f"{ten_kho}_81_chi_tiet_don.png", full_page=True)
+            # Lượt 4C: thu cọc 351.600 (kỳ 1) rồi thu phần còn lại (mặc định) -> Đã thanh toán; tab Đã thu trong kỳ; ô Giá trị đơn ở trang khách
+            for so_tien in ("351600", None):
+                trang.wait_for_load_state("networkidle")
+                trang.click(".dau-form button:has-text('Thanh toán')")
+                trang.wait_for_selector(".hop h2:has-text('Thanh toán đơn')")
+                if so_tien:
+                    trang.fill(".hop .o-form:has-text('Số tiền thu') input", so_tien)
+                trang.click(".hop .chan-hop button:has-text('Ghi nhận thu tiền')")
+                trang.wait_for_selector(".hop", state="detached")
+            trang.wait_for_selector("h2 .nhan-gd:has-text('Đã thanh toán')")
+            if trang.locator(".phieu-thu").count() != 2:
+                loi.append(f"[{ten_kho}] không thấy đủ 2 phiếu thu")
+            trang.evaluate("document.getElementById('thong-bao').replaceChildren()")  # thông báo nổi che ảnh tài liệu
+            trang.screenshot(path=ANH / f"{ten_kho}_83_da_thanh_toan.png", full_page=True)
+            trang.click(".dong-tt a:has-text('Tiệm rửa xe Minh Phát')")
+            trang.wait_for_selector("text=/Giá trị đơn \\(\\d+ đơn\\)/")
+            trang.goto(goc + "/#/don-hang")
+            trang.wait_for_selector("table.bang-don")
+            trang.wait_for_load_state("networkidle")
+            trang.click(".chip-gd button:has-text('Đã thu trong kỳ')")
+            trang.wait_for_selector("th:has-text('Mã phiếu')")
+            trang.screenshot(path=ANH / f"{ten_kho}_84_da_thu_trong_ky.png", full_page=True)
+            trang.click(".chip-gd button:has-text('Tất cả')")
+            trang.wait_for_selector("th:has-text('Mã đơn')")
             trang.goto(goc + "/#/don-hang")
             trang.wait_for_selector("table.bang-don")
             trang.screenshot(path=ANH / f"{ten_kho}_82_ds_don_hang.png", full_page=True)

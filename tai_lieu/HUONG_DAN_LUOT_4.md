@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN
 
-> Bản 0.6.1 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.6.2 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot4/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -64,7 +64,11 @@ Ai thấy tab nào là theo **nhóm quyền** (mục 5).
 ![Danh sách đơn hàng](anh/luot4/may_tinh_82_ds_don_hang.png)
 
 - **Tab** (có số đếm): Tất cả · Chờ duyệt · Đã duyệt · Đã hủy · Chưa thanh toán · Đã thanh toán · Đã hoàn thành.
-  ("Chưa thanh toán" không tính đơn đã hủy.) Tab **Đã thu trong kỳ** và **Kỳ thanh toán** có ở phần Thanh toán (sắp có — 4C).
+  ("Chưa thanh toán" không tính đơn đã hủy.)
+- 2 tab đặc biệt cho kế toán / thu nợ (bảng khác, có dòng Tổng):
+  - **Đã thu trong kỳ**: từng **phiếu thu** (còn hiệu lực). Ô ngày lọc theo **ngày thu**; lọc thêm **hình thức thu** (tiền mặt / chuyển khoản…).
+    Vd: chọn từ 01/12 đến 31/12 = tổng tiền đã thu trong tháng 12.
+  - **Kỳ thanh toán**: các kỳ **còn phải thu** của đơn đã duyệt, xếp theo **hạn** (kỳ **quá hạn** chữ đỏ, lên đầu). Ô ngày lọc theo hạn.
 - **Tìm**: mã đơn · tên / SĐT / mã khách · mã vận đơn.
 - **Lọc**: ngày đặt từ – đến · người thực hiện · nguồn đơn. Nút **Bỏ lọc** xoá hết điều kiện.
 - Cuối bảng có dòng **Tổng**: tổng cộng · đã thu · còn lại của các đơn đang lọc.
@@ -114,6 +118,33 @@ Trang khách có thêm dòng trao đổi "Tạo đơn hàng DH/… — số ti�
 - Người có quyền **"Lợi nhuận ĐH"** thấy thêm cột **Giá mua** và khung **Lợi nhuận gộp** = doanh thu thuần (trước VAT, đã trừ chiết khấu) − giá vốn.
   Giá mua được **chụp lúc lên đơn**: sau này đổi giá mua sản phẩm, đơn cũ vẫn giữ giá vốn cũ.
 - Đơn do hệ thống tự tạo (sau này: từ web / sàn) đứng tên người tạo **"Hệ thống"**.
+
+### Thu tiền (phiếu thu)
+
+![Đơn đã thanh toán](anh/luot4/may_tinh_83_da_thanh_toan.png)
+
+1. Ở trang đơn bấm **💰 Thanh toán** (chỉ hiện khi đơn **Đã duyệt / Đã hoàn thành**, còn tiền phải thu, và nhóm quyền có ô **Thanh toán**
+   ở dòng "Đơn hàng bán" — mặc định: Ban Giám Đốc, Sales Admin, Trưởng nhóm kinh doanh, Kế toán).
+2. Điền: **Số tiền** (sẵn = số còn phải thu) · **Ngày thu** (không được sau hôm nay) · **Hình thức** (sẵn theo đơn) ·
+   **Trừ vào kỳ** (sẵn = kỳ sớm nhất còn thiếu) · Ghi chú → **Ghi nhận thu tiền**.
+3. Hệ thống tạo phiếu thu mã **PT/2026/000001**, ghi vào trao đổi của đơn và của khách.
+
+- **Không thu quá** số còn phải thu (phần mềm cũ có "tiền thừa" làm rối sổ). Đơn **Chờ duyệt** chưa thu được.
+- Mỗi khoản thu **trừ thẳng vào kỳ**: thu nhiều hơn số còn của kỳ đã chọn thì phần thừa tự dồn sang kỳ sau.
+  Bảng kỳ hiện **Đủ ✓** khi kỳ đã thu đủ. (Phần mềm cũ: kỳ 100% vẫn ghi "Chưa thanh toán" dù đã thu đủ — đã sửa.)
+- Nhãn thanh toán của đơn tự đổi: Chưa thanh toán → **Thanh toán một phần** → **Đã thanh toán**.
+- **Lịch sử thanh toán** (cột phải): từng phiếu, người thu, trừ vào kỳ nào. **Hủy phiếu** (ghi lý do) khi ghi nhầm: phiếu vẫn giữ (gạch ngang),
+  số đã thu + kỳ tự tính lại.
+- Đơn đã có phiếu thu thì **không hủy đơn được** — hủy phiếu thu trước.
+- **Sửa đơn** khi đã thu: số đã thu giữ nguyên, tự chia lại vào kỳ mới. Không cho sửa tổng cộng xuống dưới số đã thu.
+
+![Tab Đã thu trong kỳ](anh/luot4/may_tinh_84_da_thu_trong_ky.png)
+
+### Đơn lần đầu / tái mua · số liệu ở trang khách
+
+- Lúc đơn thành **Đã duyệt**, hệ thống tự ghi **Hình thức đơn**: **Đơn lần đầu** (khách chưa có đơn đã duyệt nào khác) hoặc **Đơn tái mua**.
+- Trang khách: ô **Giá trị đơn (N đơn)** = tổng giá trị các đơn **Đã duyệt / Đã hoàn thành** (không tính đơn chờ duyệt / đã hủy).
+  Rê chuột vào ô để xem: đã thu · còn nợ · lần mua gần nhất. Chỉ người có quyền vào Đơn hàng bán mới thấy.
 
 ## 4. ⚙ Danh mục bán hàng (Cài đặt)
 

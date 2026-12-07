@@ -39,6 +39,7 @@ class CongTy(Base):
     so_dem_dh: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
     so_dem_bg: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)
     cau_hinh_ban: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    so_dem_pt: Mapped[int | None] = mapped_column(Integer, default=0, nullable=True)  # 08/12/2026 Lượt 4C: mã phiếu thu PT/2026/000001
 
 
 class BoPhan(Base):
@@ -871,6 +872,7 @@ class DonHang(Base):
     phi_lap_dat: Mapped[int] = mapped_column(BigInteger, default=0)
     tong_cong: Mapped[int] = mapped_column(BigInteger, default=0)
     da_thu: Mapped[int] = mapped_column(BigInteger, default=0)  # 4C: tổng phiếu thu còn hiệu lực
+    hinh_thuc: Mapped[str | None] = mapped_column(String(10), nullable=True)  # 4C: "lan_dau" / "tai_mua" (ghi lúc đơn thành Đã duyệt)
     trang_thai: Mapped[str] = mapped_column(String(20), default="cho_duyet", index=True)
     dieu_khoan: Mapped[str] = mapped_column(Text, default="")
     ghi_chu: Mapped[str] = mapped_column(Text, default="")
@@ -937,3 +939,24 @@ class TraoDoiBan(Base):
     loai: Mapped[str] = mapped_column(String(20), default="ghi_chu")
     noi_dung: Mapped[str] = mapped_column(Text)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+
+
+class PhieuThu(Base):
+    """08/12/2026 Lượt 4C: phiếu thu tiền của đơn hàng. phan_bo = [{"ky": thứ tự kỳ, "so_tien"}] (tính lại mỗi khi thu / huỷ / sửa đơn)."""
+    __tablename__ = "phieu_thu"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma: Mapped[str] = mapped_column(String(40))
+    don_id: Mapped[int] = mapped_column(ForeignKey("don_hang.id"), index=True)
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id"), index=True)
+    so_tien: Mapped[int] = mapped_column(BigInteger)
+    ngay: Mapped[date] = mapped_column(Date, index=True)
+    hinh_thuc_tt_id: Mapped[int | None] = mapped_column(ForeignKey("hinh_thuc_tt.id"), nullable=True)
+    ky_thu_tu: Mapped[int] = mapped_column(Integer, default=0)  # kỳ bắt đầu trừ (người thu chọn)
+    phan_bo: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    ghi_chu: Mapped[str] = mapped_column(Text, default="")
+    tao_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    huy_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    huy_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    ly_do_huy: Mapped[str] = mapped_column(Text, default="")
