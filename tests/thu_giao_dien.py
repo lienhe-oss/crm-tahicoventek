@@ -668,11 +668,76 @@ def main():
             if trang.input_value(".form-viec input[maxlength='255']") != ten_cd:
                 loi.append(f"[{ten_kho}] chuyển qua lại các bước form chiến dịch bị mất tên")
             trang.click(".dau-form button:has-text('Hoàn thành')")
+            # Lượt 3B: Hoàn thành -> trang chiến dịch là bảng Kanban (5 bước + Thành công + Thất bại)
+            trang.wait_for_selector(".kanban .cot-kb")
+            cot = [t.strip() for t in trang.locator(".cot-kb header b").all_inner_texts()]
+            if cot != ["Thông tin khách hàng", "Tiếp cận khách hàng", "Gặp mặt và chăm sóc", "Chờ hàng", "Chốt sales - Bán hàng", "Thành công", "Thất bại"]:
+                loi.append(f"[{ten_kho}] cột Kanban sai: {cot}")
+            trang.click(".tab-cd a:has-text('Thông tin')")
             trang.wait_for_selector(f".dau-form h2:has-text('{ten_cd}')")
             if [t.strip() for t in trang.locator(".ds-buoc-xem li b").all_inner_texts()] != ["Thông tin khách hàng", "Tiếp cận khách hàng", "Gặp mặt và chăm sóc", "Chờ hàng", "Chốt sales - Bán hàng"]:
                 loi.append(f"[{ten_kho}] thứ tự bước chiến dịch sai: {trang.locator('.ds-buoc-xem li b').all_inner_texts()}")
             trang.screenshot(path=ANH / f"{ten_kho}_54_xem_chien_dich.png", full_page=True)
-            trang.click("a:has-text('‹ Danh sách chiến dịch')")
+            trang.click("a:has-text('‹ Cơ hội của chiến dịch')")
+            trang.wait_for_selector(".kanban")
+
+            def them_ch(ten_khach, giao=None):
+                trang.click(".thanh-loc button:has-text('+ Thêm cơ hội')")
+                trang.wait_for_selector(".hop:has-text('Thêm mới cơ hội')")
+                trang.fill(".hop input[type=search]", ten_khach)
+                trang.click(f".hop .kq-tim a:has-text('{ten_khach}')")
+                trang.wait_for_selector(f".hop .chip:has-text('{ten_khach}')")
+                if giao:
+                    trang.select_option(".hop .o-form:has-text('Người phụ trách cơ hội') select", label=giao)
+                trang.fill(".hop .o-form:has-text('Doanh thu dự kiến') input", "15.000.000")
+                return trang
+
+            them_ch("Garage Thành Công", "Sale Thử Một")
+            trang.screenshot(path=ANH / f"{ten_kho}_56_them_co_hoi.png", full_page=True)
+            trang.click(".hop .chan-hop button:has-text('Thêm mới')")
+            trang.wait_for_selector(".the-ch:has-text('Garage Thành Công')")
+            them_ch("Anh Khoa")
+            trang.click(".hop .chan-hop button:has-text('Thêm mới')")
+            trang.wait_for_selector(".the-ch:has-text('Anh Khoa')")
+            if ten_kho == "may_tinh":  # kéo thả: Garage -> "Tiếp cận khách hàng"; Anh Khoa -> Thất bại (hộp chọn lý do)
+                trang.locator(".the-ch:has-text('Garage Thành Công')").drag_to(trang.locator(".cot-kb:has(header b:text-is('Tiếp cận khách hàng')) .ds-the"))
+                trang.wait_for_selector(".cot-kb:has(header b:text-is('Tiếp cận khách hàng')) .the-ch:has-text('Garage Thành Công')")
+                trang.locator(".the-ch:has-text('Anh Khoa')").drag_to(trang.locator(".cot-kb.cot-tb .ds-the"))
+                trang.wait_for_selector(".hop:has-text('Cơ hội thất bại')")
+                trang.click(".hop .chan-hop button:has-text('Ghi thất bại')")  # chưa chọn lý do -> báo lỗi, hộp còn
+                trang.wait_for_selector(".hop:has-text('Cơ hội thất bại')")
+                trang.select_option(".hop select", label="Chọn đơn vị khác")
+                trang.fill(".hop textarea", "Khách lấy hàng bên quen")
+                trang.screenshot(path=ANH / f"{ten_kho}_57_that_bai.png", full_page=True)
+                trang.click(".hop .chan-hop button:has-text('Ghi thất bại')")
+                trang.wait_for_selector(".cot-kb.cot-tb .the-ch:has-text('Anh Khoa')")
+            trang.screenshot(path=ANH / f"{ten_kho}_58_kanban.png", full_page=True)
+            # Trang chi tiết cơ hội: đổi bước, ghi trao đổi, Thành công
+            trang.click(".the-ch:has-text('Garage Thành Công')")
+            trang.wait_for_selector(".dau-form h2:has-text('Garage Thành Công')")
+            if ten_kho == "dien_thoai":
+                trang.select_option(".o-form:has-text('Trạng thái (bước)') select", label="Gặp mặt và chăm sóc")
+                if trang.input_value(".o-form:has-text('Xác suất') input") != "60":
+                    loi.append(f"[{ten_kho}] đổi bước không tự đổi xác suất")
+                trang.click("button:has-text('Lưu thay đổi')")
+                trang.wait_for_selector(".td-ch:has-text('Gặp mặt và chăm sóc')")
+            trang.fill(".soan textarea", "Khách hẹn thứ 6 ghé xem máy")
+            trang.click(".soan .nut.chinh")
+            trang.wait_for_selector(".td-ch:has-text('Khách hẹn thứ 6')")
+            trang.click(".dau-form button:has-text('✓ Thành công')")
+            trang.wait_for_selector(".hop:has-text('Cơ hội thành công')")
+            trang.click(".hop .chan-hop button:has-text('Thành công')")
+            trang.wait_for_selector(".dau-form .nhan-gd:has-text('Thành công')")
+            trang.screenshot(path=ANH / f"{ten_kho}_59_chi_tiet_co_hoi.png", full_page=True)
+            trang.click(f"a:has-text('{ten_cd}')")
+            trang.wait_for_selector(".cot-kb.cot-tc .the-ch:has-text('Garage Thành Công')")
+            if "15.000.000" not in trang.inner_text(".cot-kb.cot-tc header"):
+                loi.append(f"[{ten_kho}] cột Thành công không cộng tiền: {trang.inner_text('.cot-kb.cot-tc header')}")
+            trang.click(".chip-gd button:has-text('Danh sách')")
+            trang.wait_for_selector("table.bang td:has-text('Garage Thành Công')")
+            trang.screenshot(path=ANH / f"{ten_kho}_60_ds_co_hoi.png", full_page=True)
+            trang.click(".chip-gd button:has-text('Kanban')")
+            trang.click("a:has-text('‹ Chiến dịch')")
             trang.wait_for_selector(f".bang-cd td:has-text('{ten_cd}')")
             trang.screenshot(path=ANH / f"{ten_kho}_55_ds_chien_dich.png", full_page=True)
             trang.goto(goc + "/#/cong-viec")
@@ -710,9 +775,22 @@ def main():
             if trang.locator("button:has-text('+ Thêm chiến dịch')").count():
                 loi.append(f"[{ten_kho}] nhân viên thấy nút Thêm chiến dịch")
             trang.click(f".bang-cd td:has-text('Chia lead Fanpage {ten_kho}')")
+            trang.wait_for_selector(".kanban")  # Lượt 3B: nhân viên vào bảng Kanban, mặc định "Tôi"
+            if trang.locator(".tab-cd a:has-text('⚙ Cài đặt')").count():
+                loi.append(f"[{ten_kho}] nhân viên thấy nút cài đặt chiến dịch")
+            if not trang.locator(".chip-gd button.dang:has-text('Tôi')").count():
+                loi.append(f"[{ten_kho}] nhân viên không mặc định xem 'Tôi'")
+            if not trang.locator(".the-ch:has-text('Garage Thành Công')").count():
+                loi.append(f"[{ten_kho}] nhân viên không thấy cơ hội được giao")
+            trang.click(".chip-gd button:has-text('Chưa có')")
+            trang.wait_for_selector(".chip-gd button.dang:has-text('Chưa có')")
+            if ten_kho == "dien_thoai" and not trang.locator(".the-ch:has-text('Anh Khoa')").count():
+                loi.append(f"[{ten_kho}] nhân viên không thấy cơ hội chưa có người phụ trách")
+            trang.screenshot(path=ANH / f"{ten_kho}_61_nhan_vien_kanban.png", full_page=True)
+            trang.click(".tab-cd a:has-text('Thông tin')")
             trang.wait_for_selector(".ds-buoc-xem")
-            if trang.locator("button:has-text('⚙ Cài đặt'), .dau-form button:has-text('Xoá')").count():
-                loi.append(f"[{ten_kho}] nhân viên thấy nút sửa / xoá chiến dịch")
+            if trang.locator(".dau-form button:has-text('Xoá')").count():
+                loi.append(f"[{ten_kho}] nhân viên thấy nút xoá chiến dịch")
             trang.goto(goc + "/#/cong-viec")
             trang.wait_for_selector(".chip-gd button.dang:has-text('Tất cả')")
             trang.wait_for_selector(".bang-viec")

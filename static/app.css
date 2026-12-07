@@ -491,3 +491,36 @@ table.bang { width: 100%; border-collapse: collapse; }
   .bang-cd .o-ten-cd { min-width: 200px; }
   .dong-tt { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
+
+/* 07/12/2026 Lượt 3B: Kanban cơ hội */
+.dau-cd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.chon-cd { max-width: 360px; font-weight: 600; }
+.tab-cd { margin-bottom: 10px; }
+.chip-gd.nhom-nut { margin: 0; padding: 0; }
+.kanban { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
+.cot-kb { flex: 1 0 170px; max-width: 300px; background: var(--nen); border: 1px solid var(--vien); border-radius: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 260px); }
+.cot-kb > header { padding: 8px 10px; border-bottom: 1px solid var(--vien); display: flex; gap: 4px; align-items: baseline; flex-wrap: wrap; border-top: 3px solid var(--chinh); border-radius: 8px 8px 0 0; }
+.cot-kb.cot-tc > header { border-top-color: #16a34a; }
+.cot-kb.cot-tb > header { border-top-color: #dc2626; }
+.dem-kb { margin-left: auto; background: var(--the); border: 1px solid var(--vien); border-radius: 999px; padding: 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ds-the { padding: 8px; display: grid; gap: 8px; overflow-y: auto; min-height: 60px; }
+.cot-kb.tha-vao { outline: 2px dashed var(--chinh); background: var(--chinh-nhat); }
+.the-ch { display: block; background: var(--the); border: 1px solid var(--vien); border-radius: 6px; padding: 8px 10px; color: inherit; text-decoration: none; cursor: grab; }
+.the-ch:hover { border-color: var(--chinh); }
+.the-ch.dang-keo { opacity: .4; }
+.ten-ch { font-weight: 600; overflow-wrap: anywhere; }
+.dong-ch { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+.dong-ch > :first-child { flex: 1; }
+.xs-ch { font-size: 12px; background: var(--chinh-nhat); border-radius: 999px; padding: 0 7px; }
+.trong-kb { text-align: center; padding: 14px 0; }
+.xem-them { margin: 0 8px 8px; }
+.phan-trang { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 10px 0; }
+.ds-td-ch { display: grid; gap: 8px; margin-top: 10px; }
+.td-ch { border-left: 3px solid var(--chinh); padding: 4px 10px; }
+.td-ch.he-thong { border-left-color: var(--vien); color: var(--chu-phu); }
+.nd-td { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .kanban { scroll-snap-type: x mandatory; }
+  .cot-kb { flex: 0 0 82vw; max-width: none; scroll-snap-align: start; max-height: none; }
+  .chon-cd { max-width: 100%; flex: 1 0 100%; }
+}

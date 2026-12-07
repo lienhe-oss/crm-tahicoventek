@@ -220,6 +220,17 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
       chữ), trang xem chiến dịch, Cài đặt → Lý do thất bại. Kiểm: `tests/test_chien_dich_luot3a.py` (52 điểm) + cả bộ qua; Edge 2 cỡ màn
       hình 0 lỗi JS (thêm bỏ qua lỗi 400 CỐ Ý của bước 2H), đã xem ảnh, sửa bố cục điện thoại. Tài liệu mới `tai_lieu/HUONG_DAN_LUOT_3.md`.
 
+- [x] **07/12/2026 — Lượt 3B: cơ hội trong chiến dịch → VERSION 0.5.1** (Claude; Duy 07/12 "làm tiếp lượt tiếp theo").
+  - Lõi `app/co_hoi.py` (+ `app/chia.py` khung rỗng cho 3C/3E/3F): thêm / sửa / xoá cơ hội; Thành công (số tiền, mặc định = doanh thu dự kiến) /
+    Thất bại (bắt buộc lý do thuộc chiến dịch) / Mở lại; chặn trùng khi chiến dịch không cho trùng (báo ai đang phụ trách); ẩn SĐT / email khi bật "Ẩn thông tin".
+  - Ai thấy: Xem tất cả → hết; quản lý chiến dịch → cả chiến dịch; "xem toàn bộ" → người tham gia thấy hết; còn lại chỉ của mình + "Chưa có" đang mở.
+  - Nhân viên (không phải quản lý) chỉ giao được cho chính mình hoặc để Chưa có. Trao đổi / kết thúc cơ hội cập nhật "Liên hệ lần cuối" của khách.
+  - Giao diện: trang chiến dịch = Kanban (kéo thả đổi bước / Thành công / Thất bại; cột Thất bại không cộng tiền vì là tiền mất), Danh sách 50 dòng / trang,
+    Tôi / Tất cả / Chưa có + Bộ lọc, chuyển nhanh chiến dịch, tab Thông tin; hộp Thêm cơ hội; trang `#/co-hoi/<id>` (sửa, trao đổi, kết quả).
+  - Lý do: Duy cần pipeline bán hàng có thắng / thua đếm được; phần mềm cũ để "thất bại" thành 1 cột thường.
+  - Kiểm: `tests/test_co_hoi_luot3b.py` 55 điểm + cả bộ qua; Edge 2 cỡ (kéo thả thật trên máy tính, đổi bước trên điện thoại, nhân viên xem "Tôi" / "Chưa có") 0 lỗi JS.
+  - Chưa làm: tab Khách hàng (3E), tự chia (3C), "Thành công & tạo đơn" (Lượt 4).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chien_dich as CD, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, chien_dich as CD, co_hoi as CH, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -838,6 +838,69 @@ def xoa_chien_dich(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, s
 def khoi_phuc_chien_dich(cid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     CD.khoi_phuc(s, nd, CD.lay(s, nd, cid, ca_da_xoa=True))
     return {"ok": True}
+
+
+# 07/12/2026 Lượt 3B: cơ hội
+@app.get("/api/chien-dich/{cid}/kanban")
+def kanban_chien_dich(cid: int, request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CH.kanban(s, nd, CD.lay(s, nd, cid, ca_da_xoa=True), dict(request.query_params))
+
+
+@app.get("/api/co-hoi")
+def ds_co_hoi(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CH.danh_sach(s, nd, dict(request.query_params))
+
+
+@app.post("/api/co-hoi")
+def tao_co_hoi(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    ch = CH.tao(s, nd, body)
+    return CH.ch_dict(nd, ch, s.get(CD.ChienDich, ch.chien_dich_id), day_du=True)
+
+
+def _ch_day_du(s, nd, ch):
+    cd = s.get(CD.ChienDich, ch.chien_dich_id)
+    d = CH.ch_dict(nd, ch, cd, CH._khach_gon(s, {ch.khach_id}).get(ch.khach_id), day_du=True)
+    d["chien_dich"] = {"id": cd.id, "ma": cd.ma, "ten": cd.ten, "buoc": cd.buoc, "da_xoa": cd.xoa_luc is not None}
+    d["ly_do"] = [{"id": x.id, "ten": x.ten} for x in CH.ly_do_dung(s, cd)]
+    d["tham_gia"] = CD.nguoi_tham_gia(s, cd)
+    d["lien_he"] = khach.lien_he_cua(s, ch.khach_id) if not d["an"] else []
+    return d
+
+
+@app.get("/api/co-hoi/{hid}")
+def xem_co_hoi(hid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _ch_day_du(s, nd, CH.lay(s, nd, hid))
+
+
+@app.put("/api/co-hoi/{hid}")
+def sua_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _ch_day_du(s, nd, CH.sua(s, nd, CH.lay(s, nd, hid), body))
+
+
+@app.post("/api/co-hoi/{hid}/ket-qua")
+def ket_qua_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _ch_day_du(s, nd, CH.ket_qua(s, nd, CH.lay(s, nd, hid), body))
+
+
+@app.delete("/api/co-hoi/{hid}")
+def xoa_co_hoi(hid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    CH.xoa(s, nd, CH.lay(s, nd, hid))
+    return {"ok": True}
+
+
+@app.get("/api/co-hoi/{hid}/trao-doi")
+def ds_trao_doi_co_hoi(hid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CH.ds_trao_doi(s, CH.lay(s, nd, hid))
+
+
+@app.post("/api/co-hoi/{hid}/trao-doi")
+def them_trao_doi_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return {"id": CH.them_trao_doi(s, nd, CH.lay(s, nd, hid), body.get("noi_dung", "")).id}
+
+
+@app.get("/api/co-hoi/{hid}/nhat-ky")
+def nhat_ky_co_hoi(hid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CH.nhat_ky(s, CH.lay(s, nd, hid))
 
 
 @app.get("/api/suc-khoe")

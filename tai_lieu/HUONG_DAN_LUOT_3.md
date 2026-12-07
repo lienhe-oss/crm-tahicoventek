@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH
 
-> Bản 0.5.0 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.5.1 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot3/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -84,19 +84,105 @@ Trên điện thoại, mỗi bước hiện 2 dòng:
 
 ### Bước ④ Khách hàng và mục tiêu
 
-- Thêm khách vào chiến dịch bằng nút "+ Thêm cơ hội" trong trang chiến dịch (sắp có — phần 3B).
+- Thêm khách vào chiến dịch bằng nút **+ Thêm cơ hội** trong trang chiến dịch (xem mục 5).
 - Tự động thêm khách theo điều kiện (sắp có — phần 3F).
 
-## 4. Trang chiến dịch
+## 4. Trang chiến dịch = bảng cơ hội (Kanban)
 
-![Xem chiến dịch](anh/luot3/may_tinh_54_xem_chien_dich.png)
+Bấm 1 chiến dịch trong danh sách → mở thẳng **bảng Kanban** cơ hội.
 
-- Trang này hiện các bước xử lý, mô tả, cài đặt và thống kê (số cơ hội, số cơ hội đang mở, số khách, số cơ hội mới trong tháng).
-- **⚙ Cài đặt**: mở lại form 4 bước để sửa. Chỉ hiện với người quản lý / người tạo / người có Xem tất cả, và nhóm quyền phải có ô Sửa.
-- **Xoá**: chuyển chiến dịch sang "Đã xoá". Cơ hội vẫn giữ nguyên. Muốn khôi phục: chọn bộ lọc "Đã xoá" → mở chiến dịch → **Khôi phục**.
-- Bảng Kanban cơ hội: sắp có ở phần 3B.
+![Bảng Kanban](anh/luot3/may_tinh_58_kanban.png)
 
-## 5. ⚙ Cài đặt và quyền
+- **Dòng trên cùng**: ô chọn để **chuyển nhanh** sang chiến dịch khác · người quản lý · số người tham gia.
+- **Các tab**:
+  - **Cơ hội**: bảng Kanban / danh sách.
+  - **Khách hàng**: sắp có (phần 3E).
+  - **Thông tin**: các bước, mô tả, cài đặt, thống kê (ảnh dưới).
+  - **⚙ Cài đặt**: mở lại form 4 bước. Chỉ người quản lý / người tạo / người có Xem tất cả mới thấy, và nhóm quyền phải có ô Sửa.
+- **Thanh lọc**:
+  - **+ Thêm cơ hội**: chỉ người quản lý / người tham gia mới thấy.
+  - Ô tìm: tên cơ hội, tên / SĐT / mã khách.
+  - **Bộ lọc**: người phụ trách (có mục "Chưa có người phụ trách") · người tạo · ngày tạo · nguồn cơ hội · nhóm / mối quan hệ / nguồn của khách · chỉ cơ hội trùng.
+  - **Tôi / Tất cả / Chưa có** kèm số đếm. Người quản lý mặc định xem **Tất cả**; người khác mặc định xem **Tôi**.
+  - **Kanban / Danh sách**: đổi cách xem.
+- **Cột**:
+  - Mỗi bước 1 cột, đầu cột ghi tổng doanh thu dự kiến và số cơ hội.
+  - Cuối bảng có 2 cột **Thành công** (cộng số tiền thật) và **Thất bại** (không cộng tiền).
+- **Thẻ cơ hội**: tên · người phụ trách · doanh thu dự kiến · xác suất %. Thẻ thất bại hiện lý do.
+- **Kéo thả (máy tính)**:
+  - Kéo thẻ sang cột bước khác → đổi bước, xác suất tự lấy theo bước.
+  - Kéo vào **Thành công** → hộp nhập số tiền (bỏ trống = lấy doanh thu dự kiến).
+  - Kéo vào **Thất bại** → hộp **bắt buộc chọn lý do** + ghi chú.
+  - Kéo thẻ đã kết thúc về 1 bước → hỏi "Mở lại?" rồi mở lại ở bước đó.
+- **Điện thoại**: vuốt ngang để xem từng cột; bấm vào thẻ để mở cơ hội rồi đổi bước / chọn kết quả.
+
+  ![Kanban trên điện thoại](anh/luot3/dien_thoai_58_kanban.png)
+
+- Mỗi cột hiện tối đa 50 thẻ mới cập nhật nhất. Cột nhiều hơn có nút **Xem tất cả N ›** → chuyển sang danh sách chỉ của cột đó (bấm × để bỏ).
+- **Danh sách**: tên · khách · bước / kết quả · người phụ trách · xác suất · doanh thu · ngày tạo; 50 dòng / trang.
+
+  ![Danh sách cơ hội](anh/luot3/may_tinh_60_ds_co_hoi.png)
+
+- **Ai thấy cơ hội nào**:
+  - Nhóm quyền có Cơ hội → **Xem tất cả**: thấy mọi cơ hội.
+  - Người quản lý chiến dịch: thấy mọi cơ hội của chiến dịch đó.
+  - Chiến dịch có tích "Cho phép người tham gia xem toàn bộ cơ hội": người tham gia thấy hết.
+  - Còn lại: chỉ thấy cơ hội của mình + cơ hội **Chưa có** người phụ trách (đang mở) của chiến dịch mình tham gia.
+
+Tab **Thông tin**:
+
+![Thông tin chiến dịch](anh/luot3/may_tinh_54_xem_chien_dich.png)
+
+- **Xoá**: chuyển chiến dịch sang "Đã xoá". Cơ hội vẫn giữ nguyên. Muốn khôi phục: chọn bộ lọc "Đã xoá" → mở chiến dịch → tab Thông tin → **Khôi phục**.
+- Nhóm quyền có Chiến dịch nhưng **không có Cơ hội** thì bấm vào chiến dịch chỉ xem được trang Thông tin.
+
+## 5. Thêm cơ hội
+
+![Thêm cơ hội](anh/luot3/may_tinh_56_them_co_hoi.png)
+
+- **Khách hàng** (bắt buộc): gõ tên / SĐT / mã, chọn trong danh sách hiện ra. Khách ở Hộp chờ chưa thêm được.
+- Chọn khách xong, **SĐT / email** tự điền từ hồ sơ khách (sửa được); **Người liên hệ** chọn trong người liên hệ của khách.
+- **Tên cơ hội**: bỏ trống thì tự đặt "Tên khách - SĐT".
+- **Chiến dịch**: chỉ hiện chiến dịch mình xem được. Đổi chiến dịch thì ô bước và người phụ trách đổi theo.
+- **Trạng thái (bước)**: chọn bước nào thì xác suất tự điền theo bước đó (sửa được).
+- **Người phụ trách**:
+  - Người quản lý chọn được bất kỳ người tham gia nào.
+  - Người khác chỉ chọn được **chính mình** hoặc **Chưa có**.
+  - Để "Chưa có" thì cơ hội nằm ở mục **Chưa có** chờ người nhận (tự chia: sắp có ở phần 3C).
+- **Doanh thu dự kiến**: gõ "15.000.000" hay "15000000" đều được. Tiền tính bằng đồng, không có số lẻ.
+- **Nguồn**: Dữ liệu khách hàng / Dữ liệu công ty + chi tiết nguồn.
+- **Không cho trùng**: chiến dịch tắt "Cho phép trùng cơ hội" mà khách đã có cơ hội đang mở → báo lỗi, ghi rõ cơ hội đó ai đang phụ trách.
+- Thêm xong, trang khách có thêm 1 dòng trao đổi "Tạo cơ hội …" để người khác biết khách đang ở chiến dịch nào.
+
+## 6. Trang chi tiết cơ hội
+
+![Chi tiết cơ hội](anh/luot3/may_tinh_59_chi_tiet_co_hoi.png)
+
+- **Nút trên cùng**:
+  - **✓ Thành công**: hộp nhập số tiền, hiện số ngày đã tốn.
+  - **✕ Thất bại**: bắt buộc chọn lý do.
+  - **Mở lại**: cơ hội đã kết thúc quay về đang làm, xác suất lấy lại theo bước.
+  - **Xoá**.
+- **Thông tin cơ hội**: sửa tên, bước, người phụ trách, xác suất, doanh thu, người liên hệ, SĐT, email, nguồn, nội dung → **Lưu thay đổi**.
+  - Cơ hội đã kết thúc thì không đổi bước được; bấm Mở lại trước.
+- **Trao đổi**: ghi lại cuộc gọi / tin nhắn với khách.
+  - Mỗi lần ghi, "Liên hệ lần cuối" của khách được cập nhật, nên khách không bị tính là bỏ quên.
+  - Hệ thống tự ghi thêm dòng xám khi đổi bước, đổi người phụ trách, Thành công / Thất bại / Mở lại.
+- Kết thúc cơ hội (Thành công / Thất bại) cũng tính là 1 lần liên hệ khách.
+- **Ai làm được gì**:
+
+  | Việc | Ai làm được |
+  |---|---|
+  | Sửa / đổi kết quả | Nhóm quyền có ô **Sửa** Cơ hội, và là người phụ trách, người quản lý chiến dịch, hoặc có Xem tất cả |
+  | Xoá | Nhóm quyền có ô **Xoá**, và là người quản lý chiến dịch, người tạo cơ hội, hoặc có Xem tất cả |
+
+- **Ẩn thông tin**: chiến dịch bật "Ẩn thông tin" thì ai không phải người phụ trách / quản lý thấy SĐT dạng `090****001`, email dạng `ho***@…`.
+
+**Nhân viên kinh doanh** mở chiến dịch: mặc định thấy cơ hội của mình (**Tôi**). Bấm **Chưa có** để xem cơ hội chưa ai nhận.
+
+![Nhân viên xem Kanban](anh/luot3/dien_thoai_61_nhan_vien_kanban.png)
+
+## 7. ⚙ Cài đặt và quyền
 
 - **Cài đặt → Lý do thất bại**: danh mục **dùng chung** cho mọi chiến dịch. Có sẵn 8 lý do:
   - Giá / ngân sách không phù hợp
@@ -116,7 +202,7 @@ Trên điện thoại, mỗi bước hiện 2 dòng:
   | Dòng | Ô | Ý nghĩa |
   |---|---|---|
   | Chiến dịch | Truy cập · Thêm · Sửa · Xoá · Xem tất cả | Không Xem tất cả = chỉ chiến dịch mình quản lý / tạo / tham gia. Sửa / Xoá chỉ với chiến dịch mình quản lý / tạo (trừ khi có Xem tất cả). |
-  | Cơ hội | Truy cập · Thêm · Sửa · Xoá · Xem tất cả | Dùng từ phần 3B. |
+  | Cơ hội | Truy cập · Thêm · Sửa · Xoá · Xem tất cả | Không Xem tất cả = chỉ cơ hội theo mục 4 "Ai thấy cơ hội nào". |
 
 - Quyền mặc định của các nhóm (tạm, Quản trị sửa lại cho đúng thực tế):
 
