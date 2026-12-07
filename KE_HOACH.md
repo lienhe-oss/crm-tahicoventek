@@ -241,6 +241,15 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Giao diện: khối "Chia cơ hội" ở bước ② (4 cách + 2 ô tích + cảnh báo khi chưa ai nhận tự động), bảng nhân viên thêm cột Nhận tự động / %; nút ⇄ Trộn, nút Nhận trên thẻ + trang chi tiết.
   - Kiểm: `tests/test_chia_luot3c.py` 37 điểm + cả bộ qua; Edge 2 cỡ (Trộn xem trước → trộn, đổi sang Chia đều → cơ hội mới tự giao, nhân viên bấm Nhận) 0 lỗi JS.
 
+- [x] **07/12/2026 — Lượt 3D: cơ hội ở menu chung / trang khách / danh sách khách → VERSION 0.5.3** (Claude; làm liền theo lời Duy 07/12).
+  - Marketing → Cơ hội (`#/co-hoi`): mọi chiến dịch mình xem được; lọc trạng thái / chiến dịch / người phụ trách (có "Chưa có") / người tạo / nguồn / ngày; 4 cách sắp xếp.
+    Người có quyền Cơ hội mà không có Chiến dịch: menu Marketing mở thẳng trang này.
+  - Trang khách: tab "Cơ hội (số)" (`/api/co-hoi?khach_id=`, đếm theo quyền xem) + nút Thêm cơ hội điền sẵn khách.
+  - `POST /api/co-hoi/hang-loat`: thêm cơ hội cho tối đa 1.000 khách; mỗi khách qua `co_hoi.tao` trong savepoint (lỗi khách nào bỏ khách đó, báo lý do); trống người phụ trách -> tự chia.
+  - Hàng loạt đổi người phụ trách khách: ô "chuyển toàn bộ cơ hội đang mở của người cũ" (`chia.chuyen_theo_khach`): chỉ cơ hội mở của người cũ; người mới không
+    tham gia chiến dịch / chiến dịch đã xoá -> giữ nguyên + đếm. Hoàn tác lô chỉ trả người phụ trách khách (đã ghi rõ trên hộp).
+  - Kiểm: `tests/test_co_hoi_luot3d.py` 20 điểm + cả bộ qua; Edge 2 cỡ 0 lỗi JS (thêm 1 chờ 0,5 giây ở bước Công việc của nhân viên: điện thoại có lần chưa kịp vẽ lại trang).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

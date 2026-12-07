@@ -97,7 +97,7 @@ def main():
         for ten_kho, kho in (("may_tinh", {"viewport": {"width": 1366, "height": 800}}),
                              ("dien_thoai", {"viewport": {"width": 390, "height": 844}, "is_mobile": True, "has_touch": True})):
             trang = tr.new_page(**kho, locale="vi-VN")
-            trang.on("pageerror", lambda e: loi.append(f"[{ten_kho}] lỗi JS: {e}"))
+            trang.on("pageerror", lambda e: (print(f"[{ten_kho}] lỗi JS: {e}"), loi.append(f"[{ten_kho}] lỗi JS: {e}")))
             # 07/12/2026: lỗi 400 CỐ Ý (bước 2H gõ biến lạ -> bị chặn) không tính là lỗi; mọi lỗi khác vẫn tính.
             trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text} {(m.location or {}).get('url', '')}")
                      if m.type == "error" and not ("status of 400" in m.text and (m.location or {}).get("url", "").endswith(DU_KIEN_400)) else None)
@@ -767,6 +767,32 @@ def main():
             trang.click("a:has-text('‹ Chiến dịch')")
             trang.wait_for_selector(f".bang-cd td:has-text('{ten_cd}')")
             trang.screenshot(path=ANH / f"{ten_kho}_55_ds_chien_dich.png", full_page=True)
+            # Lượt 3D: Marketing → Cơ hội (mọi chiến dịch); chọn 2 khách -> Thêm cơ hội hàng loạt; tab Cơ hội ở trang khách
+            trang.goto(goc + "/#/co-hoi")
+            trang.wait_for_selector("table.bang-ch td:has-text('Garage Thành Công')")
+            trang.screenshot(path=ANH / f"{ten_kho}_64_ds_co_hoi_chung.png", full_page=True)
+            trang.goto(goc + "/#/khach")
+            trang.wait_for_selector("tbody tr input[type=checkbox]")
+            trang.locator("tbody tr").nth(0).locator("input[type=checkbox]").check()
+            trang.locator("tbody tr").nth(1).locator("input[type=checkbox]").check()
+            trang.click(".thanh-hang-loat button:has-text('Thêm cơ hội')")
+            trang.wait_for_selector(".hop h2:has-text('vào chiến dịch')")
+            o_cd = trang.locator(".hop select").first
+            o_cd.select_option(value=o_cd.locator("option", has_text=ten_cd).get_attribute("value"))
+            trang.wait_for_selector(".hop option:has-text('Để chiến dịch tự chia (Chia đều số lượng)')", state="attached")
+            trang.screenshot(path=ANH / f"{ten_kho}_66_them_co_hoi_hang_loat.png", full_page=True)
+            trang.click(".hop .chan-hop button:has-text('Thêm cơ hội')")
+            trang.wait_for_selector(".hop h2:has-text('Kết quả thêm cơ hội')")
+            if "Đã thêm" not in trang.inner_text(".hop"):
+                loi.append(f"[{ten_kho}] hộp kết quả thêm cơ hội hàng loạt sai: {trang.inner_text('.hop')}")
+            trang.click(".hop .chan-hop button:has-text('Mở chiến dịch')")
+            trang.wait_for_selector(".kanban")
+            trang.goto(goc + "/#/khach")
+            trang.click("tbody tr:has-text('Garage Thành Công') >> nth=0")
+            trang.click("a:has-text('Cơ hội (')")
+            trang.wait_for_selector(".tab-ct a.dang:has-text('Cơ hội')")
+            trang.wait_for_selector(f"td:has-text('{ten_cd}')")
+            trang.screenshot(path=ANH / f"{ten_kho}_65_tab_co_hoi_khach.png", full_page=True)
             trang.goto(goc + "/#/cong-viec")
             trang.wait_for_selector(".nhom-viec .bang-viec")
             trang.click(f".bang-viec td:has-text('{ten_viec}')")
@@ -779,7 +805,8 @@ def main():
             trang.close()
             # Nhân viên kinh doanh: không thấy menu Cài đặt, gõ thẳng địa chỉ cũng bị đưa về danh sách khách.
             trang = tr.new_page(**kho, locale="vi-VN")
-            trang.on("pageerror", lambda e: loi.append(f"[{ten_kho} sale] lỗi JS: {e}"))
+            trang.on("pageerror", lambda e: (print(f"[{ten_kho} sale] lỗi JS: {e}"), loi.append(f"[{ten_kho} sale] lỗi JS: {e}")))
+            trang.on("console", lambda m: print(f"[{ten_kho} sale] console: {m.text}") if m.type == "error" else None)
             dang_nhap(trang, goc, "sale1", ten_kho + "_sale")
             if trang.locator(".menu a[href='#/cai-dat']").count():
                 loi.append(f"[{ten_kho}] nhân viên vẫn thấy menu Cài đặt")
@@ -824,6 +851,7 @@ def main():
             if trang.locator(".dau-form button:has-text('Xoá')").count():
                 loi.append(f"[{ten_kho}] nhân viên thấy nút xoá chiến dịch")
             trang.goto(goc + "/#/cong-viec")
+            trang.wait_for_timeout(500)  # 07/12/2026: chờ trang chiến dịch chuyển xong (điện thoại có lúc chưa kịp vẽ lại)
             trang.wait_for_selector(".chip-gd button.dang:has-text('Tất cả')")
             trang.wait_for_selector(".bang-viec")
             if not trang.locator(".bang-viec td:has-text('(điện thoại)')").count() and ten_kho == "dien_thoai":

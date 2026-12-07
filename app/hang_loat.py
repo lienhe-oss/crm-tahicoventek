@@ -85,6 +85,9 @@ def _mot_khach(s: Session, nd: NguoiDangDung, k: KhachHang, hanh_dong: str, gt):
             except HTTPException:
                 pass  # người cũ đã nghỉ -> không cần giữ
         _dat_lien_quan(s, nd, k, [u for u in lq if u != moi])
+        if d.get("chuyen_co_hoi"):  # 07/12/2026 Lượt 3D: chuyển luôn cơ hội đang mở của người cũ
+            from . import chia
+            return chia.chuyen_theo_khach(s, nd, k, cu, moi)
     elif hanh_dong == "doi_giai_doan":
         d = gt if isinstance(gt, dict) else {"id": gt}
         K.doi_giai_doan(s, nd, k, int(d.get("id") or 0), d.get("ly_do", ""))
@@ -124,13 +127,16 @@ def lam(s: Session, nd: NguoiDangDung, ids: list[int], hanh_dong: str, gia_tri) 
     if len(ids) > TOI_DA:
         raise HTTPException(400, f"Tối đa {TOI_DA} khách mỗi lần.")
     ok, loi, truoc, sau = 0, [], {}, {}
+    co_hoi = {"chuyen": 0, "bo_qua": 0}
     for kid in ids:
         try:
             with s.begin_nested():
                 k = K.lay_khach(s, nd, kid)
                 a = _anh(s, k)
-                _mot_khach(s, nd, k, hanh_dong, gia_tri)
+                them = _mot_khach(s, nd, k, hanh_dong, gia_tri)
                 b = _anh(s, k)
+            for f, v in (them or {}).items():
+                co_hoi[f] += v
             if any(not _giong(a[f], b[f]) for f in TRUONG[hanh_dong]):
                 truoc[str(kid)], sau[str(kid)] = a, b
             ok += 1
@@ -142,7 +148,10 @@ def lam(s: Session, nd: NguoiDangDung, ids: list[int], hanh_dong: str, gia_tri) 
                         so_khach=len(truoc), truoc=truoc, sau=sau)
         s.add(lo)
         s.flush()
-    return {"thanh_cong": ok, "loi": loi, "lo_id": lo.id if lo else None, "so_thay_doi": len(truoc)}
+    ra = {"thanh_cong": ok, "loi": loi, "lo_id": lo.id if lo else None, "so_thay_doi": len(truoc)}
+    if hanh_dong == "doi_phu_trach" and isinstance(gia_tri, dict) and gia_tri.get("chuyen_co_hoi"):
+        ra["co_hoi"] = co_hoi
+    return ra
 
 
 def _duoc_hoan_tac(nd: NguoiDangDung, lo: LoHangLoat) -> bool:

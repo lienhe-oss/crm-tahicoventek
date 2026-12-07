@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH
 
-> Bản 0.5.2 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.5.3 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot3/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -225,7 +225,46 @@ Tab **Thông tin**:
 - **Xem trước**: hiện "Sẽ chia N cơ hội: A x · B y", **chưa ghi gì**. Bấm **Trộn** mới giao thật.
 - Mỗi lần trộn ghi nhật ký chiến dịch (ai trộn, bao nhiêu, chia cho ai).
 
-## 8. ⚙ Cài đặt và quyền
+## 8. Cơ hội ở chỗ khác: menu Cơ hội, trang khách, danh sách khách
+
+### Marketing → Cơ hội (mọi chiến dịch)
+
+![Danh sách cơ hội mọi chiến dịch](anh/luot3/may_tinh_64_ds_co_hoi_chung.png)
+
+- Xem cơ hội của **mọi chiến dịch** mình được xem trong 1 bảng: Tên (kèm khách) · Thời gian đăng ký · Người phụ trách · Trạng thái · Nguồn · Chiến dịch · Doanh thu dự kiến.
+  - Cơ hội thành công thì cột tiền là số tiền thật.
+- **Lọc**: tìm tên cơ hội / tên / SĐT khách · trạng thái (Đang thực hiện / Thành công / Thất bại) · chiến dịch · người phụ trách (có "Chưa có") · người tạo · nguồn · khoảng ngày đăng ký.
+- **Sắp xếp**: mới đăng ký / cũ / mới cập nhật / doanh thu cao. Nút nhanh **Của tôi / Tất cả / Chưa có**. 50 dòng / trang.
+- Bấm 1 dòng mở trang chi tiết cơ hội. Bấm tên chiến dịch mở bảng Kanban của chiến dịch đó.
+- Ai có quyền Cơ hội nhưng không có quyền Chiến dịch: menu Marketing mở thẳng trang này.
+
+### Tab Cơ hội ở trang khách
+
+![Tab Cơ hội ở trang khách](anh/luot3/may_tinh_65_tab_co_hoi_khach.png)
+
+- Trang khách có thêm tab **Cơ hội (số)**: mọi cơ hội của khách ở các chiến dịch mà mình được xem.
+- Nút **+ Thêm cơ hội** trong tab: hộp thêm cơ hội có điền sẵn khách.
+
+### Thêm cơ hội hàng loạt từ danh sách khách
+
+![Thêm cơ hội hàng loạt](anh/luot3/may_tinh_66_them_co_hoi_hang_loat.png)
+
+1. Danh sách khách → tích chọn khách → thanh dưới bấm **Thêm cơ hội**.
+2. Chọn **chiến dịch**, **bước**, **người phụ trách** (hoặc "Để chiến dịch tự chia" / "Chưa có"), **nguồn**.
+3. Bấm **Thêm cơ hội**. Hộp kết quả báo:
+   - Số cơ hội đã thêm.
+   - Mỗi người được giao bao nhiêu.
+   - Khách nào bị bỏ qua, kèm lý do: đã có cơ hội đang mở (chiến dịch không cho trùng), khách Hộp chờ, khách mình không xem được.
+- Tối đa 1.000 khách / lần. Mỗi khách qua đúng các kiểm tra như thêm tay.
+
+### Đổi người phụ trách khách + chuyển cơ hội
+
+- Hàng loạt **Đổi người phụ trách** (danh sách khách) có thêm ô **"Chuyển toàn bộ cơ hội đang mở của người cũ sang người mới"**.
+- Chỉ chuyển cơ hội **đang mở** mà **người cũ** đang phụ trách. Cơ hội đã Thành công / Thất bại giữ nguyên người cũ (để báo cáo đúng ai bán).
+- Người mới không tham gia chiến dịch của cơ hội đó (hoặc chiến dịch đã xoá) thì cơ hội đó giữ nguyên. Hộp kết quả báo số đã chuyển / giữ nguyên.
+- **Hoàn tác** (24 giờ) chỉ trả lại người phụ trách **khách**, không trả lại cơ hội đã chuyển.
+
+## 9. ⚙ Cài đặt và quyền
 
 - **Cài đặt → Lý do thất bại**: danh mục **dùng chung** cho mọi chiến dịch. Có sẵn 8 lý do:
   - Giá / ngân sách không phù hợp

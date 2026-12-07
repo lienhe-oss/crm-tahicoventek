@@ -283,6 +283,39 @@ def tao(s: Session, nd: NguoiDangDung, d: dict) -> CoHoi:
     return ch
 
 
+HANG_LOAT_TOI_DA = 1000
+
+
+def hang_loat(s: Session, nd: NguoiDangDung, d: dict) -> dict:
+    """07/12/2026 Lượt 3D: thêm cơ hội cho nhiều khách (từ danh sách khách). Từng khách qua đúng kiểm tra như thêm tay
+    (quyền xem khách, Hộp chờ, chặn trùng); khách nào lỗi ghi lại khách đó, khách khác vẫn thêm.
+    phu_trach_id trống = để chiến dịch tự chia (hoặc vào "Chưa có")."""
+    nd.can("co_hoi", Q.TH, "Nhóm quyền của bạn không được thêm cơ hội.")
+    try:
+        ids = list(dict.fromkeys(int(x) for x in (d.get("khach_ids") or [])))
+    except (TypeError, ValueError):
+        raise HTTPException(400, "Danh sách khách không hợp lệ.")
+    if not ids:
+        raise HTTPException(400, "Chưa chọn khách.")
+    if len(ids) > HANG_LOAT_TOI_DA:
+        raise HTTPException(400, f"Tối đa {HANG_LOAT_TOI_DA} khách mỗi lần.")
+    chung = {f: d.get(f) for f in ("chien_dich_id", "buoc_id", "phu_trach_id", "nguon", "chi_tiet_nguon", "xac_suat", "doanh_thu") if d.get(f) not in (None, "")}
+    tao_ds, loi = [], []
+    for kid in ids:
+        try:
+            with s.begin_nested():
+                ch = tao(s, nd, dict(chung, khach_id=kid))
+            tao_ds.append(ch)
+        except HTTPException as e:
+            if e.status_code == 400 and str(e.detail).startswith("Chiến dịch không tồn tại"):
+                raise
+            loi.append({"id": kid, "loi": e.detail if isinstance(e.detail, str) else str(e.detail)})
+    giao: dict[int | None, int] = {}
+    for ch in tao_ds:
+        giao[ch.phu_trach_id] = giao.get(ch.phu_trach_id, 0) + 1
+    return {"tao": len(tao_ds), "loi": loi, "giao": [{"nguoi_dung_id": k, "so": v} for k, v in giao.items()]}
+
+
 # ---------------------------------------------------------------- sửa / kết quả / xoá
 def sua(s: Session, nd: NguoiDangDung, ch: CoHoi, d: dict) -> CoHoi:
     cd = s.get(ChienDich, ch.chien_dich_id)
@@ -467,6 +500,8 @@ def dieu_kien_loc(s: Session, nd: NguoiDangDung, L: dict, pv: PhamVi | None = No
             raise HTTPException(400, "Bộ lọc không hợp lệ.")
     if so("chien_dich_id"):
         dk.append(CoHoi.chien_dich_id == so("chien_dich_id"))
+    if so("khach_id"):  # 07/12/2026 Lượt 3D: tab Cơ hội ở trang khách
+        dk.append(CoHoi.khach_id == so("khach_id"))
     che_do = L.get("che_do") or "tat_ca"
     if che_do == "toi":
         dk.append(CoHoi.phu_trach_id == toi)

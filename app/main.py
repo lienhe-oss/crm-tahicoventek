@@ -366,6 +366,8 @@ def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:
     # 05/12/2026 Lượt 1C: % hồ sơ + số khách do khách này giới thiệu (chỉ đếm khách người này được xem).
     d["hoan_thien"] = khach.hoan_thien(s, k, d["nguon_ids"])
     d["so_cong_viec"] = CV.so_viec_cua_khach(s, nd, k.id)  # 06/12/2026 Lượt 2A
+    if nd.co("co_hoi", "truy_cap"):  # 07/12/2026 Lượt 3D: số cơ hội (mình được xem) của khách
+        d["so_co_hoi"] = s.scalar(select(func.count()).select_from(CH.CoHoi).where(*CH.dieu_kien_loc(s, nd, {"khach_id": k.id})))
     d["so_gioi_thieu"] = s.scalar(select(func.count()).select_from(KhachHang).where(
         KhachHang.gioi_thieu_khach_id == k.id, *khach.dieu_kien_xem(s, nd)))
     return d
@@ -880,6 +882,12 @@ def sua_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session =
 @app.post("/api/co-hoi/{hid}/ket-qua")
 def ket_qua_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return _ch_day_du(s, nd, CH.ket_qua(s, nd, CH.lay(s, nd, hid), body))
+
+
+@app.post("/api/co-hoi/hang-loat")
+def them_co_hoi_hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3D: thêm cơ hội cho nhiều khách đã chọn ở danh sách khách."""
+    return CH.hang_loat(s, nd, body)
 
 
 @app.post("/api/co-hoi/{hid}/nhan")

@@ -111,6 +111,22 @@ def sau_ket_qua(s: Session, nd: NguoiDangDung | None, cd: ChienDich, ch: CoHoi, 
     return None
 
 
+def chuyen_theo_khach(s: Session, nd: NguoiDangDung | None, k: KhachHang, cu: int | None, moi: int) -> dict:
+    """07/12/2026 Lượt 3D: đổi người phụ trách khách có tích "chuyển cơ hội": mọi cơ hội ĐANG MỞ của khách mà người cũ phụ trách
+    -> người mới. Cơ hội ở chiến dịch đã xoá, hoặc người mới không tham gia chiến dịch đó -> giữ nguyên (đếm bo_qua)."""
+    ra = {"chuyen": 0, "bo_qua": 0}
+    if not cu or cu == moi:
+        return ra
+    for ch in s.scalars(select(CoHoi).where(CoHoi.khach_id == k.id, CoHoi.phu_trach_id == cu, CoHoi.ket_qua == "mo", CoHoi.xoa_luc.is_(None))):
+        cd = s.get(ChienDich, ch.chien_dich_id)
+        if cd.xoa_luc is not None or not CD.la_tham_gia(s, cd, moi):
+            ra["bo_qua"] += 1
+            continue
+        giao(s, nd, cd, ch, moi, "Chuyển theo người phụ trách khách")
+        ra["chuyen"] += 1
+    return ra
+
+
 # ---------------------------------------------------------------- Nhận (tự lấy ở "Chưa có") + Trộn
 def con_cho(s: Session, cd: ChienDich, nguoi_id: int) -> int:
     """Số giây còn phải chờ trước khi người này được tự nhận cơ hội tiếp theo (0 = nhận được)."""
