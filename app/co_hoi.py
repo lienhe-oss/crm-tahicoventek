@@ -275,9 +275,11 @@ def tao(s: Session, nd: NguoiDangDung, d: dict) -> CoHoi:
         raise HTTPException(400, "Chiến dịch không tồn tại hoặc bạn không tham gia chiến dịch này.")
     k = K.lay_khach(s, nd, k_id)
     ch = tao_mot(s, nd, cd, k, d)
+    from . import chia
     if ch.phu_trach_id is None:
-        from . import chia
         chia.chia_mot(s, nd, cd, ch)
+    else:
+        chia.dat_npt_khach(s, nd, cd, ch)  # 07/12/2026 Lượt 3C
     return ch
 
 

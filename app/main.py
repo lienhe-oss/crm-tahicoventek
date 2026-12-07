@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chien_dich as CD, co_hoi as CH, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -880,6 +880,18 @@ def sua_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session =
 @app.post("/api/co-hoi/{hid}/ket-qua")
 def ket_qua_co_hoi(hid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return _ch_day_du(s, nd, CH.ket_qua(s, nd, CH.lay(s, nd, hid), body))
+
+
+@app.post("/api/co-hoi/{hid}/nhan")
+def nhan_co_hoi(hid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3C: tự nhận cơ hội ở "Chưa có" (có thời gian chờ của chiến dịch)."""
+    return _ch_day_du(s, nd, chia.nhan(s, nd, CH.lay(s, nd, hid)))
+
+
+@app.post("/api/chien-dich/{cid}/tron")
+def tron_co_hoi(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3C: quản lý chia đều cơ hội "Chưa có" cho người được chọn (chay_thu=true: chỉ tính, không ghi)."""
+    return chia.tron(s, nd, CD.lay(s, nd, cid), body)
 
 
 @app.delete("/api/co-hoi/{hid}")

@@ -231,6 +231,16 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Kiểm: `tests/test_co_hoi_luot3b.py` 55 điểm + cả bộ qua; Edge 2 cỡ (kéo thả thật trên máy tính, đổi bước trên điện thoại, nhân viên xem "Tôi" / "Chưa có") 0 lỗi JS.
   - Chưa làm: tab Khách hàng (3E), tự chia (3C), "Thành công & tạo đơn" (Lượt 4).
 
+- [x] **07/12/2026 — Lượt 3C: chia cơ hội → VERSION 0.5.2** (Claude; Duy 07/12 "cứ làm tiếp đi ko cần hỏi, bao giờ làm xong 1 thể thì hỏi sau").
+  - `app/chia.py`: chia đều (ai ít cơ hội MỞ nhất trong chiến dịch nhận trước) / theo lượt (con trỏ luot_tiep) / theo % (người "thiếu" nhiều nhất so với %, đếm mọi
+    cơ hội đã giao); chỉ người tích "Nhận tự động", còn làm, còn trong chiến dịch; ưu tiên người phụ trách khách; "đặt luôn người phụ trách khách" (mặc định tắt,
+    chạy cả khi quản lý giao tay — không kiểm quyền chuyển khách của người bấm vì là luật chiến dịch do quản lý bật).
+  - Nhận ở "Chưa có" (`POST /api/co-hoi/{id}/nhan`): cần ô Sửa cơ hội + là người tham gia; thời gian chờ cd.cho_giay tính riêng từng người (429);
+    2 người bấm cùng lúc chỉ 1 người được (UPDATE … WHERE phu_trach_id IS NULL).
+  - Trộn (`POST /api/chien-dich/{id}/tron`): quản lý + ô Sửa cơ hội; N cơ hội cũ nhất (trống = tất cả, tối đa 5.000 / lần); chia đều tính cả cơ hội đang giữ; Xem trước không ghi.
+  - Giao diện: khối "Chia cơ hội" ở bước ② (4 cách + 2 ô tích + cảnh báo khi chưa ai nhận tự động), bảng nhân viên thêm cột Nhận tự động / %; nút ⇄ Trộn, nút Nhận trên thẻ + trang chi tiết.
+  - Kiểm: `tests/test_chia_luot3c.py` 37 điểm + cả bộ qua; Edge 2 cỡ (Trộn xem trước → trộn, đổi sang Chia đều → cơ hội mới tự giao, nhân viên bấm Nhận) 0 lỗi JS.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

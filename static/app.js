@@ -3035,6 +3035,18 @@ async function trangFormChienDich(cd, buocDau) {
         bangNguoiCd(d, nguoi),
         tich("xem_toan_bo", "Cho phép người tham gia xem toàn bộ cơ hội (không tích = mỗi người chỉ thấy cơ hội của mình + mục \"Chưa có\")"),
         tich("an_thong_tin", "Ẩn thông tin cơ hội: người không phụ trách thấy SĐT / email bị che")),
+      h("section", { class: "the cot-form" }, h("h3", {}, "Chia cơ hội"),  // 07/12/2026 Lượt 3C
+        h("div", { class: "o-form" }, h("span", {}, "Cách chia cơ hội mới"),
+          h("div", { class: "hang-chon" }, Object.entries(CACH_CHIA).map(([v, t]) => radio("cach_chia", v, t, true))),
+          h("span", { class: "nho" }, {
+            tay: "Cơ hội mới vào mục \"Chưa có\": người tham gia tự bấm Nhận, hoặc người quản lý bấm Trộn.",
+            deu: "Ai đang giữ ít cơ hội đang mở nhất (trong chiến dịch) nhận trước; người mới vào nhận cho tới khi bằng người cũ.",
+            luot: "Lần lượt từ trên xuống theo bảng nhân viên.",
+            phan_tram: "Theo % ở bảng nhân viên — tổng % của người nhận tự động phải bằng 100." }[d.cach_chia])),
+        d.cach_chia !== "tay" && !d.nguoi.some((x) => x.nhan_tu_dong !== false) ? h("div", { class: "canh-bao" }, "Bảng nhân viên chưa có ai \"Nhận tự động\" → cơ hội mới vẫn vào mục \"Chưa có\".") : null,
+        tich("uu_tien_npt", "Ưu tiên chia cho người phụ trách khách hàng (nếu người đó đang nhận tự động)"),
+        tich("dat_npt_khach", "Khi chia / giao cơ hội thì đặt luôn người phụ trách khách hàng = người nhận cơ hội"),
+        h("span", { class: "nho" }, "Bảng nhân viên ở khối \"Người bán hàng\": cột \"Nhận tự động\" (không tích = chỉ tham gia, không được chia)" + (d.cach_chia === "phan_tram" ? " và cột %." : "."))),
       h("section", { class: "the cot-form" }, h("h3", {}, "Khi thành công / thất bại"),
         nhanO("Thành công → tạo cơ hội ở chiến dịch", chonCdDich("thanh_cong_cd_id")),
         nhanO("Thất bại → tạo cơ hội ở chiến dịch", chonCdDich("that_bai_cd_id"), false, "Vd: thất bại → chiến dịch nuôi dưỡng."),
@@ -3100,14 +3112,20 @@ function bangNguoiCd(d, nguoi) {
   const ve = () => {
     const them = chon(nguoi.filter((x) => !d.nguoi.some((y) => y.nguoi_dung_id === x.id)), "", "+ Thêm nhân viên");
     them.onchange = () => { if (them.value) d.nguoi.push({ nguoi_dung_id: +them.value, nhan_tu_dong: true, phan_tram: 0 }); ve(); };
+    const pt = d.cach_chia === "phan_tram", tongPt = d.nguoi.filter((x) => x.nhan_tu_dong !== false).reduce((a, x) => a + (+x.phan_tram || 0), 0);
     vung.replaceChildren(h("span", { class: d.tham_gia_kieu === "nhan_vien" ? "bat-buoc" : "" }, "Bảng nhân viên"),
-      d.nguoi.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-nguoi-cd" }, h("tbody", {}, d.nguoi.map((x, i) =>
+      d.nguoi.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-nguoi-cd" },
+        h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Nhân viên"), h("th", {}, "Nhận tự động"), pt ? h("th", {}, `% (tổng ${tongPt})`) : null, h("th", {}))),
+        h("tbody", {}, d.nguoi.map((x, i) =>
         h("tr", {}, h("td", { class: "nho" }, i + 1), h("td", {}, tenNguoi(x.nguoi_dung_id)),
+          h("td", {}, (() => { const e = h("input", { type: "checkbox", checked: x.nhan_tu_dong !== false, "aria-label": "Nhận cơ hội tự động" }); e.onchange = () => { x.nhan_tu_dong = e.checked; ve(); }; return e; })()),
+          pt ? h("td", {}, (() => { const e = h("input", { type: "number", min: 0, max: 100, value: x.phan_tram || 0, class: "o-xs", disabled: x.nhan_tu_dong === false, "aria-label": "Phần trăm" });
+            e.onchange = () => { x.phan_tram = +e.value || 0; ve(); }; return e; })()) : null,
           h("td", { class: "nut-dong" },
             h("button", { type: "button", class: "nut nho-nut", title: "Lên", disabled: i === 0, onclick: () => { [d.nguoi[i - 1], d.nguoi[i]] = [d.nguoi[i], d.nguoi[i - 1]]; ve(); } }, "↑"),
             h("button", { type: "button", class: "nut do nho-nut", title: "Bỏ", onclick: () => { d.nguoi.splice(i, 1); ve(); } }, "✕"))))))) : h("span", { class: "nho" }, "Chưa có ai."),
       them,
-      h("span", { class: "nho" }, d.tham_gia_kieu === "nhan_vien" ? "Người trong bảng = người tham gia chiến dịch." : "Kiểu Tất cả / Phòng ban: bảng này dùng cho việc chia cơ hội tự động (phần 3C)."));
+      h("span", { class: "nho" }, d.tham_gia_kieu === "nhan_vien" ? "Người trong bảng = người tham gia chiến dịch." : "Kiểu Tất cả / Phòng ban: bảng này chỉ dùng để chia cơ hội tự động (khối Chia cơ hội)."));
   };
   ve();
   return vung;
@@ -3142,7 +3160,7 @@ async function hopLocCh(L) {
     nhanO("Nhóm khách hàng", o.khach_nhom_id), nhanO("Mối quan hệ", o.khach_giai_doan_id), nhanO("Nguồn khách hàng", o.khach_nguon_id),
     h("label", { class: "o-check rong" }, o.trung, "Chỉ cơ hội trùng (khách có từ 2 cơ hội trong chiến dịch)"));
   return hop("Bộ lọc cơ hội", than, [
-    { ten: "Khôi phục mặc định", lop: "", lam: () => { for (const k of BO_LOC_CH) L[k] = ""; L.trang = 1; return true; } },
+    { ten: "Khôi phục mặc định", lop: "thuong", lam: () => { for (const k of BO_LOC_CH) L[k] = ""; L.trang = 1; return true; } },
     { ten: "Áp dụng", lam: () => { for (const k of BO_LOC_CH) L[k] = k === "trung" ? (o.trung.checked ? "true" : "") : o[k].value; L.trang = 1; return true; } }]);
 }
 
@@ -3173,6 +3191,7 @@ async function trangCtChienDich(id, tab) {
       h("a", { href: `#/chien-dich/${cd.id}/thong-tin` }, "Thông tin"), cd.sua_duoc && !cd.da_xoa ? h("a", { href: `#/chien-dich/${cd.id}/sua` }, "⚙ Cài đặt") : null),
     h("div", { class: "thanh-loc" }, themDuoc ? h("button", { class: "nut chinh", onclick: async () => { const r = await hopThemCoHoi(cd); if (r) chay(); } }, "+ Thêm cơ hội") : null,
       tim, h("button", { class: "nut" + (soLoc ? " co-loc" : ""), onclick: async () => { if (await hopLocCh(L)) chay(); } }, "Bộ lọc" + (soLoc ? ` (${soLoc})` : "")),
+      cd.quan_ly && co("co_hoi", "sua") && !cd.da_xoa ? h("button", { class: "nut", title: "Chia đều cơ hội \"Chưa có\" cho người được chọn", onclick: async () => { if (await hopTron(cd, kb)) chay(); } }, "⇄ Trộn") : null,
       h("div", { class: "chip-gd nhom-nut" }, nutCheDo("toi", "Tôi"), nutCheDo("tat_ca", "Tất cả"), nutCheDo("chua_co", "Chưa có")),
       h("div", { class: "chip-gd nhom-nut" }, h("button", { class: L.kieu === "kanban" ? "dang" : "", onclick: () => { L.kieu = "kanban"; L.cot = null; chay(); } }, "Kanban"),
         h("button", { class: L.kieu === "ds" ? "dang" : "", onclick: () => { L.kieu = "ds"; chay(); } }, "Danh sách")),
@@ -3187,7 +3206,9 @@ function theCoHoi(x, cd) {
     x.khach && x.khach.ten !== x.ten.split(" - ")[0] ? h("div", { class: "nho" }, x.khach.ten) : null,
     h("div", { class: "dong-ch" }, h("span", { class: "nho" }, x.phu_trach_id ? tenNguoi(x.phu_trach_id) : "Chưa có"),
       x.ket_qua === "thanh_cong" ? h("b", { class: "tien-ch" }, tien(x.so_tien)) : x.doanh_thu ? h("span", { class: "tien-ch nho" }, tien(x.doanh_thu)) : null,
-      x.ket_qua === "that_bai" ? h("span", { class: "nho chu-do" }, tenLyDo(x.ly_do_id)) : h("span", { class: "xs-ch" }, `${x.xac_suat ?? "–"}%`)));
+      x.ket_qua === "that_bai" ? h("span", { class: "nho chu-do" }, tenLyDo(x.ly_do_id)) : h("span", { class: "xs-ch" }, `${x.xac_suat ?? "–"}%`)),
+    !x.phu_trach_id && x.ket_qua === "mo" && cd.la_tham_gia && co("co_hoi", "sua") && !cd.da_xoa
+      ? h("button", { class: "nut chinh nho-nut nut-nhan", onclick: (e) => { e.preventDefault(); e.stopPropagation(); nhanCoHoi(x); } }, "Nhận") : null);
   t.ondragstart = (e) => { e.dataTransfer.setData("text/plain", String(x.id)); e.dataTransfer.effectAllowed = "move"; S.keoCh = x; t.classList.add("dang-keo"); };
   t.ondragend = () => { t.classList.remove("dang-keo"); };
   return t;
@@ -3219,6 +3240,36 @@ async function thaCoHoi(x, khoa, cd, kb) {
   if (x.buoc_id === khoa) return false;
   await thu(() => api("PUT", "/api/co-hoi/" + x.id, { buoc_id: khoa }));
   thongBao(`Đã chuyển sang "${tenBuoc(cd, khoa)}"`); return true;
+}
+
+// 07/12/2026 Lượt 3C: tự nhận cơ hội "Chưa có" (chiến dịch có thể đặt thời gian chờ giữa 2 lần nhận)
+async function nhanCoHoi(x) {
+  const r = await thu(() => api("POST", `/api/co-hoi/${x.id}/nhan`)).catch(() => null);
+  if (r) { thongBao(`Đã nhận cơ hội "${r.ten}"`); chay(); }
+}
+
+async function hopTron(cd, kb) {
+  const chua = kb.dem.chua_co;
+  if (!chua) { thongBao("Không có cơ hội nào ở mục \"Chưa có\" để trộn.", true); return null; }
+  const chonNg = new Set();
+  const ds = h("div", { class: "ds-tich" }, kb.tham_gia.map((i) => { const e = h("input", { type: "checkbox" }); e.onchange = () => { if (e.checked) chonNg.add(i); else chonNg.delete(i); };
+    return h("label", { class: "o-check" }, e, tenNguoi(i)); }));
+  const so = h("input", { type: "number", min: 1, max: chua, placeholder: `Bỏ trống = tất cả ${chua}` });
+  const ketQua = h("div", { class: "nho" });
+  const gui = (chayThu) => api("POST", `/api/chien-dich/${cd.id}/tron`, { nguoi_ids: [...chonNg], so: so.value, chay_thu: chayThu });
+  return hop("Trộn cơ hội \"Chưa có\"", h("div", { class: "luoi-form" },
+    h("p", { class: "rong", style: "margin:0" }, `Đang có ${chua} cơ hội chưa có người phụ trách. Chia đều cho những người được chọn — ai đang giữ ít cơ hội mở nhất nhận trước.`),
+    h("div", { class: "o-form rong" }, h("span", { class: "bat-buoc" }, "Người nhận"), ds),
+    nhanO("Số cơ hội trộn (cũ nhất trước)", so), h("div", { class: "rong" }, ketQua)),
+  [{ ten: "Xem trước", lop: "thuong", lam: async () => {
+    if (!chonNg.size) { thongBao("Chọn ít nhất 1 người nhận", true); return false; }
+    const r = await thu(gui.bind(null, true));
+    ketQua.replaceChildren(`Sẽ chia ${r.so} cơ hội: `, r.chia.map((x) => `${x.ten} ${x.so}`).join(" · ")); return false;
+  } }, { ten: "Trộn", lam: async () => {
+    if (!chonNg.size) { thongBao("Chọn ít nhất 1 người nhận", true); return false; }
+    const r = await thu(gui.bind(null, false));
+    thongBao(`Đã chia ${r.so} cơ hội: ` + r.chia.map((x) => `${x.ten} ${x.so}`).join(", ")); return true;
+  } }]);
 }
 
 function hopThanhCong(x) {
@@ -3351,6 +3402,8 @@ async function trangCoHoi(id) {
   khung("marketing", "Marketing", tabMkt("cd"), [
     h("div", { style: "margin-bottom:10px" }, h("a", { href: "#/chien-dich/" + cd.id }, `‹ ${cd.ma} · ${cd.ten}`)),
     h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1;min-width:200px" }, x.ten, " ", nhanKq(x.ket_qua)),
+      !x.phu_trach_id && x.ket_qua === "mo" && !cd.da_xoa && co("co_hoi", "sua") && (x.tham_gia || []).includes(S.toi.id)
+        ? h("button", { class: "nut chinh", onclick: () => nhanCoHoi(x) }, "Nhận cơ hội này") : null,
       sua && x.ket_qua !== "thanh_cong" ? h("button", { class: "nut chinh", onclick: async () => { if (await hopThanhCong(x)) chay(); } }, "✓ Thành công") : null,
       sua && x.ket_qua !== "that_bai" ? h("button", { class: "nut do", onclick: async () => { if (await hopThatBai(x, x.ly_do)) chay(); } }, "✕ Thất bại") : null,
       sua && x.ket_qua !== "mo" ? h("button", { class: "nut", onclick: async () => { if (!(await xacNhan("Mở lại cơ hội này?"))) return; await thu(() => api("POST", `/api/co-hoi/${x.id}/ket-qua`, { ket_qua: "mo" })); chay(); } }, "Mở lại") : null,
@@ -3400,6 +3453,8 @@ async function trangTtChienDich(cd, chiXem) {
         dong("Cho phép trùng cơ hội", cd.cho_trung ? "Có" : "Không"),
         dong("Thời gian chờ đăng ký", cd.cho_giay ? `${cd.cho_giay} giây` : "Không chờ"),
         dong("Ẩn thông tin", cd.an_thong_tin ? "Có" : "Không"),
+        dong("Chia cơ hội", CACH_CHIA[cd.cach_chia] + (cd.cach_chia !== "tay" ? ": " + ((cd.nguoi || []).filter((x) => x.nhan_tu_dong).map((x) => tenNguoi(x.nguoi_dung_id) + (cd.cach_chia === "phan_tram" ? ` ${x.phan_tram}%` : "")).join(", ") || "chưa có ai nhận tự động") : "")
+          + (cd.uu_tien_npt ? " · ưu tiên người phụ trách khách" : "") + (cd.dat_npt_khach ? " · đặt luôn người phụ trách khách" : "")),
         dong("Lý do thất bại", cd.ly_do_ids.length ? cd.ly_do_ids.map(tenLyDo).join(", ") : "Mọi lý do"),
         dong("Thống kê", `${tk.so_co_hoi} cơ hội (${tk.dang_mo} đang mở) · ${tk.so_khach} khách · ${tk.moi_thang} mới trong tháng`),
         dong("Người tạo", `${tenNguoi(cd.tao_boi_id)} · ${ngayGio(cd.tao_luc)}`))),

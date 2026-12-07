@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH
 
-> Bản 0.5.1 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.5.2 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot3/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -52,7 +52,7 @@ Bấm **+ Thêm chiến dịch**. Thanh 4 bước ở trên **bấm qua lại đ
   - **Phòng ban**: người trong các phòng đã chọn, gồm cả phòng con.
   - **Nhân viên**: chỉ những người trong **Bảng nhân viên**.
 - **Bảng nhân viên**: thêm người bằng ô "+ Thêm nhân viên"; đổi thứ tự bằng ↑; bỏ người bằng ✕.
-  Kiểu Tất cả / Phòng ban: bảng này chỉ dùng cho việc chia cơ hội tự động (sắp có — phần 3C).
+  Kiểu Tất cả / Phòng ban: bảng này chỉ dùng cho việc chia cơ hội tự động (xem mục 7).
 - **Cho phép người tham gia xem toàn bộ cơ hội**: không tích thì mỗi người chỉ thấy cơ hội của mình và mục "Chưa có".
 - **Ẩn thông tin cơ hội**: ai không phải người phụ trách cơ hội thì thấy SĐT / email bị che.
 - **Khi thành công / thất bại → tạo cơ hội ở chiến dịch khác**. Ví dụ: thất bại thì chuyển khách sang chiến dịch nuôi dưỡng.
@@ -148,7 +148,7 @@ Tab **Thông tin**:
 - **Người phụ trách**:
   - Người quản lý chọn được bất kỳ người tham gia nào.
   - Người khác chỉ chọn được **chính mình** hoặc **Chưa có**.
-  - Để "Chưa có" thì cơ hội nằm ở mục **Chưa có** chờ người nhận (tự chia: sắp có ở phần 3C).
+  - Để trống: chiến dịch có tự chia thì tự giao theo cách chia (mục 7); không tự chia thì nằm ở mục **Chưa có** chờ người nhận.
 - **Doanh thu dự kiến**: gõ "15.000.000" hay "15000000" đều được. Tiền tính bằng đồng, không có số lẻ.
 - **Nguồn**: Dữ liệu khách hàng / Dữ liệu công ty + chi tiết nguồn.
 - **Không cho trùng**: chiến dịch tắt "Cho phép trùng cơ hội" mà khách đã có cơ hội đang mở → báo lỗi, ghi rõ cơ hội đó ai đang phụ trách.
@@ -178,11 +178,54 @@ Tab **Thông tin**:
 
 - **Ẩn thông tin**: chiến dịch bật "Ẩn thông tin" thì ai không phải người phụ trách / quản lý thấy SĐT dạng `090****001`, email dạng `ho***@…`.
 
-**Nhân viên kinh doanh** mở chiến dịch: mặc định thấy cơ hội của mình (**Tôi**). Bấm **Chưa có** để xem cơ hội chưa ai nhận.
+**Nhân viên kinh doanh** mở chiến dịch: mặc định thấy cơ hội của mình (**Tôi**). Bấm **Chưa có** để xem cơ hội chưa ai nhận, bấm **Nhận** để lấy về mình.
 
 ![Nhân viên xem Kanban](anh/luot3/dien_thoai_61_nhan_vien_kanban.png)
 
-## 7. ⚙ Cài đặt và quyền
+## 7. Chia cơ hội
+
+### Cách chia (⚙ Cài đặt → bước ② → khối "Chia cơ hội")
+
+![Cách chia cơ hội](anh/luot3/may_tinh_63_cach_chia.png)
+
+| Cách chia | Cơ hội mới (để trống người phụ trách) đi đâu |
+|---|---|
+| **Không tự chia** | Vào mục **Chưa có**. Người tham gia tự bấm **Nhận**, hoặc người quản lý bấm **⇄ Trộn**. |
+| **Chia đều số lượng** | Ai đang giữ **ít cơ hội đang mở nhất** trong chiến dịch nhận trước. Người mới vào nhận cho tới khi bằng người cũ. Bằng nhau thì theo thứ tự bảng. |
+| **Chia theo lượt** | Lần lượt từ trên xuống theo bảng nhân viên, hết bảng thì quay lại người đầu. |
+| **Chia theo %** | Theo cột % trong bảng nhân viên (tổng phải bằng 100). Vd 75% / 25%: cứ 8 cơ hội thì 6 / 2. |
+
+- **Bảng nhân viên** có cột **Nhận tự động**: bỏ tích thì người đó vẫn tham gia (tự nhận, được giao tay) nhưng không được chia tự động.
+- Người đã **nghỉ việc** hoặc không còn trong chiến dịch thì không được chia.
+- Bảng chưa có ai "Nhận tự động" thì cơ hội mới vẫn vào **Chưa có** (form hiện cảnh báo vàng).
+- **Ưu tiên chia cho người phụ trách khách hàng**: khách đã có người phụ trách và người đó đang "Nhận tự động" → giao luôn cho người đó.
+- **Khi chia / giao cơ hội thì đặt luôn người phụ trách khách hàng** (mặc định **tắt**).
+  - Bật lên thì mỗi lần cơ hội được giao (tự chia, Trộn, Nhận, quản lý giao tay), người phụ trách **khách** cũng đổi theo.
+  - Trang khách ghi dòng "Đổi người phụ trách … (theo chiến dịch CD…)".
+  - Phần mềm cũ không có ô này, phải viết automation cho từng nhân viên mỗi tháng.
+- Mỗi lần chia đều ghi 1 dòng xám trong phần Trao đổi của cơ hội ("Chiến dịch tự chia cho …").
+
+### Nhận cơ hội (người tham gia)
+
+- Mục **Chưa có**: mỗi thẻ có nút **Nhận**. Bấm là cơ hội thành của mình (chuyển sang "Tôi").
+- Trang chi tiết cơ hội chưa có người phụ trách cũng có nút **Nhận cơ hội này**.
+- **Thời gian chờ** (bước ①): vừa nhận 1 cơ hội thì phải chờ đủ số giây mới nhận tiếp được.
+  - Hệ thống báo "chờ thêm N giây".
+  - Tính riêng từng người: người này đang chờ thì người khác vẫn nhận được.
+- 2 người bấm Nhận cùng lúc: chỉ 1 người được, người kia thấy báo "vừa được … nhận".
+- Nhóm quyền phải có ô **Sửa** Cơ hội mới nhận được.
+
+### Trộn cơ hội (người quản lý)
+
+![Trộn cơ hội](anh/luot3/may_tinh_62_tron.png)
+
+- Nút **⇄ Trộn** trên thanh lọc (chỉ người quản lý chiến dịch, nhóm quyền có ô Sửa Cơ hội).
+- Tích những người nhận. Gõ số cơ hội muốn trộn, hoặc bỏ trống = trộn tất cả "Chưa có". Cơ hội **cũ nhất** được trộn trước.
+- Chia **đều**: tính cả số cơ hội đang mở mỗi người đang giữ. Ai đang ít nhất nhận trước.
+- **Xem trước**: hiện "Sẽ chia N cơ hội: A x · B y", **chưa ghi gì**. Bấm **Trộn** mới giao thật.
+- Mỗi lần trộn ghi nhật ký chiến dịch (ai trộn, bao nhiêu, chia cho ai).
+
+## 8. ⚙ Cài đặt và quyền
 
 - **Cài đặt → Lý do thất bại**: danh mục **dùng chung** cho mọi chiến dịch. Có sẵn 8 lý do:
   - Giá / ngân sách không phù hợp

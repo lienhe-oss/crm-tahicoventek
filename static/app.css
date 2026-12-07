@@ -524,3 +524,4 @@ table.bang { width: 100%; border-collapse: collapse; }
   .cot-kb { flex: 0 0 82vw; max-width: none; scroll-snap-align: start; max-height: none; }
   .chon-cd { max-width: 100%; flex: 1 0 100%; }
 }
+.nut-nhan { margin-top: 6px; width: 100%; }  /* 07/12/2026 Lượt 3C */
