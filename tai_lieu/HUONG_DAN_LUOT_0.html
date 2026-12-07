@@ -1,0 +1,119 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 0: ĐĂNG NHẬP, PHÂN QUYỀN, NGƯỜI DÙNG, PHÒNG BAN</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:0 auto;padding:24px 18px 60px;line-height:1.6;color:#1e293b;background:#f8fafc}
+h1{color:#0f766e;border-bottom:3px solid #0f766e;padding-bottom:6px}h2{color:#0f766e;margin-top:36px;border-bottom:1px solid #cbd5e1;padding-bottom:4px}
+h3{margin-top:24px}a{color:#0f766e}code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+blockquote{margin:12px 0;padding:8px 14px;background:#ecfdf5;border-left:4px solid #0f766e;border-radius:4px}
+table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
+li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
+.muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-49753086">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 0: ĐĂNG NHẬP, PHÂN QUYỀN, NGƯỜI DÙNG, PHÒNG BAN</h1>
+<blockquote>Bản 0.2.0 · cập nhật 05/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ nằm trong thư mục <code>anh/luot0/</code> (dữ liệu thử, không phải khách thật).<br>Dấu ⚙ = phần dành cho <b>Quản trị</b> (người được giao quản lý người dùng / phân quyền). Nhân viên bình thường chỉ cần đọc mục 1–2.</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Đăng nhập, đổi mật khẩu, đổi công ty</a></li><li><a href="#m-2">2. Mình thấy được những gì? (nhóm quyền)</a></li><li><a href="#m-3">3. ⚙ Phân quyền (Cài đặt → Phân quyền)</a></li><li><a href="#m-4">4. ⚙ Người dùng (Cài đặt → Người dùng)</a></li><li><a href="#m-5">5. ⚙ Phòng ban (Cài đặt → Phòng ban)</a></li><li><a href="#m-6">6. ⚙ Cấu hình hệ thống (Cài đặt → Cấu hình hệ thống)</a></li><li><a href="#m-7">7. Hỏi nhanh</a></li></ul></nav>
+<hr>
+<h2 id="m-1">1. Đăng nhập, đổi mật khẩu, đổi công ty</h2>
+<ol><li>
+Mở địa chỉ CRM bộ phận Quản trị gửi → gõ <b>Tên đăng nhập</b> + <b>Mật khẩu</b> → <b>Đăng nhập</b>.
+</li><li>
+Gõ sai mật khẩu 5 lần liền → tài khoản tạm khoá <b>15 phút</b> (chống người lạ dò mật khẩu). Đợi rồi thử lại, hoặc nhờ Quản trị đặt lại mật khẩu.
+</li><li>
+<b>Đổi mật khẩu</b>: bấm tên mình ở góc phải trên → nhập mật khẩu cũ + mật khẩu mới (ít nhất 8 ký tự) → <b>Đổi mật khẩu</b>.
+</li><li>
+<b>Đăng xuất</b>: bấm tên mình → <b>Đăng xuất</b>. Dùng máy chung thì luôn đăng xuất khi xong.
+</li><li>
+Người làm cho <b>2 công ty</b> (VENTEK và TAHICO) thấy ô chọn công ty ở góc phải trên. Khách 2 công ty <b>tách riêng hoàn toàn</b>:
+ đang ở VENTEK thì chỉ thấy khách VENTEK.
+</li></ol>
+<h2 id="m-2">2. Mình thấy được những gì? (nhóm quyền)</h2>
+<p>Mỗi người thuộc <b>1 nhóm quyền</b> ở mỗi công ty. Nhóm quyền quyết định thấy / làm được gì. Có 3 mức xem khách:</p>
+<table><thead><tr><th>Mức</th><th>Thấy khách nào</th></tr></thead><tbody><tr><td><b>Của mình</b></td><td>Khách mình phụ trách + khách mình được thêm làm "người liên quan" + Hộp chờ (khách nhắn tin chưa có SĐT)</td></tr><tr><td><b>Phòng ban trực thuộc</b></td><td>Thêm khách của mọi người trong <b>phòng mình và các phòng con</b> (vd trưởng P. Kinh doanh thấy khách của Team Bán lẻ, Team TMĐT, Team CSKH)</td></tr><tr><td><b>Xem tất cả</b></td><td>Mọi khách của công ty</td></tr></tbody></table>
+<p>Thấy khách <b>không có nghĩa là sửa được</b>: vd Kế toán xem được hết nhưng không sửa, không xoá. Nút nào mình không có quyền thì <b>không hiện</b>. Muốn thêm quyền → báo bộ phận Quản trị.</p>
+<p>Nhóm có sẵn khi tạo công ty (Quản trị sửa lại cho đúng thực tế công ty):</p>
+<table><thead><tr><th>Nhóm</th><th>Làm được gì với khách (tóm tắt)</th></tr></thead><tbody><tr><td>Nhóm Admin</td><td>Tất cả. Không sửa / xoá được nhóm này</td></tr><tr><td>Ban Giám Đốc</td><td>Xem + sửa + xoá mọi khách, gộp, chuyển, xuất / nhập; xem người dùng, phòng ban</td></tr><tr><td>Sales Admin</td><td>Quản lý data khách cả công ty: chia / chuyển khách, gộp trùng, sửa danh mục khách</td></tr><tr><td>Trưởng nhóm kinh doanh</td><td>Khách của phòng mình + phòng con: xem, sửa, chuyển người phụ trách, gộp</td></tr><tr><td>Nhân viên kinh doanh</td><td>Chỉ khách của mình: thêm, xem, sửa. <b>Không</b> tự chuyển khách cho người khác, <b>không</b> xoá</td></tr><tr><td>Kế toán</td><td>Xem tất cả khách, chỉ đọc</td></tr><tr><td>Kỹ thuật</td><td>Xem tất cả khách, chỉ đọc (để đi lắp / sửa)</td></tr><tr><td>Kho</td><td>Chỉ khách của mình (phần đơn hàng làm sau)</td></tr><tr><td>Marketing</td><td>Chưa vào phần khách</td></tr><tr><td>Chỉ xem</td><td>Xem tất cả khách, chỉ đọc</td></tr></tbody></table>
+<hr>
+<h2 id="m-3">3. ⚙ Phân quyền (Cài đặt → Phân quyền)</h2>
+<p><img src="anh/luot0/may_tinh_6_phan_quyen.png" alt="Phân quyền" title="Phân quyền" loading="lazy"></p>
+<ul><li>
+<b>Bên trái</b>: cây nhóm quyền, số bên phải = số người đang dùng. Dấu <b>!</b> đỏ = nhóm có cảnh báo.
+</li><li>
+<b>Bên phải</b>: bảng ô tích. Mỗi dòng là 1 chức năng, mỗi cột là 1 việc:
+ <b>Truy cập</b> (vào xem được) · <b>Thêm mới</b> · <b>Chỉnh sửa</b> · <b>Xóa</b> · <b>Duyệt</b> · <b>Thanh toán</b> · <b>Xem tất cả</b>.
+ Dòng nào chỉ có vài ô là vì các cột khác không có nghĩa với chức năng đó.
+</li><li>
+Các dòng quan trọng:
+<ul><li>
+<b>Khách hàng</b>: không tích "Xem tất cả" = chỉ thấy khách của mình.
+</li><li>
+<b>Khách hàng của phòng ban trực thuộc</b>: tích Truy cập = thấy khách của phòng mình + phòng con; tích Sửa / Xoá = sửa / xoá được khách đó.
+</li><li>
+<b>Chuyển người phụ trách khách hàng</b>: không tích = nhân viên không tự đẩy khách cho người khác.
+</li><li>
+<b>Xóa hẳn khách hàng</b>: xem Thùng rác + khôi phục khách đã xoá.
+</li><li>
+<b>Merge khách hàng</b>: gộp 2 hồ sơ trùng.
+</li></ul>
+</li></ul>
+<p><b>Sửa quyền 1 nhóm</b>: bấm tên nhóm bên trái → tích / bỏ tích → <b>Lưu thay đổi</b> → CRM hiện danh sách ô bật / tắt để soát → <b>Lưu thay đổi</b> lần nữa. Người trong nhóm đổi quyền <b>ngay lập tức</b>. Mọi lần đổi đều ghi nhật ký (ai đổi, ô nào).</p>
+<p><img src="anh/luot0/may_tinh_6_phan_quyen_xac_nhan.png" alt="Xác nhận trước khi lưu quyền" title="Xác nhận trước khi lưu quyền" loading="lazy"></p>
+<p><b>Thêm nhóm</b>: <b>+ Thêm</b> → tên nhóm, nhóm cha (chỉ để xếp cây cho gọn), có thể <b>chép ô quyền từ nhóm có sẵn</b> rồi sửa. <b>Xoá nhóm</b>: chỉ xoá được khi không còn ai trong nhóm (kể cả người đã nghỉ).</p>
+<p><b>Luật an toàn (CRM tự chặn)</b>:</p>
+<ul><li>
+Người không ở Nhóm Admin <b>không gán được quyền lớn hơn quyền của chính mình</b>, không sửa nhóm có quyền lớn hơn mình,
+ không đổi mật khẩu của người có quyền lớn hơn mình.
+</li><li>
+Không ai tự sửa quyền nhóm của chính mình, tự đổi nhóm, tự khoá hay tự cho mình nghỉ.
+</li><li>
+Luôn phải còn <b>ít nhất 1 người</b> trong Nhóm Admin.
+</li><li>
+Nhóm có tên "chỉ xem" mà lại tích quyền thêm / sửa / xoá / quản lý → <b>cảnh báo đỏ</b> để soát lại.
+</li></ul>
+<h2 id="m-4">4. ⚙ Người dùng (Cài đặt → Người dùng)</h2>
+<p><img src="anh/luot0/may_tinh_7_nguoi_dung.png" alt="Danh sách người dùng" title="Danh sách người dùng" loading="lazy"></p>
+<ul><li>
+Lọc: ô tìm (tên, tên đăng nhập, email) · <b>Chọn phòng ban</b> (gồm cả phòng con) · <b>Đang sử dụng / Đã nghỉ – khoá</b>.
+</li><li>
+Cột <b>Lần đăng nhập cuối</b>: giờ + địa chỉ máy đăng nhập lần cuối.
+</li></ul>
+<p><b>Thêm người dùng</b>: <b>+ Thêm mới</b> → điền các ô có dấu &lt;span style="color:red"&gt;*&lt;/span&gt;: Tên đăng nhập (chữ thường không dấu, số, dấu . _ -; ít nhất 3 ký tự) · Họ đệm · Tên · Mật khẩu + Nhập lại (ít nhất 8 ký tự) · Giới tính · Phòng ban · Chức vụ (lấy theo danh sách chức vụ của phòng đã chọn) · Nhóm quyền. Email, Di động, Máy lẻ tổng đài không bắt buộc. Mỗi người được cấp <b>mã tiếp thị liên kết</b> tự động (UC0001, UC0002…).</p>
+<p><img src="anh/luot0/may_tinh_7_form_nguoi_dung.png" alt="Form thêm người dùng" title="Form thêm người dùng" loading="lazy"></p>
+<ul><li>
+Người <b>đã có tài khoản ở công ty kia</b> (vd đang làm TAHICO, nay làm thêm VENTEK): chỉ gõ đúng tên đăng nhập + phòng ban + chức vụ + nhóm quyền,
+ người đó dùng mật khẩu cũ.
+</li><li>
+<b>Sửa</b>: bấm vào dòng người dùng. Ô "Đặt lại mật khẩu" để trống = giữ mật khẩu cũ.
+</li></ul>
+<h3 id="m-62221199">Cho nghỉ việc</h3>
+<p>Bấm vào người dùng → <b>Cho nghỉ việc</b> → CRM báo người này đang phụ trách bao nhiêu khách → <b>chọn người nhận</b> → <b>Cho nghỉ việc</b>.</p>
+<p><img src="anh/luot0/may_tinh_7_nghi_viec.png" alt="Cho nghỉ việc" title="Cho nghỉ việc" loading="lazy"></p>
+<ul><li>
+Toàn bộ khách đang phụ trách chuyển sang người nhận; trên từng khách ghi dòng "Đổi người phụ trách … (người cũ nghỉ việc)".
+</li><li>
+Tài khoản bị khoá <b>ngay</b>; tên vẫn giữ trong lịch sử trao đổi / nhật ký. Nếu người này là trưởng phòng thì phòng bỏ trống trưởng phòng.
+</li><li>
+Đi làm lại: lọc <b>Đã nghỉ – khoá</b> → bấm người đó → <b>Cho làm lại</b> (khách đã chuyển đi không tự quay về).
+</li></ul>
+<h2 id="m-5">5. ⚙ Phòng ban (Cài đặt → Phòng ban)</h2>
+<p>Phòng ban nhiều cấp (phòng → phòng con → nhóm). Xem 2 kiểu: <b>Danh sách</b> (thụt lề theo cấp) và <b>Sơ đồ</b>.</p>
+<p><img src="anh/luot0/may_tinh_8_so_do.png" alt="Sơ đồ phòng ban" title="Sơ đồ phòng ban" loading="lazy"></p>
+<ul><li>
+<b>+ Thêm mới</b> hoặc bấm vào phòng để sửa: Tên phòng ban* · Trực thuộc · Trưởng phòng · Địa chỉ · Thành phố · Điện thoại ·
+ <b>Chức vụ trong phòng</b> (mỗi dòng 1 chức vụ — hiện ra khi thêm người dùng vào phòng) · Mô tả · Thứ tự.
+</li><li>
+Phòng ban quyết định mức xem "phòng ban trực thuộc": xếp đúng phòng thì trưởng phòng mới thấy đúng khách của nhân viên mình.
+</li><li>
+Không xoá được phòng còn người (kể cả người đã nghỉ) hoặc còn phòng con. Không chọn được phòng con làm phòng cấp trên (tránh vòng lặp).
+</li><li>
+Khi tạo công ty, CRM tạo sẵn: BAN GIÁM ĐỐC → P. KINH DOANH (Team Bán lẻ, Team Thương mại điện tử, Team CSKH), P. MARKETING, P. KẾ TOÁN,
+ KHO - VẬN, P. KỸ THUẬT, P. HÀNH CHÍNH NHÂN SỰ. <b>Quản trị sửa lại cho đúng công ty mình.</b>
+</li></ul>
+<h2 id="m-6">6. ⚙ Cấu hình hệ thống (Cài đặt → Cấu hình hệ thống)</h2>
+<p><img src="anh/luot0/may_tinh_9_he_thong.png" alt="Cấu hình hệ thống" title="Cấu hình hệ thống" loading="lazy"></p>
+<ul><li>
+<b>Quy tắc sinh mã khách hàng</b>: Tiền tố (mặc định KH) + Dấu ngăn (mặc định /) → mã dạng <code>KH/2026/000001</code>. Chỉ áp dụng cho khách thêm sau khi lưu.
+</li><li>
+<b>Cơ chế lưu số điện thoại</b>: luôn chuẩn hoá (+84 912.345.678 → 0912345678) để 1 số điện thoại chỉ có 1 khách. Không tắt được.
+</li></ul>
+<h2 id="m-7">7. Hỏi nhanh</h2>
+<table><thead><tr><th>Hỏi</th><th>Trả lời</th></tr></thead><tbody><tr><td>Không thấy menu Cài đặt?</td><td>Nhóm quyền của bạn không có quyền cài đặt nào — bình thường với nhân viên.</td></tr><tr><td>Không thấy khách đồng nghiệp?</td><td>Đúng thiết kế: nhân viên chỉ thấy khách của mình. Cần phối hợp → nhờ người phụ trách thêm bạn làm "người liên quan".</td></tr><tr><td>Báo "Không được gán / đặt quyền lớn hơn quyền của chính bạn"?</td><td>Bạn đang gán nhóm có quyền lớn hơn bạn. Nhờ người trong Nhóm Admin làm.</td></tr><tr><td>Báo "người cuối cùng trong Nhóm Admin"?</td><td>Phải thêm 1 Admin khác trước khi đổi nhóm / khoá người này.</td></tr><tr><td>Lỡ tích sai quyền?</td><td>Tích lại rồi Lưu. Nhật ký giữ lại lần đổi trước để đối chiếu.</td></tr></tbody></table>
+<hr>
+<p><i>Ghi chú cho người sửa tài liệu: mỗi lần CRM đổi cách dùng, sửa đúng mục ở trên + đổi số bản / ngày ở đầu file.</i></p></body></html>

@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:0 auto;padding:24px 18px 60px;line-height:1.6;color:#1e293b;background:#f8fafc}
+h1{color:#0f766e;border-bottom:3px solid #0f766e;padding-bottom:6px}h2{color:#0f766e;margin-top:36px;border-bottom:1px solid #cbd5e1;padding-bottom:4px}
+h3{margin-top:24px}a{color:#0f766e}code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+blockquote{margin:12px 0;padding:8px 14px;background:#ecfdf5;border-left:4px solid #0f766e;border-radius:4px}
+table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
+li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
+.muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-27006234">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 2: CÔNG VIỆC + LỊCH HẸN</h1>
+<blockquote>Bản 0.4.7 · cập nhật 06/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot2/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 2 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Thêm công việc</a></li><li><a href="#m-2">2. Trang công việc</a></li><li><a href="#m-3">3. Timeline và Tổng quan</a></li><li><a href="#m-3b">3b. Lịch hẹn (Công việc → Lịch)</a></li><li><a href="#m-3c">3c. Dự án (Công việc → Dự án)</a></li><li><a href="#m-3d">3d. Công việc quan trọng ★</a></li><li><a href="#m-3e">3e. Quy trình mẫu</a></li><li><a href="#m-3f">3f. Lịch đi tuyến</a></li><li><a href="#m-3g">3g. Luật nhắc chăm sóc (Cài đặt → Luật nhắc chăm sóc)</a></li><li><a href="#m-4">4. Tab Công việc ở trang khách</a></li><li><a href="#m-5">5. ⚙ Cài đặt cho công việc</a></li></ul></nav>
+<hr>
+<h2 id="m-1">1. Thêm công việc</h2>
+<p>Có 2 cách:</p>
+<ul><li>
+<b>Công việc → + Thêm công việc</b>.
+</li><li>
+Ở trang khách → tab <b>Công việc</b> → <b>+ Thêm công việc</b>: khách đó được <b>điền sẵn</b> vào ô "Khách hàng liên quan".
+</li></ul>
+<p>Trang <b>Thêm mới công việc</b> gồm 2 cột:</p>
+<p><img src="anh/luot2/may_tinh_21_form_cong_viec.png" alt="Form thêm công việc" title="Form thêm công việc" loading="lazy"></p>
+<table><thead><tr><th>Cột</th><th>Ô</th></tr></thead><tbody><tr><td><b>Thông tin công việc</b></td><td>Tên công việc* (tối đa 255 chữ) · Thời gian thực hiện* (từ → đến; mặc định <b>bây giờ → +1 giờ</b>, đổi giờ bắt đầu thì giờ kết thúc dời theo) · Dự kiến hoàn thành · Mức độ (Khẩn cấp / Cao / Trung bình / Thấp) · Nội dung · Người thực hiện* (mặc định là bạn) · Người liên quan · Khách hàng liên quan (gõ tên / SĐT / mã khách để thêm, thêm được nhiều khách)</td></tr><tr><td><b>Phân loại</b></td><td>Loại công việc · Màu (7 màu, hoặc không màu) · Mã công việc (tự sinh khi lưu, dạng <code>CV/2026/000001</code>, không trùng) · Khối lượng (số tuỳ ý: giờ, số máy…)</td></tr></tbody></table>
+<ul><li>
+Nút: <b>Huỷ</b> (không lưu, quay lại trang trước) · <b>Thêm mới</b> (lưu rồi mở trang công việc).
+</li><li>
+Người thực hiện cũng là người liên quan thì chỉ tính là người thực hiện.
+</li><li>
+Ô ngày giờ hiện theo cài đặt ngôn ngữ của Windows / điện thoại (máy để tiếng Việt sẽ là ngày/tháng/năm).
+</li><li>
+Thêm công việc có gắn khách → trang khách đó có 1 dòng trao đổi hệ thống "Tạo công việc CV/… : tên việc".
+</li><li>
+<b>Dự án</b>: (sắp có — phần 2E). <b>Đính kèm tệp</b>: ở trang công việc, tab <b>Tệp</b> (mục 2).
+</li></ul>
+<h2 id="m-2">2. Trang công việc</h2>
+<p>Bấm vào 1 dòng công việc để mở trang công việc. Bên trái: thông tin + nút trạng thái; bên phải: các tab.</p>
+<p><img src="anh/luot2/may_tinh_22_chi_tiet_cong_viec.png" alt="Trang công việc" title="Trang công việc" loading="lazy"></p>
+<h3 id="m-87268634">Trạng thái</h3>
+<p><b>Mới giao → Đang thực hiện → Chờ xác nhận → Đã hoàn thành</b> (hoặc <b>Huỷ</b>). Quá giờ kết thúc mà chưa xong → hiện <b>Chậm tiến độ</b> màu đỏ (tự tính).</p>
+<table><thead><tr><th>Ai</th><th>Nút</th></tr></thead><tbody><tr><td><b>Người thực hiện</b></td><td><b>▶ Bắt đầu làm</b> · <b>✓ Báo đã xong</b> (→ Chờ xác nhận, người giao kiểm lại)</td></tr><tr><td><b>Người giao việc</b> (hoặc quản lý: nhóm có "Xem tất cả", trưởng nhóm có quyền sửa việc phòng ban trực thuộc)</td><td><b>✓ Xác nhận hoàn thành</b> + <b>chấm sao 1–5</b> · <b>↩ Trả lại</b> (ghi lý do, về Đang thực hiện) · <b>Huỷ việc</b> (ghi lý do) · <b>Mở lại</b> việc đã xong (ghi lý do) · <b>Khôi phục</b> việc đã huỷ</td></tr></tbody></table>
+<ul><li>
+Tự giao việc cho mình: bấm <b>✓ Hoàn thành</b> là xong luôn, không chấm sao cho mình.
+</li><li>
+Mỗi lần đổi trạng thái có 1 dòng trong <b>Trao đổi</b> (kèm lý do / số sao) và trong <b>Nhật ký</b>.
+</li><li>
+<b>Hoàn thành việc có gắn khách = đã chăm sóc khách</b>: khách được cập nhật <b>Liên hệ lần cuối</b> (+1 tương tác, trang khách ghi
+ "Hoàn thành công việc …"). Luật thu hồi khách và "Đừng quên" tính theo mốc này.
+</li><li>
+Việc cha còn việc con chưa xong vẫn hoàn thành được, CRM chỉ nhắc "Còn N việc con chưa xong".
+</li></ul>
+<p><img src="anh/luot2/may_tinh_26_hoan_thanh_cham_sao.png" alt="Xác nhận hoàn thành + chấm sao" title="Xác nhận hoàn thành + chấm sao" loading="lazy"></p>
+<h3 id="m-80777414">Sửa / xoá</h3>
+<ul><li>
+<b>Sửa tại chỗ</b>: <b>nhấp đúp</b> vào ô ở khung Thông tin (tên, thời gian, mức độ, người thực hiện, loại, khối lượng), đổi xong tự lưu; Esc để bỏ.
+</li><li>
+<b>Sửa tất cả</b>: mở lại form đầy đủ. Chỉ <b>người giao việc</b> (hoặc quản lý) đổi được <b>người thực hiện</b>.
+</li><li>
+<b>Xoá</b>: có hỏi lại; việc đã xoá không hiện trong danh sách (vẫn còn trong nhật ký).
+</li></ul>
+<h3 id="m-63789972">Các tab</h3>
+<ul><li>
+<b>Trao đổi</b>: ghi tiến độ, hỏi thêm; <b>Mẫu trả lời nhanh</b> chèn câu soạn sẵn; <b>@ Nhắc tên</b> đồng nghiệp. Ai xem được việc thì trao đổi được.
+</li><li>
+<b>Khách hàng</b>: khách gắn với việc; gõ tên / SĐT / mã để gắn thêm, <b>Bỏ</b> để gỡ.
+</li><li>
+<b>Việc con</b>: chia việc lớn thành bước nhỏ, giao từng người; <b>+ Thêm việc con</b> (việc cha điền sẵn); thanh tiến độ "đã xong / huỷ x / y".
+</li><li>
+<b>Việc liên quan</b>: nối 2 việc với nhau (gõ tên / mã việc); cả 2 việc đều thấy nhau.
+</li><li>
+<b>Tệp</b>: <b>+ Đính kèm tệp</b> (chọn được nhiều tệp). Tối đa <b>10 MB / tệp, 30 tệp / việc</b>; không nhận tệp chạy được (.exe, .bat, .js, .html…) —
+ cần gửi thì nén .zip. Bấm tên tệp để tải về. Xoá tệp: người sửa được việc hoặc người đã đính kèm.
+</li><li>
+<b>Nhật ký</b>: ai đổi gì, lúc nào (giá trị trước → sau).
+</li></ul>
+<p><img src="anh/luot2/may_tinh_28b_tab_viec_con.png" alt="Tab Việc con" title="Tab Việc con" loading="lazy"></p>
+<h2 id="m-3">3. Timeline và Tổng quan</h2>
+<p>Menu <b>Công việc</b> có 5 tab: <b>Tổng quan</b> · <b>Timeline</b> · <b>Lịch</b> (mục 3b) · <b>Dự án</b> (mục 3c) · <b>Đi tuyến</b> (mục 3f).</p>
+<h3 id="m-1159869">Timeline</h3>
+<p>Công việc chia 4 nhóm (giờ Việt Nam; việc Huỷ không nằm trong nhóm nào):</p>
+<table><thead><tr><th>Nhóm</th><th>Gồm</th></tr></thead><tbody><tr><td><b>Hôm nay</b></td><td>việc chưa xong, chưa quá hạn, bắt đầu trước hết hôm nay (đang làm / bắt đầu trong hôm nay)</td></tr><tr><td><b>Quá hạn</b></td><td>việc chưa xong mà đã qua giờ kết thúc (= Chậm tiến độ)</td></tr><tr><td><b>Sắp tới</b></td><td>việc chưa xong bắt đầu từ ngày mai</td></tr><tr><td><b>Hoàn thành</b></td><td>việc đã hoàn thành (mới xong lên trước)</td></tr></tbody></table>
+<p><img src="anh/luot2/may_tinh_24_danh_sach_cong_viec.png" alt="Timeline" title="Timeline" loading="lazy"></p>
+<ul><li>
+Mỗi nhóm hiện 20 việc đầu; nhiều hơn thì bấm <b>Xem tất cả N ›</b> (có chia trang).
+</li><li>
+Cột: <b>Công việc</b> (tên, loại, mã, người làm, 💬 số trao đổi) · <b>Mức độ</b> · <b>Thời gian</b> · <b>Tiến độ</b> (chữ trạng thái + thanh %; đỏ khi chậm).
+ Tiến độ: có việc con thì = % việc con đã xong / huỷ; không có thì theo trạng thái (Mới 0% · Đang làm 50% · Chờ xác nhận 90% · Xong 100%).
+</li><li>
+<b>Tất cả</b> (mọi việc bạn được xem) / <b>Của tôi</b> (việc bạn là người thực hiện) · ô tìm theo tên / mã.
+</li><li>
+<b>Bộ lọc</b>: thời gian (thực hiện / hạn kết thúc / ngày tạo / ngày hoàn thành; hôm nay, tuần này, tháng này… hoặc khoảng ngày) · mã ·
+ loại · người giao · phòng ban (của người làm, gồm phòng con) · người thực hiện · mức độ · số sao · trạng thái (có "Chậm tiến độ") ·
+ theo khách liên quan (tên / SĐT / mã · nhóm khách · mối quan hệ · nguồn). Bộ lọc đang bật hiện thành thẻ, bấm × để bỏ từng cái, <b>Bỏ lọc</b> để bỏ hết.
+</li><li>
+Lọc theo khách chỉ xét khách bạn được xem; nhóm quyền không vào được Khách hàng thì không lọc theo khách.
+</li><li>
+Cột <b>Dự án</b>: thêm khi làm phần Dự án (2E).
+</li></ul>
+<p><img src="anh/luot2/may_tinh_30_bo_loc_cong_viec.png" alt="Bộ lọc công việc" title="Bộ lọc công việc" loading="lazy"></p>
+<h3 id="m-86139051">Tổng quan</h3>
+<ul><li>
+<b>Công việc của tôi</b> (việc bạn thực hiện): Hôm nay · Chậm tiến độ · Sắp tới (7 ngày) · Hoàn thành (7 ngày qua).
+</li><li>
+<b>4 số</b> (trong phạm vi việc bạn được xem): Đang mở · Quá hạn · <b>Chờ tôi xác nhận</b> (việc bạn giao, người làm đã báo xong) ·
+ Hoàn thành 7 ngày. Bấm vào ô số để mở danh sách tương ứng.
+</li><li>
+<b>Lịch 7 ngày của tôi</b>: hôm nay + 6 ngày tới, việc chậm tô đỏ, việc xong gạch ngang. Lịch đầy đủ: tab <b>Lịch</b> (mục 3b).
+</li><li>
+Nút <b>+ Thêm công việc</b>. Nút Thêm quy trình / Thêm dự án: thêm khi làm phần 2F / 2E.
+</li></ul>
+<p><img src="anh/luot2/may_tinh_32_tong_quan_cong_viec.png" alt="Tổng quan" title="Tổng quan" loading="lazy"></p>
+<p>Bạn <b>được xem</b> công việc khi: bạn là người thực hiện, người giao, hoặc người liên quan; hoặc nhóm quyền có "Xem tất cả"; hoặc có quyền "Công việc của phòng ban trực thuộc" (xem việc của người trong phòng mình và phòng con).</p>
+<h2 id="m-3b">3b. Lịch hẹn (Công việc → Lịch)</h2>
+<p>Lịch hẹn <b>chính là công việc</b> xem dạng lịch (không phải mục riêng): hẹn gặp khách, hẹn lắp đặt… cứ thêm thành công việc có giờ.</p>
+<ul><li>
+4 kiểu xem: <b>Tháng</b> · <b>Tuần</b> · <b>Ngày</b> · <b>Danh sách</b> (theo tháng, nhóm theo ngày). Nút <b>‹ Hôm nay ›</b> để chuyển.
+</li><li>
+<b>Thêm việc nhanh</b>: kiểu Tháng — bấm chỗ trống trong ô ngày (việc lúc 9:00 ngày đó); kiểu Tuần / Ngày — bấm vào giờ trống
+ (việc bắt đầu đúng giờ đó, dài 1 giờ). Form thêm mới mở ra với giờ đã điền sẵn.
+</li><li>
+Màu khối = màu công việc (không có thì màu loại công việc). Việc chậm tô đỏ, việc xong gạch ngang. Việc Huỷ không hiện (lọc trạng thái Huỷ để xem).
+</li><li>
+Việc kéo dài nhiều ngày hiện ở mọi ngày nó chạm vào.
+</li><li>
+Dùng chung <b>Tất cả / Của tôi</b>, ô tìm và <b>Bộ lọc</b> với Timeline (phần lọc thời gian trong Bộ lọc không áp vào Lịch — Lịch theo khoảng đang xem).
+</li><li>
+Trên điện thoại: kiểu <b>Ngày</b> hoặc <b>Danh sách</b> dễ xem hơn kiểu Tuần.
+</li><li>
+Nối Google Calendar: để sau.
+</li></ul>
+<p><img src="anh/luot2/may_tinh_33_lich_thang.png" alt="Lịch tháng" title="Lịch tháng" loading="lazy"> <img src="anh/luot2/may_tinh_34_lich_tuan.png" alt="Lịch tuần" title="Lịch tuần" loading="lazy"> <img src="anh/luot2/dien_thoai_35_lich_danh_sach.png" alt="Lịch danh sách trên điện thoại" title="Lịch danh sách trên điện thoại" loading="lazy"></p>
+<h2 id="m-3c">3c. Dự án (Công việc → Dự án)</h2>
+<p>Dự án = <b>nhóm nhiều công việc cùng một mục tiêu</b> (vd: lắp đặt trọn gói 1 tiệm rửa xe). Xếp theo <b>Thư mục → Dự án → Công việc</b>.</p>
+<ul><li>
+<b>Thư mục</b>: bấm <b>+ Thư mục</b> để tạo (vd "Lắp đặt 2026"). Bấm tên thư mục ở hàng trên để xem dự án trong đó; <b>Đổi tên</b> / <b>Xoá thư mục</b>
+ (xoá thư mục không xoá dự án — dự án chuyển về "Chưa xếp thư mục").
+</li><li>
+<b>+ Thêm dự án</b>: tên (bắt buộc), thời gian, mô tả, <b>người phụ trách</b> (mặc định là mình), <b>người tham gia</b>, thư mục, mã
+ (để trống thì tự sinh DA/2026/0001).
+</li><li>
+<b>🔒 Riêng tư</b>: chỉ người phụ trách, người tham gia, người tạo — và người có quyền <b>Xem tất cả</b> dự án — thấy dự án.
+ Người khác không thấy trong danh sách, cũng không gắn việc vào được.
+</li><li>
+Trang dự án: thanh <b>tiến độ</b> (số việc xong / số việc, không tính việc huỷ; báo số việc quá hạn), tab <b>Công việc</b>
+ (nút <b>+ Thêm công việc</b> — form mở ra đã chọn sẵn dự án) và tab <b>Tệp</b> (bản vẽ, báo giá đã duyệt, biên bản… tối đa 10 MB / tệp).
+</li><li>
+Người phụ trách và người tham gia đính kèm tệp được; sửa / xoá dự án cần quyền Sửa / Xoá <b>và</b> là người phụ trách / người tạo
+ (hoặc có quyền Xem tất cả).
+</li><li>
+Gắn việc có sẵn vào dự án: mở việc → <b>Sửa tất cả</b> → ô <b>Dự án</b>.
+</li><li>
+Xoá dự án: các công việc vẫn còn, chỉ bỏ gắn dự án.
+</li><li>
+Quyền mặc định (Cài đặt → Phân quyền, dòng <b>Dự án</b>): Ban Giám Đốc, Sales Admin đủ cả; Trưởng nhóm thêm / sửa / xoá;
+ Marketing thêm / sửa; nhân viên còn lại chỉ xem.
+</li></ul>
+<p><img src="anh/luot2/dien_thoai_39_danh_sach_du_an.png" alt="Danh sách dự án" title="Danh sách dự án" loading="lazy"> <img src="anh/luot2/may_tinh_38_chi_tiet_du_an.png" alt="Trang dự án" title="Trang dự án" loading="lazy"></p>
+<h2 id="m-3d">3d. Công việc quan trọng ★</h2>
+<ul><li>
+Mở công việc → bấm nút <b>☆</b> cạnh tên (thành <b>★</b> vàng) để đánh dấu quan trọng; bấm lại để bỏ. Hoặc tích ô
+ <b>★ Công việc quan trọng</b> khi thêm / sửa việc.
+</li><li>
+Việc quan trọng có dấu ★ ở Timeline và hiện ở khối <b>★ Công việc quan trọng</b> trong <b>Tổng quan</b> (việc chưa xong mà mình làm / giao / liên quan).
+</li><li>
+Bộ lọc công việc có thêm ô <b>Dự án</b> và <b>Chỉ việc ★ quan trọng</b>.
+</li></ul>
+<p><img src="anh/luot2/may_tinh_37_viec_trong_du_an.png" alt="Việc quan trọng trong dự án" title="Việc quan trọng trong dự án" loading="lazy"> <img src="anh/luot2/may_tinh_40_tong_quan_quan_trong.png" alt="Tổng quan có khối Công việc quan trọng" title="Tổng quan có khối Công việc quan trọng" loading="lazy"></p>
+<h2 id="m-3e">3e. Quy trình mẫu</h2>
+<p>Việc lặp lại nhiều phòng cùng làm (vd <b>Bán hàng lắp đặt</b>: Duyệt phiếu xuất kho — Kế toán → Kế toán xuất hàng → In đơn và xuất kho — Kho → Kỹ thuật kiểm tra → Giao hàng — Kho → Kỹ thuật lắp đặt → Kinh doanh xác nhận) — tạo 1 lần ra <b>1 việc cha + mỗi bước 1 việc con</b>.</p>
+<p><b>Dùng mẫu</b> (ai thêm được công việc): Công việc → Tổng quan → <b>+ Theo quy trình mẫu</b> (hoặc nút cùng tên ở tab Công việc của khách / trang dự án — khách / dự án được điền sẵn) → <b>Dùng mẫu này</b>:</p>
+<ul><li>
+Đặt tên việc cha, giờ <b>bắt đầu</b>, <b>người điều phối</b> (theo dõi việc cha, mặc định là mình), khách, dự án, ★, ghi chú.
+</li><li>
+Cột phải: từng bước với <b>người làm</b> gợi ý sẵn (người cố định của bước → trưởng phòng của phòng ban → người đầu tiên trong phòng →
+ chính mình). Đổi được từng bước. Giờ từng bước tự tính: bước sau bắt đầu khi bước trước hết hạn.
+</li><li>
+Bấm <b>Tạo công việc</b> → mở việc cha ở tab Việc con. Người làm các bước được thêm làm <b>người liên quan</b> của việc cha (thấy cả quy trình);
+ khách hàng gắn vào việc cha. Trang việc cha ghi dòng <b>Quy trình mẫu</b>.
+</li></ul>
+<p><b>Sửa mẫu</b> (Quản trị / người có quyền Cài đặt CRM — Sửa): Cài đặt → <b>Quy trình mẫu</b> → <b>+ Thêm quy trình mẫu</b> hoặc <b>Sửa</b>:</p>
+<ul><li>
+Tên, <b>nhóm quy trình</b> (gom mẫu cùng nhóm), loại cho việc cha, mô tả (thành nội dung việc cha), <b>Ẩn</b> (nhân viên không thấy).
+</li><li>
+Các bước (tối đa 30): tên · phòng ban · người cố định (để "Theo phòng ban" thì lúc áp mới chọn người) · <b>hạn</b> (giờ / ngày) · loại ·
+ hướng dẫn cho người làm. Nút ↑ ↓ đổi thứ tự, ✕ bỏ bước. Cả quy trình tối đa 1 năm.
+</li><li>
+Sửa / xoá mẫu không ảnh hưởng công việc đã tạo.
+</li><li>
+Mẫu "Bán hàng lắp đặt" có sẵn để làm ví dụ — <b>hạn từng bước là số đặt tạm</b> (4 giờ / 1 ngày), Quản trị sửa lại cho đúng thực tế.
+</li></ul>
+<p><img src="anh/luot2/may_tinh_43_chon_quy_trinh.png" alt="Chọn quy trình mẫu" title="Chọn quy trình mẫu" loading="lazy"> <img src="anh/luot2/may_tinh_44_ap_quy_trinh.png" alt="Áp quy trình" title="Áp quy trình" loading="lazy"> <img src="anh/luot2/may_tinh_45_viec_theo_quy_trinh.png" alt="Việc cha + 7 việc con" title="Việc cha + 7 việc con" loading="lazy"> <img src="anh/luot2/may_tinh_41_sua_quy_trinh_mau.png" alt="Sửa quy trình mẫu" title="Sửa quy trình mẫu" loading="lazy"></p>
+<h2 id="m-3f">3f. Lịch đi tuyến</h2>
+<p>Đi thăm khách định kỳ (vd thứ Hai + thứ Năm hằng tuần) — tạo <b>sẵn</b> từng lần ghé thành công việc.</p>
+<ul><li>
+Khách hàng → tích chọn các khách → thanh dưới bảng bấm <b>Lịch đi tuyến</b>.
+</li><li>
+Chọn <b>Thứ</b> (T2…CN), <b>Tuần trong tháng</b> (Tuần 1 = ngày 1–7, Tuần 2 = ngày 8–14 … Tuần 5 = ngày 29–31; để cả 5 = tuần nào cũng đi),
+ <b>Từ ngày / Đến ngày</b> (tối đa 1 năm), giờ, <b>người thực hiện</b> (mặc định người phụ trách của từng khách; khách chưa có người phụ trách →
+ giao cho người tạo), loại công việc, ghi chú.
+</li><li>
+Bấm <b>Tạo lịch</b> → hiện "Sẽ tạo N việc… cho ai bao nhiêu việc, ngày đầu…" → <b>Đồng ý</b> mới tạo. Mỗi lần tối đa 3.000 việc
+ (quá thì rút ngắn khoảng ngày hoặc chọn ít khách hơn).
+</li><li>
+Mỗi lần ghé = 1 việc "Đi tuyến: &lt;tên khách&gt;" gắn khách đó; hoàn thành thì khách được tính đã chăm sóc. Lịch sử khách chỉ ghi 1 dòng cho cả lịch.
+</li><li>
+Công việc → tab <b>Đi tuyến</b>: danh sách lịch (khách, thứ, khoảng ngày, số việc / xong / huỷ). Mở lịch → <b>Huỷ lịch (các lần chưa tới)</b>:
+ các việc chưa tới giờ và chưa làm chuyển sang Huỷ; lần đã qua / đang làm giữ nguyên. Người tạo lịch (hoặc quản lý xem tất cả công việc) mới huỷ được.
+</li></ul>
+<p><img src="anh/luot2/may_tinh_46_hop_di_tuyen.png" alt="Hộp thêm lịch đi tuyến" title="Hộp thêm lịch đi tuyến" loading="lazy"> <img src="anh/luot2/dien_thoai_47_lich_di_tuyen.png" alt="Trang lịch đi tuyến trên điện thoại" title="Trang lịch đi tuyến trên điện thoại" loading="lazy"></p>
+<h2 id="m-3g">3g. Luật nhắc chăm sóc (Cài đặt → Luật nhắc chăm sóc)</h2>
+<p>Tự tạo việc nhắc khi khách lâu không liên hệ. <b>Mặc định TẮT</b> — chưa bật luật nào thì không có gì chạy.</p>
+<ul><li>
+<b>+ Thêm luật</b>: tên luật · <b>mối quan hệ</b> áp dụng (không tích = mọi MQH) · <b>không liên hệ từ N ngày</b> (tính từ "Liên hệ lần cuối";
+ khách chưa liên hệ lần nào tính từ ngày tạo) · <b>tên công việc</b> + nội dung (bấm các nút biến như <code>{{ten_khach}}</code>, <code>{{so_ngay}}</code>, <code>{{sdt}}</code>
+ để chèn) · giao cho <b>người phụ trách khách</b> hoặc <b>1 người cố định</b> · hạn hoàn thành · loại · mức độ.
+</li><li>
+Gõ sai biến (vd <code>{{at.e_account_name}}</code>) hoặc thiếu ngoặc → <b>không cho lưu</b>, báo các biến dùng được.
+</li><li>
+Luật mới lưu xong luôn <b>TẮT</b>. Bấm <b>Chạy thử</b> để xem sẽ tạo việc cho khách nào, ai làm, khách nào bị bỏ qua và vì sao — chạy thử không tạo gì.
+</li><li>
+Tích ô <b>Bật</b>: hỏi lại "sẽ tạo khoảng N việc" rồi mới bật. Luật bật tự chạy mỗi 10 phút (mọi giờ); Quản trị bấm <b>Chạy ngay</b> để chạy liền.
+</li><li>
+<b>Chống trùng</b>: khách đang có việc nhắc chưa xong thì không tạo thêm. Hoàn thành việc nhắc = khách được tính đã liên hệ → hết nhắc tới khi
+ lại quá N ngày. 1 khách khớp nhiều luật trong 1 lần chạy → chỉ 1 việc (luật đứng trên).
+</li><li>
+Khách chưa có người phụ trách (khi giao cho người phụ trách) → bỏ qua, ghi lý do.
+</li><li>
+<b>Nhật ký chạy</b>: mỗi lần bấm Chạy ngay, và mỗi lần tự chạy có tạo việc → bấm <b>Xem</b> để thấy chi tiết.
+</li><li>
+Việc tạo tự động ghi "Tạo tự động: Luật nhắc …" ở trang việc; lịch sử khách ghi 1 dòng.
+</li><li>
+Điều kiện theo đơn hàng / báo giá (chưa mua lại N ngày, báo giá chưa thành đơn…): thêm ở Lượt 4.
+</li></ul>
+<p><img src="anh/luot2/may_tinh_50_luat_nhac.png" alt="Luật nhắc chăm sóc" title="Luật nhắc chăm sóc" loading="lazy"> <img src="anh/luot2/dien_thoai_49_form_luat_nhac.png" alt="Form luật trên điện thoại" title="Form luật trên điện thoại" loading="lazy"></p>
+<h2 id="m-4">4. Tab Công việc ở trang khách</h2>
+<p>Trang khách có tab <b>Công việc (n)</b>: các công việc có gắn khách này mà bạn được xem, và nút <b>+ Thêm công việc</b> (điền sẵn khách).</p>
+<p><img src="anh/luot2/may_tinh_23_tab_cong_viec_khach.png" alt="Tab Công việc ở trang khách" title="Tab Công việc ở trang khách" loading="lazy"></p>
+<p>Người không được xem khách đó vẫn thấy công việc (nếu được giao) nhưng chỉ thấy <b>mã khách</b>, không thấy tên / SĐT.</p>
+<h2 id="m-5">5. ⚙ Cài đặt cho công việc</h2>
+<h3 id="m-42521810">Phân quyền (Cài đặt → Phân quyền)</h3>
+<p>Thêm 2 dòng quyền:</p>
+<ul><li>
+<b>Công việc</b>: Truy cập · Thêm · Sửa · Xoá · Xem tất cả.
+</li><li>
+<b>Công việc của phòng ban trực thuộc</b>: Truy cập · Sửa · Xoá (xem + sửa / xoá việc của người trong phòng mình và phòng con).
+</li></ul>
+<p>Mặc định: Ban Giám Đốc, Sales Admin đủ quyền + Xem tất cả · Trưởng nhóm: Thêm / Sửa / Xoá + phòng ban trực thuộc · Nhân viên kinh doanh, Kế toán, Kho, Kỹ thuật, Marketing: Truy cập / Thêm / Sửa · Chỉ xem: Truy cập + Xem tất cả (không thêm / sửa). Nhóm không có quyền "Công việc" thì không thấy menu Công việc.</p>
+<h3 id="m-47566740">Loại công việc (Cài đặt → Loại công việc)</h3>
+<p><img src="anh/luot2/may_tinh_20_loai_cong_viec.png" alt="Loại công việc" title="Loại công việc" loading="lazy"></p>
+<ul><li>
+Mỗi loại có <b>Tên</b>, <b>Mã</b> (tự sinh từ tên, <b>không đổi</b> khi đổi tên — báo cáo sau này theo mã nên không bị lệch), <b>Bộ phận sở hữu</b>
+ (để trống = dùng chung), <b>Màu</b>, Thứ tự, Ẩn.
+</li><li>
+Có sẵn 7 loại: Gọi điện · Gặp khách · Gửi báo giá · Giao hàng · Lắp đặt · Bảo hành / sửa chữa · Việc nội bộ.
+</li><li>
+Phần mềm cũ có cả "nhãn" và "loại" công việc; CRM gộp thành 1 danh mục cho gọn.
+</li><li>
+Xoá loại đang có việc dùng → chỉ <b>ẩn</b> đi (việc cũ vẫn giữ loại).
+</li></ul>
+<h3 id="m-31562775">Mẫu trả lời nhanh (Cài đặt → Mẫu trả lời nhanh)</h3>
+<p>Câu trả lời soạn sẵn (Đã xong / Đang làm / Cần thêm thông tin…) để chèn nhanh khi trao đổi trong công việc.</p>
+<hr>
+<h3 id="m-18999764">Ảnh trên điện thoại</h3>
+<p><img src="anh/luot2/dien_thoai_21_form_cong_viec.png" alt="Form trên điện thoại" title="Form trên điện thoại" loading="lazy"> <img src="anh/luot2/dien_thoai_27_sau_doi_trang_thai.png" alt="Trang công việc trên điện thoại" title="Trang công việc trên điện thoại" loading="lazy"> <img src="anh/luot2/dien_thoai_29_tep_dinh_kem.png" alt="Tệp đính kèm trên điện thoại" title="Tệp đính kèm trên điện thoại" loading="lazy"> <img src="anh/luot2/dien_thoai_32_tong_quan_cong_viec.png" alt="Tổng quan trên điện thoại" title="Tổng quan trên điện thoại" loading="lazy"></p></body></html>
