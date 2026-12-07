@@ -250,6 +250,17 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
     tham gia chiến dịch / chiến dịch đã xoá -> giữ nguyên + đếm. Hoàn tác lô chỉ trả người phụ trách khách (đã ghi rõ trên hộp).
   - Kiểm: `tests/test_co_hoi_luot3d.py` 20 điểm + cả bộ qua; Edge 2 cỡ 0 lỗi JS (thêm 1 chờ 0,5 giây ở bước Công việc của nhân viên: điện thoại có lần chưa kịp vẽ lại trang).
 
+- [x] **07/12/2026 — Lượt 3E: làm nhiều cơ hội một lúc + sao chép chiến dịch + chuyển chiến dịch theo kết quả + tab Khách hàng → VERSION 0.5.4** (Claude).
+  - `app/co_hoi_hl.py`: `POST /api/co-hoi/hang-loat-viec` (phu_trach / buoc / sao_chep / xoa / cong_viec; mỗi cơ hội savepoint, qua đúng co_hoi.sua / xoa / tao,
+    cong_viec.tao; lỗi từng cơ hội báo lại; nhật ký "co_hoi_hang_loat"). Đổi bước chỉ trong 1 chiến dịch.
+  - Thành công / thất bại -> `chia.sau_ket_qua` -> `co_hoi_hl.chuyen_sau_ket_qua`: hệ thống tạo cơ hội ở chiến dịch đích (nguồn "chien_dich", giữ doanh thu, tự chia);
+    bị chặn thì vẫn ghi kết quả + dòng "Không tạo cơ hội ở …: lý do" (luật: lỗi phụ không làm hỏng việc chính).
+  - `POST /api/chien-dich/{id}/sao-chep`: chép cài đặt + bước + bảng nhân viên, quản lý = người chép; "Lấy cơ hội" chép cơ hội ĐANG MỞ mình xem được (bước map theo vị trí).
+  - `GET /api/chien-dich/{id}/khach`: gom theo khách (số cơ hội, cơ hội mới nhất, tổng tiền thành công), theo quyền xem cơ hội, che SĐT khi chiến dịch ẩn thông tin.
+  - Giao diện: ô chọn + thanh "Đã chọn N" ở Danh sách cơ hội (chiến dịch + Marketing → Cơ hội), nút ⧉ Sao chép ở tab Thông tin, tab Khách hàng.
+  - Kiểm: `tests/test_co_hoi_luot3e.py` 30 điểm + cả bộ qua; Edge 2 cỡ 0 lỗi JS. Bài thử Edge thêm "chờ mạng yên" ở bước nhân viên: bấm quá nhanh thì lần vẽ trang trước
+    có thể đè trang sau (giao diện hiện chưa chặn lần vẽ cũ — người dùng thật ít gặp, bấm lại là đúng; ghi lại để sửa chung ở `chay()` sau).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

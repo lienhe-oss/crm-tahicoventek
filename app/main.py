@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -813,6 +813,25 @@ def chay_luat_nhac(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depen
 def ds_chien_dich(q: str = "", tao_boi_id: int | None = None, da_xoa: bool = False, tg: str = "", tu: str = "", den: str = "",
                   sap_xep: str = "moi", gon: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return CD.ds_gon(s, nd) if gon else CD.danh_sach(s, nd, q, tao_boi_id, da_xoa, tg, tu, den, sap_xep)
+
+
+@app.post("/api/chien-dich/{cid}/sao-chep")
+def sao_chep_chien_dich(cid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3E: chép cài đặt + các bước (+ cơ hội đang mở nếu tích "Lấy cơ hội")."""
+    cd, so = CHL.sao_chep(s, nd, CD.lay(s, nd, cid, ca_da_xoa=True), body)
+    return dict(CD.cd_dict(s, nd, cd, day_du=True), so_co_hoi_chep=so)
+
+
+@app.get("/api/chien-dich/{cid}/khach")
+def khach_chien_dich(cid: int, request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3E: tab Khách hàng của chiến dịch."""
+    return CHL.ds_khach(s, nd, CD.lay(s, nd, cid, ca_da_xoa=True), dict(request.query_params))
+
+
+@app.post("/api/co-hoi/hang-loat-viec")
+def viec_co_hoi_hang_loat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    """07/12/2026 Lượt 3E: chuyển người phụ trách / đổi bước / sao chép / xoá / thêm công việc cho nhiều cơ hội."""
+    return CHL.lam(s, nd, body)
 
 
 @app.post("/api/chien-dich")

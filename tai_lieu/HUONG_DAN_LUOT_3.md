@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 3: CHIẾN DỊCH + CƠ HỘI + CHIA KHÁCH
 
-> Bản 0.5.3 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.5.4 · cập nhật 07/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot3/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 3 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -56,7 +56,7 @@ Bấm **+ Thêm chiến dịch**. Thanh 4 bước ở trên **bấm qua lại đ
 - **Cho phép người tham gia xem toàn bộ cơ hội**: không tích thì mỗi người chỉ thấy cơ hội của mình và mục "Chưa có".
 - **Ẩn thông tin cơ hội**: ai không phải người phụ trách cơ hội thì thấy SĐT / email bị che.
 - **Khi thành công / thất bại → tạo cơ hội ở chiến dịch khác**. Ví dụ: thất bại thì chuyển khách sang chiến dịch nuôi dưỡng.
-  Phần này bắt đầu chạy từ phần 3E (sắp có).
+  Xem mục 9.
 - **Lý do thất bại dùng trong chiến dịch**: tích chọn từ danh mục chung. Không tích lý do nào = dùng mọi lý do.
 
 ### Bước ③ Các bước xử lý cơ hội
@@ -96,7 +96,7 @@ Bấm 1 chiến dịch trong danh sách → mở thẳng **bảng Kanban** cơ h
 - **Dòng trên cùng**: ô chọn để **chuyển nhanh** sang chiến dịch khác · người quản lý · số người tham gia.
 - **Các tab**:
   - **Cơ hội**: bảng Kanban / danh sách.
-  - **Khách hàng**: sắp có (phần 3E).
+  - **Khách hàng**: danh sách khách có cơ hội trong chiến dịch (mục 9).
   - **Thông tin**: các bước, mô tả, cài đặt, thống kê (ảnh dưới).
   - **⚙ Cài đặt**: mở lại form 4 bước. Chỉ người quản lý / người tạo / người có Xem tất cả mới thấy, và nhóm quyền phải có ô Sửa.
 - **Thanh lọc**:
@@ -264,7 +264,64 @@ Tab **Thông tin**:
 - Người mới không tham gia chiến dịch của cơ hội đó (hoặc chiến dịch đã xoá) thì cơ hội đó giữ nguyên. Hộp kết quả báo số đã chuyển / giữ nguyên.
 - **Hoàn tác** (24 giờ) chỉ trả lại người phụ trách **khách**, không trả lại cơ hội đã chuyển.
 
-## 9. ⚙ Cài đặt và quyền
+## 9. Làm nhiều cơ hội một lúc, sao chép chiến dịch, tab Khách hàng
+
+### Chọn nhiều cơ hội
+
+![Chọn nhiều cơ hội](anh/luot3/may_tinh_67_chon_nhieu_co_hoi.png)
+
+- Ở dạng **Danh sách** (trong chiến dịch) hoặc **Marketing → Cơ hội**: tích ô đầu dòng (ô ở tiêu đề = chọn cả trang).
+- Thanh **Đã chọn N** hiện ra với các nút:
+
+| Nút | Làm gì |
+|---|---|
+| **Chuyển người phụ trách** | Giao cho 1 người, hoặc bỏ người phụ trách (về Chưa có). Người nhận phải tham gia chiến dịch của cơ hội. |
+| **Đổi bước** | Chỉ có trong 1 chiến dịch. Cơ hội đã kết thúc giữ nguyên. |
+| **Sao chép sang chiến dịch** | Tạo cơ hội mới (cùng khách, doanh thu) ở chiến dịch đích, bước đầu tiên. Chiến dịch đích tự chia. Cơ hội gốc giữ nguyên. |
+| **Thêm công việc** | Mỗi cơ hội 1 việc "Tên việc — Tên khách", có hạn. Người làm = người phụ trách cơ hội (chưa có thì là mình). Việc gắn khách. |
+| **Xoá** | Cần ô Xoá cơ hội. |
+
+- Bấm xong có hộp xác nhận, rồi hộp kết quả: làm được bao nhiêu, cơ hội nào không làm được kèm lý do (vd không có quyền, trùng).
+- Tối đa 1.000 cơ hội / lần. Mỗi cơ hội qua đúng kiểm tra như làm tay.
+
+### Thành công / thất bại → tự tạo cơ hội ở chiến dịch khác
+
+- Cài ở ⚙ Cài đặt → bước ②, khối **Khi thành công / thất bại**.
+  - Vd: thất bại → "Nuôi dưỡng".
+  - Vd: thành công → "Chăm sóc sau bán".
+- Khi cơ hội có kết quả, hệ thống tự tạo cơ hội mới cho khách ở chiến dịch đích:
+  - Nguồn = "Chuyển từ chiến dịch khác", chi tiết ghi mã chiến dịch gốc.
+  - Doanh thu dự kiến giữ nguyên.
+  - Chiến dịch đích tự chia theo cách chia của nó.
+- Cơ hội gốc có dòng xám "Đã tạo cơ hội ở CD…".
+- Bị chặn (khách đã có cơ hội đang mở ở chiến dịch đích không cho trùng, chiến dịch đích đã xoá…):
+  - Kết quả vẫn ghi bình thường.
+  - Cơ hội gốc ghi dòng "Không tạo cơ hội ở CD…: lý do".
+
+### Sao chép chiến dịch
+
+- Tab **Thông tin** → **⧉ Sao chép** (cần ô Thêm chiến dịch).
+- Chép:
+  - Mô tả.
+  - Cài đặt.
+  - Người tham gia và bảng nhân viên.
+  - Cách chia.
+  - Lý do thất bại.
+  - Các bước.
+- Người quản lý chiến dịch mới = người bấm sao chép. Mã tự sinh.
+- Tích **Lấy cơ hội**: chép kèm các cơ hội **đang mở** mà mình xem được.
+  - Giữ khách, bước, doanh thu.
+  - Người phụ trách giữ nếu vẫn tham gia, không thì về Chưa có.
+- Dùng khi muốn tách chiến dịch theo đợt mà vẫn giữ cách làm cũ.
+
+### Tab Khách hàng của chiến dịch
+
+![Tab Khách hàng](anh/luot3/may_tinh_68_tab_khach_chien_dich.png)
+
+- Mỗi khách 1 dòng (khách có cơ hội mình xem được trong chiến dịch): SĐT · mối quan hệ · số cơ hội · cơ hội mới nhất (bước / kết quả) · người phụ trách · tổng tiền thành công.
+- Tìm theo tên / SĐT / mã khách. 50 khách / trang. Bấm tên khách mở trang khách, bấm bước mở cơ hội.
+
+## 10. ⚙ Cài đặt và quyền
 
 - **Cài đặt → Lý do thất bại**: danh mục **dùng chung** cho mọi chiến dịch. Có sẵn 8 lý do:
   - Giá / ngân sách không phù hợp

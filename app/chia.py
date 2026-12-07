@@ -107,8 +107,9 @@ def dat_npt_khach(s: Session, nd: NguoiDangDung | None, cd: ChienDich, ch: CoHoi
 
 
 def sau_ket_qua(s: Session, nd: NguoiDangDung | None, cd: ChienDich, ch: CoHoi, k: KhachHang):
-    """Cơ hội vừa thành công / thất bại (3E: tạo cơ hội ở chiến dịch đích; 3F: đổi MQH)."""
-    return None
+    """Cơ hội vừa thành công / thất bại: 3E tạo cơ hội ở chiến dịch đích (nếu chiến dịch có cài); 3F đổi MQH."""
+    from . import co_hoi_hl
+    co_hoi_hl.chuyen_sau_ket_qua(s, nd, cd, ch, k)
 
 
 def chuyen_theo_khach(s: Session, nd: NguoiDangDung | None, k: KhachHang, cu: int | None, moi: int) -> dict:
