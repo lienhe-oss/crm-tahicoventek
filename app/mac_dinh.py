@@ -67,6 +67,7 @@ def tao_cong_ty(s: Session, ma: str, ten: str, tien_to: str = "KH") -> CongTy:
     _cong_viec_mac_dinh(s, ct.id)
     tao_quy_trinh_mau(s, ct.id)
     tao_ly_do_that_bai(s, ct.id)
+    tao_danh_muc_ban_hang(s, ct.id)
     ct.muc_nang_cap = MUC_NANG_CAP  # công ty mới đã có đủ quyền mặc định mới nhất
     return ct
 
@@ -106,8 +107,31 @@ def bo_sung_luot_2(s: Session):
 
 # 06/12/2026 Lượt 2E: mức nâng cấp quyền mặc định. Mỗi mức = 1 lần thêm dòng quyền MỚI cho nhóm mặc định (theo tên) chưa có dòng đó;
 # đã áp thì ghi CongTy.muc_nang_cap, không áp lại (Quản trị bỏ quyền đi rồi thì không bị thêm lại khi khởi động).
-MUC_NANG_CAP = 4
-NANG_CAP_QUYEN = {2: ("du_an",), 4: ("chien_dich", "co_hoi")}  # 07/12/2026 Lượt 3A: mức 4 = chiến dịch + cơ hội
+MUC_NANG_CAP = 5
+NANG_CAP_QUYEN = {2: ("du_an",), 4: ("chien_dich", "co_hoi"),  # 07/12/2026 Lượt 3A: mức 4 = chiến dịch + cơ hội
+                  5: ("san_pham", "download_san_pham", "bao_gia", "don_hang", "download_don_hang", "loi_nhuan_don",
+                      "don_hang_phong_ban", "bao_gia_phong_ban")}  # 08/12/2026 Lượt 4A: bán hàng
+
+# 08/12/2026 Lượt 4A: danh mục bán hàng mặc định (Quản trị sửa ở Cài đặt). Xuất xứ = quốc gia; HTTT không trùng nghĩa.
+DM_BAN_HANG = {
+    "nhom_san_pham": ["Hoá chất", "Phụ kiện", "Máy móc / thiết bị", "Dịch vụ"],
+    "don_vi_tinh": ["Cái", "Bộ", "Chai", "Can", "Thùng", "Hộp", "Gói", "Lít", "Kg", "Mét", "Cuộn", "Lần"],
+    "xuat_xu": ["Việt Nam", "Trung Quốc", "Đài Loan", "Hàn Quốc", "Nhật Bản", "Thái Lan", "Đức", "Ý", "Mỹ", "Hà Lan"],
+    "nguon_don": ["Website", "Facebook", "Zalo", "TikTok Shop", "Shopee", "Sale tự tìm", "Khách giới thiệu", "Đại lý"],
+    "hinh_thuc_tt": ["Tiền mặt", "Chuyển khoản", "COD (thu hộ khi giao)"],
+}
+
+
+def tao_danh_muc_ban_hang(s: Session, cong_ty_id: int):
+    from .models import DonViTinh, HinhThucTT, NguonDon, NhomSanPham, XuatXu
+    bang = {"nhom_san_pham": NhomSanPham, "don_vi_tinh": DonViTinh, "xuat_xu": XuatXu, "nguon_don": NguonDon, "hinh_thuc_tt": HinhThucTT}
+    for ma, ds in DM_BAN_HANG.items():
+        b = bang[ma]
+        if s.scalar(select(b.id).where(b.cong_ty_id == cong_ty_id)):
+            continue
+        for i, t in enumerate(ds):
+            s.add(b(cong_ty_id=cong_ty_id, ten=t, thu_tu=i))
+    s.flush()
 
 # 07/12/2026 Lượt 3A: lý do thất bại chung (theo lý do mất khách thật ở phần mềm cũ, bỏ các dòng "chuyển người lên đơn" = bàn giao).
 LY_DO_THAT_BAI = ["Giá / ngân sách không phù hợp", "Chọn đơn vị khác", "Dừng nhu cầu", "Không có hàng phù hợp",
@@ -157,6 +181,8 @@ def bo_sung_quyen(s: Session):
                 tao_quy_trinh_mau(s, ct.id)
             if muc == 4:
                 tao_ly_do_that_bai(s, ct.id)
+            if muc == 5:
+                tao_danh_muc_ban_hang(s, ct.id)
         ct.muc_nang_cap = MUC_NANG_CAP
     s.flush()
 

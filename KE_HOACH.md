@@ -285,6 +285,19 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
     trường tuỳ chỉnh cơ hội, gửi email / SMS / ZNS.
   - Kiểm: `tests/test_co_hoi_luot3g.py` 27 điểm + cả bộ qua; Edge 2 cỡ 0 lỗi JS (ảnh 72–74). Bài Edge thêm chờ mạng yên trước bấm bước ④ (lần vẽ cũ đè).
 
+- [x] **08/12/2026 — Lượt 4A: nền bán hàng — quyền, danh mục, sản phẩm → VERSION 0.6.0** (Claude). Đặc tả: `DAC_TA_LUOT_4.md` (Duy: "xong làm lượt 4 luôn").
+  - Quyền mới (thứ tự như phần mềm cũ): CRM → Bán hàng (Báo giá · Đơn hàng bán 7 ô · Download ĐH bán · Lợi nhuận ĐH · đơn / báo giá của phòng ban trực thuộc),
+    Dùng chung → Sản phẩm · Download sản phẩm. Nâng cấp quyền mức 5 cho nhóm mặc định của công ty cũ. Giá mua mặc định chỉ Ban Giám Đốc + Kế toán.
+  - Danh mục (Cài đặt, dùng khuôn danh mục chung): nhóm sản phẩm (cây, chặn vòng), thương hiệu, xuất xứ (quốc gia), đơn vị tính, nguồn đơn hàng, hình thức TT;
+    không cho trùng tên; xoá mục đang dùng = ẩn. Danh mục mặc định tạo cho công ty mới + công ty cũ (mức 5).
+  - `app/san_pham.py` + API `/api/san-pham…`: thêm / sửa / xoá mềm / khôi phục (chặn khi mã đã bị dùng lại), mã không trùng (không phân biệt hoa thường),
+    giá nhận "450.000", bỏ HTML thô ở mô tả, giá mua theo quyền "Lợi nhuận ĐH" (không thấy thì cũng không ghi được; nhật ký không ghi giá mua),
+    tab Tất cả / Mới 30 ngày / Ngừng bán / Đã xoá, lọc nhóm (gồm nhóm con) / thương hiệu, ảnh (kiểu ảnh đọc từ byte đầu tệp), nhập Excel (kiểm tra trước,
+    cập nhật theo mã tuỳ chọn, tự thêm danh mục tuỳ chọn) + tải Excel.
+  - Giao diện ở tệp mới `static/ban_hang.js` (nạp trước app.js); menu Bán hàng mở Sản phẩm.
+  - Sửa thêm: tiền cơ hội (3B) đổi sang BigInteger — PostgreSQL Integer chỉ tới ~2,1 tỷ đồng, đơn dự án lớn sẽ tràn. Bảng tiền mới đều BigInteger.
+  - Kiểm: `tests/test_san_pham_luot4a.py` + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 75–78). Tài liệu mới `tai_lieu/HUONG_DAN_LUOT_4.md`.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

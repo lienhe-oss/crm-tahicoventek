@@ -13,6 +13,7 @@ from . import quyen as Q
 from .bao_mat import NguoiDangDung, bam_mat_khau, kiem_do_manh
 from . import khach as K
 from .khach import _he_thong, ghi_nhat_ky
+from .models import (DonViTinh, HinhThucTT, NguonDon, NhomSanPham, SanPham, ThuongHieu, XuatXu)
 from .models import (KIEU_TRUONG, BoPhan, CoHoi, CongTy, CongViec, GiaiDoan, KhachHang, KhachNguon, LoaiCongViec, LyDoThatBai, MauTraLoiCV,
                      MauTraoDoi, MoHinhKhach, NguoiDung, NguonKhach, NhomKhach, NhomQuyen, ThanhVien, TruongRieng, bay_gio)
 
@@ -28,6 +29,13 @@ DANH_MUC = {
     "loai_cong_viec": (LoaiCongViec, ("ten", "bo_phan_id", "mau", "thu_tu", "an")),
     "mau_tra_loi_cv": (MauTraLoiCV, ("ten", "noi_dung")),
     "ly_do_that_bai": (LyDoThatBai, ("ten", "thu_tu", "an")),  # 07/12/2026 Lượt 3A
+    # 08/12/2026 Lượt 4A: danh mục bán hàng (tách rõ: nhóm sản phẩm dạng cây · thương hiệu · xuất xứ = quốc gia · đơn vị tính)
+    "nhom_san_pham": (NhomSanPham, ("ten", "cha_id", "thu_tu", "an")),
+    "thuong_hieu": (ThuongHieu, ("ten", "thu_tu", "an")),
+    "xuat_xu": (XuatXu, ("ten", "thu_tu", "an")),
+    "don_vi_tinh": (DonViTinh, ("ten", "thu_tu", "an")),
+    "nguon_don": (NguonDon, ("ten", "thu_tu", "an")),
+    "hinh_thuc_tt": (HinhThucTT, ("ten", "thu_tu", "an")),
 }
 GIOI_TINH = ("nam", "nu", "khac")
 
@@ -126,6 +134,25 @@ def luu_danh_muc(s: Session, nd: NguoiDangDung, ten: str, du_lieu: dict, id_: in
         raise HTTPException(404, "Không có danh mục này.")
     bang, truong = DANH_MUC[ten]
     _kiem_gia_tri(ten, du_lieu)
+    # 08/12/2026 Lượt 4A: danh mục bán hàng không cho 2 mục trùng tên (danh mục sạch)
+    if ten in ("nhom_san_pham", "thuong_hieu", "xuat_xu", "don_vi_tinh", "nguon_don", "hinh_thuc_tt") and "ten" in du_lieu:
+        bang_kt = DANH_MUC[ten][0]
+        if s.scalar(select(bang_kt.id).where(bang_kt.cong_ty_id == nd.cong_ty_id, func.lower(bang_kt.ten) == str(du_lieu["ten"]).strip().lower(),
+                                             bang_kt.id != (id_ or 0))):
+            raise HTTPException(400, "Đã có mục trùng tên trong danh mục này.")
+    if ten == "nhom_san_pham" and du_lieu.get("cha_id"):
+        cha = s.get(NhomSanPham, int(du_lieu["cha_id"]))
+        if not cha or cha.cong_ty_id != nd.cong_ty_id:
+            raise HTTPException(400, "Nhóm cha không hợp lệ.")
+        x, da = cha, set()
+        while x is not None:  # không chọn chính nó / nhóm con cháu của nó làm cha
+            if x.id == id_ or x.id in da:
+                raise HTTPException(400, "Nhóm cha không hợp lệ (không chọn chính nó / nhóm con của nó).")
+            da.add(x.id)
+            x = s.get(NhomSanPham, x.cha_id) if x.cha_id else None
+        du_lieu["cha_id"] = cha.id
+    elif ten == "nhom_san_pham" and "cha_id" in du_lieu:
+        du_lieu["cha_id"] = None
     if ten == "nguon" and du_lieu.get("cha_id"):
         cha = s.get(NguonKhach, du_lieu["cha_id"])
         if not cha or cha.cong_ty_id != nd.cong_ty_id or cha.id == id_ or (cha.cha_id and cha.cha_id == id_):
@@ -189,8 +216,12 @@ def xoa_danh_muc(s: Session, nd: NguoiDangDung, ten: str, id_: int):
     if not o or o.cong_ty_id != nd.cong_ty_id:
         raise HTTPException(404, "Không tìm thấy.")
     cot = {"giai_doan": KhachHang.giai_doan_id, "nguon": KhachHang.nguon_id, "nhom": KhachHang.nhom_id,
-           "mo_hinh": KhachHang.mo_hinh_id, "loai_cong_viec": CongViec.loai_id, "ly_do_that_bai": CoHoi.ly_do_id}.get(ten)
+           "mo_hinh": KhachHang.mo_hinh_id, "loai_cong_viec": CongViec.loai_id, "ly_do_that_bai": CoHoi.ly_do_id,
+           "nhom_san_pham": SanPham.nhom_id, "thuong_hieu": SanPham.thuong_hieu_id, "xuat_xu": SanPham.xuat_xu_id,
+           "don_vi_tinh": SanPham.don_vi_id}.get(ten)
     dang_dung = cot is not None and s.scalar(select(func.count()).where(cot == id_)) > 0
+    if ten == "nhom_san_pham":
+        dang_dung = dang_dung or s.scalar(select(func.count()).select_from(NhomSanPham).where(NhomSanPham.cha_id == id_)) > 0
     if ten == "nguon":
         dang_dung = dang_dung or s.scalar(select(func.count()).select_from(KhachNguon).where(KhachNguon.nguon_id == id_)) > 0
     if ten == "truong_rieng" or dang_dung:

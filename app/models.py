@@ -5,7 +5,7 @@ khách 2 bên KHÔNG thấy nhau (04/11/2026, Duy chốt tạm).
 """
 from datetime import date, datetime, timezone
 
-from sqlalchemy import (JSON, Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text)
+from sqlalchemy import (JSON, BigInteger, Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -722,10 +722,10 @@ class CoHoi(Base):
     ket_qua: Mapped[str] = mapped_column(String(20), default="mo", index=True)
     phu_trach_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True, index=True)
     xac_suat: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    doanh_thu: Mapped[int] = mapped_column(Integer, default=0)  # doanh thu dự kiến (đồng)
+    doanh_thu: Mapped[int] = mapped_column(BigInteger, default=0)  # doanh thu dự kiến (đồng); 08/12/2026: BigInteger (PostgreSQL Integer chỉ tới ~2,1 tỷ)
     nguon: Mapped[str] = mapped_column(String(30), default="du_lieu_khach")
     chi_tiet_nguon: Mapped[str] = mapped_column(String(255), default="")
-    so_tien: Mapped[int | None] = mapped_column(Integer, nullable=True)  # thành công: số tiền kiếm được
+    so_tien: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # thành công: số tiền kiếm được
     ly_do_id: Mapped[int | None] = mapped_column(ForeignKey("ly_do_that_bai.id"), nullable=True)
     ly_do_ghi: Mapped[str] = mapped_column(Text, default="")
     ket_thuc_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -747,3 +747,93 @@ class TraoDoiCoHoi(Base):
     loai: Mapped[str] = mapped_column(String(20), default="ghi_chu")
     noi_dung: Mapped[str] = mapped_column(Text)
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+
+
+# ================================================================ 08/12/2026 Lượt 4A: bán hàng — danh mục + sản phẩm
+class NhomSanPham(Base):
+    """Danh mục sản phẩm dạng cây. Phần mềm cũ: lẫn loại hàng với thương hiệu -> ở đây thương hiệu / xuất xứ / đơn vị là danh mục riêng."""
+    __tablename__ = "nhom_san_pham"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    cha_id: Mapped[int | None] = mapped_column(ForeignKey("nhom_san_pham.id"), nullable=True)
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class ThuongHieu(Base):
+    __tablename__ = "thuong_hieu"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class XuatXu(Base):
+    """Xuất xứ = quốc gia (không phải thương hiệu)."""
+    __tablename__ = "xuat_xu"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class DonViTinh(Base):
+    __tablename__ = "don_vi_tinh"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class NguonDon(Base):
+    """Nguồn đơn hàng — danh mục RIÊNG, khác nguồn khách."""
+    __tablename__ = "nguon_don"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class HinhThucTT(Base):
+    """Hình thức thanh toán (phần mềm cũ có mục trùng nghĩa: COD / Trả tiền mặt khi nhận hàng…)."""
+    __tablename__ = "hinh_thuc_tt"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(120))
+    thu_tu: Mapped[int] = mapped_column(Integer, default=0)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class SanPham(Base):
+    __tablename__ = "san_pham"
+    __table_args__ = (Index("uq_san_pham_ma", "cong_ty_id", "ma", unique=True,
+                            sqlite_where=text("xoa_luc IS NULL"), postgresql_where=text("xoa_luc IS NULL")),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma: Mapped[str] = mapped_column(String(60))
+    ten: Mapped[str] = mapped_column(String(255))
+    nhom_id: Mapped[int | None] = mapped_column(ForeignKey("nhom_san_pham.id"), nullable=True, index=True)
+    don_vi_id: Mapped[int | None] = mapped_column(ForeignKey("don_vi_tinh.id"), nullable=True)
+    thuong_hieu_id: Mapped[int | None] = mapped_column(ForeignKey("thuong_hieu.id"), nullable=True)
+    xuat_xu_id: Mapped[int | None] = mapped_column(ForeignKey("xuat_xu.id"), nullable=True)
+    mo_ta_ngan: Mapped[str] = mapped_column(String(500), default="")
+    mo_ta: Mapped[str] = mapped_column(Text, default="")
+    gia_le: Mapped[int] = mapped_column(BigInteger, default=0)
+    gia_buon: Mapped[int] = mapped_column(BigInteger, default=0)
+    gia_online: Mapped[int] = mapped_column(BigInteger, default=0)
+    gia_mua: Mapped[int] = mapped_column(BigInteger, default=0)  # chỉ người có quyền "Lợi nhuận ĐH" thấy
+    vat: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None = không chịu thuế
+    dich_vu: Mapped[bool] = mapped_column(Boolean, default=False)
+    trong_luong: Mapped[int | None] = mapped_column(Integer, nullable=True)  # gram
+    ma_vach: Mapped[str] = mapped_column(String(60), default="")
+    anh: Mapped[str | None] = mapped_column(String(255), nullable=True)  # đường dẫn tương đối trong thư mục dữ liệu
+    ngung_ban: Mapped[bool] = mapped_column(Boolean, default=False)
+    tao_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, onupdate=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

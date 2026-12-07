@@ -1,0 +1,112 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:0 auto;padding:24px 18px 60px;line-height:1.6;color:#1e293b;background:#f8fafc}
+h1{color:#0f766e;border-bottom:3px solid #0f766e;padding-bottom:6px}h2{color:#0f766e;margin-top:36px;border-bottom:1px solid #cbd5e1;padding-bottom:4px}
+h3{margin-top:24px}a{color:#0f766e}code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+blockquote{margin:12px 0;padding:8px 14px;background:#ecfdf5;border-left:4px solid #0f766e;border-radius:4px}
+table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
+li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
+.muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-37485535">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN</h1>
+<blockquote>Bản 0.6.0 · cập nhật 08/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot4/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Menu Bán hàng</a></li><li><a href="#m-2">2. Sản phẩm</a></li><li><a href="#m-3">3. ⚙ Danh mục bán hàng (Cài đặt)</a></li><li><a href="#m-4">4. ⚙ Quyền (Cài đặt → Phân quyền)</a></li></ul></nav>
+<hr>
+<h2 id="m-1">1. Menu Bán hàng</h2>
+<p>Menu trái <b>Bán hàng</b> có các tab:</p>
+<ul><li>
+<b>Sản phẩm</b>: danh sách hàng hoá / dịch vụ công ty bán (mục 2).
+</li><li>
+<b>Báo giá</b> (sắp có — phần 4D).
+</li><li>
+<b>Đơn hàng</b> (sắp có — phần 4B).
+</li></ul>
+<p>Ai thấy tab nào là theo <b>nhóm quyền</b> (mục 4).</p>
+<h2 id="m-2">2. Sản phẩm</h2>
+<h3 id="m-88655312">Danh sách sản phẩm</h3>
+<p><img src="anh/luot4/may_tinh_78_ds_san_pham.png" alt="Danh sách sản phẩm" title="Danh sách sản phẩm" loading="lazy"></p>
+<ul><li>
+<b>Tab</b>: Tất cả · Mới (thêm trong 30 ngày) · Ngừng bán · Đã xoá. Mỗi tab có số đếm.
+</li><li>
+<b>Tìm</b>: tên, mã, mã vạch.
+</li><li>
+<b>Lọc</b>: nhóm sản phẩm (chọn nhóm cha thì ra cả nhóm con), thương hiệu.
+</li><li>
+<b>Sắp xếp</b>: mới thêm · tên A→Z · mã A→Z · giá cao trước.
+</li><li>
+<b>Cột</b>: ảnh · tên + mô tả ngắn · mã · nhóm · đơn vị · giá bán lẻ · giá bán buôn · <b>giá mua</b> (chỉ người có quyền "Lợi nhuận ĐH").
+</li><li>
+Bấm 1 dòng để mở / sửa sản phẩm.
+</li><li>
+Chưa có cột <b>Tồn kho</b>: VENTEK đang quản lý tồn ở sàn, sẽ nối sau.
+</li></ul>
+<h3 id="m-86325472">Thêm / sửa sản phẩm</h3>
+<p><img src="anh/luot4/may_tinh_76_form_san_pham.png" alt="Form sản phẩm" title="Form sản phẩm" loading="lazy"></p>
+<ul><li>
+<b>Mã sản phẩm\</b>* (không trùng với sản phẩm khác, không phân biệt hoa thường) · <b>Tên sản phẩm\</b>*.
+</li><li>
+<b>Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)</b>: chọn từ danh mục (mục 3). Thiếu thì nhờ bộ phận Quản trị thêm.
+</li><li>
+<b>Mô tả ngắn</b> (hiện dưới tên trong danh sách) · <b>Mô tả</b>. Dán chữ có mã HTML từ web vào thì hệ thống tự bỏ mã, giữ chữ.
+</li><li>
+<b>Giá</b>: bán lẻ · bán buôn · bán online · <b>giá mua</b> (chỉ người có quyền "Lợi nhuận ĐH" thấy và sửa). Gõ số, ô tự thêm dấu chấm.
+</li><li>
+<b>VAT (%)</b>: để trống = không chịu thuế.
+</li><li>
+<b>Sản phẩm dịch vụ</b> · <b>Ngừng bán</b> (sản phẩm vẫn giữ, chỉ không hiện khi lên đơn) · Trọng lượng (gram) · Mã vạch.
+</li><li>
+<b>Ảnh</b>: lưu sản phẩm xong mới tải ảnh lên được (.jpg / .png / .webp, tối đa 10 MB).
+</li><li>
+Nút <b>Lưu và thêm tiếp</b> (khi thêm mới): lưu xong mở ngay form trống.
+</li><li>
+<b>Xoá</b>: sản phẩm sang tab "Đã xoá", khôi phục được. Mã của sản phẩm đã xoá dùng lại được cho sản phẩm mới; khi đó muốn khôi phục sản phẩm cũ phải đổi mã sản phẩm mới trước (hệ thống báo rõ).
+</li></ul>
+<h3 id="m-15236722">Nhập / tải Excel</h3>
+<p><img src="anh/luot4/may_tinh_77_nhap_san_pham.png" alt="Nhập sản phẩm từ Excel" title="Nhập sản phẩm từ Excel" loading="lazy"></p>
+<ol><li>
+Bấm <b>Nhập Excel</b> → tải <b>tệp mẫu</b> → điền mỗi sản phẩm 1 dòng (giữ dòng tên cột).
+</li><li>
+Chọn tệp → bấm <b>Kiểm tra</b>: xem trước sẽ thêm / cập nhật / bỏ qua bao nhiêu, dòng nào lỗi và vì sao. <b>Chưa ghi gì.</b>
+</li><li>
+Bấm <b>Nhập</b> để ghi thật.
+</li></ol>
+<ul><li>
+Ô <b>Cập nhật sản phẩm đã có (trùng mã)</b>: không tích thì dòng trùng mã bị bỏ qua; tích thì ghi đè theo tệp.
+</li><li>
+Ô <b>Tự thêm nhóm / đơn vị / thương hiệu / xuất xứ chưa có</b>: không tích thì dòng có tên lạ bị báo lỗi (giữ danh mục sạch); tích thì hệ thống tự thêm, và báo rõ đã thêm những gì.
+</li><li>
+Mã lặp 2 lần trong cùng tệp: dòng sau báo lỗi.
+</li><li>
+<b>Tải Excel</b>: tải đúng danh sách đang lọc (cần quyền "Download sản phẩm"). Có ghi nhật ký.
+</li></ul>
+<h2 id="m-3">3. ⚙ Danh mục bán hàng (Cài đặt)</h2>
+<p><img src="anh/luot4/may_tinh_75_nhom_san_pham.png" alt="Nhóm sản phẩm" title="Nhóm sản phẩm" loading="lazy"></p>
+<p>Cài đặt có thêm 6 danh mục:</p>
+<table><thead><tr><th>Danh mục</th><th>Ghi chú</th></tr></thead><tbody><tr><td><b>Nhóm sản phẩm</b></td><td>Dạng <b>cây</b> (chọn "Nhóm cha"). Mặc định: Hoá chất · Phụ kiện · Máy móc / thiết bị · Dịch vụ.</td></tr><tr><td><b>Thương hiệu</b></td><td>Mặc định trống.</td></tr><tr><td><b>Xuất xứ</b></td><td>Chỉ ghi <b>quốc gia</b> (Việt Nam, Đài Loan, Đức…), không ghi thương hiệu.</td></tr><tr><td><b>Đơn vị tính</b></td><td>Cái · Bộ · Chai · Can · Thùng · Hộp · Gói · Lít · Kg · Mét · Cuộn · Lần.</td></tr><tr><td><b>Nguồn đơn hàng</b></td><td>Danh mục <b>riêng</b>, khác nguồn khách: Website · Facebook · Zalo · TikTok Shop · Shopee · Sale tự tìm · Khách giới thiệu · Đại lý.</td></tr><tr><td><b>Hình thức thanh toán</b></td><td>Tiền mặt · Chuyển khoản · COD (thu hộ khi giao). Không để 2 mục trùng nghĩa.</td></tr></tbody></table>
+<ul><li>
+Mỗi danh mục <b>không cho 2 mục trùng tên</b> (không phân biệt hoa thường).
+</li><li>
+Phần mềm cũ để lẫn: thương hiệu nằm ở 3 chỗ (nhóm, hãng, xuất xứ), "Đài Loan" nằm trong đơn vị tính. Ở đây mỗi thứ 1 chỗ.
+</li><li>
+Xoá mục đang có sản phẩm dùng thì mục đó chỉ bị <b>ẩn</b> (sản phẩm cũ vẫn giữ). Nhóm còn nhóm con cũng chỉ ẩn.
+</li><li>
+Nhóm cha không được là chính nó hoặc nhóm con của nó.
+</li></ul>
+<h2 id="m-4">4. ⚙ Quyền (Cài đặt → Phân quyền)</h2>
+<p>Bảng quyền có thêm, đúng thứ tự phần mềm cũ:</p>
+<ul><li>
+<b>CRM → Bán hàng</b>:
+<ul><li>
+<b>Báo giá</b> (Truy cập · Thêm · Sửa · Xoá · Duyệt · Xem tất cả).
+</li><li>
+<b>Đơn hàng bán</b> (đủ 7 ô: thêm <b>Duyệt</b> và <b>Thanh toán</b>).
+</li><li>
+<b>Download ĐH bán</b> · <b>Lợi nhuận ĐH</b> (thấy giá mua / lợi nhuận).
+</li><li>
+<b>Đơn hàng bán / Báo giá của phòng ban trực thuộc</b>.
+</li></ul>
+</li><li>
+<b>CRM → Dùng chung</b>: <b>Sản phẩm</b> (Truy cập · Thêm · Sửa · Xoá) · <b>Download sản phẩm</b>.
+</li></ul>
+<p>Quyền mặc định (Quản trị sửa được):</p>
+<table><thead><tr><th>Nhóm</th><th>Sản phẩm</th><th>Giá mua / lợi nhuận</th></tr></thead><tbody><tr><td>Ban Giám Đốc</td><td>Đủ + tải Excel</td><td>Có</td></tr><tr><td>Sales Admin</td><td>Đủ + tải Excel</td><td><b>Không</b></td></tr><tr><td>Trưởng nhóm / Nhân viên kinh doanh</td><td>Chỉ xem</td><td>Không</td></tr><tr><td>Kế toán</td><td>Xem, thêm, sửa + tải Excel</td><td>Có</td></tr><tr><td>Kho · Kỹ thuật · Marketing · Chỉ xem</td><td>Chỉ xem</td><td>Không</td></tr></tbody></table>
+<p>Giá mua là dữ liệu nhạy cảm nên mặc định chỉ Ban Giám Đốc và Kế toán thấy.</p></body></html>

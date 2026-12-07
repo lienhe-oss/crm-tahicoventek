@@ -77,7 +77,7 @@ def main():
         q = {n.ten: n.quyen for n in s.scalars(select(NhomQuyen))}
         kiem(q["Sales Admin"]["chien_dich"] == [Q.T, Q.TH, Q.S, Q.X, Q.A] and q["Nhân viên kinh doanh"]["chien_dich"] == [Q.T]
              and q["Nhân viên kinh doanh"]["co_hoi"] == [Q.T, Q.TH, Q.S] and "chien_dich" not in q["Kho"], "quyền Chiến dịch / Cơ hội mặc định theo nhóm")
-        kiem(s.scalar(select(CongTy)).muc_nang_cap == mac_dinh.MUC_NANG_CAP == 4, "công ty mới đánh dấu mức nâng cấp 4")
+        kiem(s.scalar(select(CongTy)).muc_nang_cap == mac_dinh.MUC_NANG_CAP >= 4, "công ty mới đánh dấu mức nâng cấp mới nhất")
     ch = sa.get("/api/cau-hinh").json()
     kiem(len(ch["ly_do_that_bai"]) == 8 and ch["ly_do_that_bai"][0]["ten"].startswith("Giá"), "8 lý do thất bại mặc định trong cấu hình")
     r = sa.post("/api/cai-dat/ly_do_that_bai", json={"ten": "Hết khuyến mãi", "thu_tu": 9})

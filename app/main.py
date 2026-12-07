@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -1003,6 +1003,79 @@ def nhat_ky_co_hoi(hid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, s
 @app.get("/api/suc-khoe")
 def suc_khoe():
     return {"ok": True, "version": config.VERSION, "luc": datetime.now(timezone.utc).isoformat()}
+
+
+# ================================================================ 08/12/2026 Lượt 4A: sản phẩm
+@app.get("/api/san-pham")
+def ds_san_pham(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return SP.danh_sach(s, nd, dict(request.query_params))
+
+
+@app.post("/api/san-pham")
+def tao_san_pham(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return SP.sp_dict(nd, SP.tao(s, nd, body))
+
+
+@app.get("/api/san-pham/mau-nhap")
+def mau_nhap_san_pham(nd=Depends(nguoi)):
+    nd.can("san_pham", Q.TH, "Nhóm quyền của bạn không được thêm sản phẩm.")
+    return _tep_tai(SP.tep_mau(nd), "mau_nhap_san_pham.xlsx")
+
+
+@app.post("/api/san-pham/nhap")
+def nhap_san_pham(tep: UploadFile = File(...), chay_thu: bool = Form(True), them_danh_muc: bool = Form(False), cap_nhat: bool = Form(False),
+                  nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return SP.nhap(s, nd, _doc_upload(tep), tep.filename or "", chay_thu, them_danh_muc, cap_nhat)
+
+
+@app.get("/api/san-pham/xuat")
+def xuat_san_pham(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    noi_dung, _ = SP.xuat(s, nd, dict(request.query_params))
+    return _tep_tai(noi_dung, f"san_pham_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx")
+
+
+@app.get("/api/san-pham/{sid}")
+def xem_san_pham(sid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return SP.sp_dict(nd, SP.lay(s, nd, sid, ca_da_xoa=True))
+
+
+@app.put("/api/san-pham/{sid}")
+def sua_san_pham(sid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return SP.sp_dict(nd, SP.sua(s, nd, SP.lay(s, nd, sid), body))
+
+
+@app.delete("/api/san-pham/{sid}")
+def xoa_san_pham(sid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    SP.xoa(s, nd, SP.lay(s, nd, sid))
+    return {"ok": True}
+
+
+@app.post("/api/san-pham/{sid}/khoi-phuc")
+def khoi_phuc_san_pham(sid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    sp = SP.lay(s, nd, sid, ca_da_xoa=True)
+    SP.khoi_phuc(s, nd, sp)
+    return SP.sp_dict(nd, sp)
+
+
+@app.post("/api/san-pham/{sid}/anh")
+def anh_san_pham(sid: int, tep: UploadFile = File(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    sp = SP.lay(s, nd, sid)
+    SP.them_anh(s, nd, sp, tep.filename or "", tep.file.read(CVT.TOI_DA_BYTE + 1))
+    return SP.sp_dict(nd, sp)
+
+
+@app.get("/api/san-pham/{sid}/anh")
+def xem_anh_san_pham(sid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    sp = SP.lay(s, nd, sid, ca_da_xoa=True)
+    duong, loai = SP.duong_anh(sp)
+    return FileResponse(duong, media_type=loai, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300"})
+
+
+@app.delete("/api/san-pham/{sid}/anh")
+def xoa_anh_san_pham(sid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    sp = SP.lay(s, nd, sid)
+    SP.xoa_anh(s, nd, sp)
+    return SP.sp_dict(nd, sp)
 
 
 # ================================================================ giao diện

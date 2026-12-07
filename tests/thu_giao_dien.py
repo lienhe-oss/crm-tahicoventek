@@ -30,6 +30,36 @@ DU_KIEN_400 = ("/api/luat-nhac",)  # các bước cố ý gửi dữ liệu sai 
 MK = "matkhau123"
 
 
+# 08/12/2026 Lượt 4A: ảnh PNG 2x2 thật (để trình duyệt hiển thị) + tệp Excel sản phẩm giả
+def _png(w: int = 64, h: int = 64) -> bytes:
+    """Ảnh PNG thật (dải màu) để trình duyệt hiển thị được."""
+    import struct
+    import zlib
+    tho = b"".join(b"\x00" + b"".join(bytes((40 + x * 3, 140, 100 + y * 2)) for x in range(w)) for y in range(h))
+
+    def khoi(loai: bytes, d: bytes) -> bytes:
+        return struct.pack(">I", len(d)) + loai + d + struct.pack(">I", zlib.crc32(loai + d) & 0xFFFFFFFF)
+    return b"\x89PNG\r\n\x1a\n" + khoi(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + khoi(b"IDAT", zlib.compress(tho)) + khoi(b"IEND", b"")
+
+
+ANH_PNG = _png()
+
+
+def tep_sp_excel(ten_kho: str) -> bytes:
+    import io
+
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Mã sản phẩm (*)", "Tên sản phẩm (*)", "Nhóm sản phẩm", "Đơn vị tính", "Giá bán lẻ", "Mô tả ngắn"])
+    ws.append([f"KHAN-{ten_kho}", "Khăn lau microfiber 40x40", "Phụ kiện", "Cái", 35000, "<p>Khăn&nbsp;mềm</p>"])
+    ws.append([f"BOT-{ten_kho}", "Bàn chải mâm xe", "Dụng cụ vệ sinh", "Cái", 120000, ""])
+    ws.append(["", "Dòng thiếu mã", "", "", 1, ""])
+    b = io.BytesIO()
+    wb.save(b)
+    return b.getvalue()
+
+
 def du_lieu_mau():
     db.tao_bang()
     with db.phien() as s:
@@ -863,6 +893,45 @@ def main():
             trang.wait_for_selector("a:has-text('bao_gia_thu.pdf')")
             trang.locator("h3:has-text('Tệp đính kèm')").scroll_into_view_if_needed()
             trang.screenshot(path=ANH / f"{ten_kho}_74_tep_co_hoi.png", full_page=True)
+            # Lượt 4A: Cài đặt → Nhóm sản phẩm; thêm sản phẩm + ảnh; danh sách; nhập Excel (kiểm tra rồi nhập)
+            trang.goto(goc + "/#/cai-dat/nhom_san_pham")
+            trang.wait_for_selector("td:has-text('Hoá chất')")
+            trang.screenshot(path=ANH / f"{ten_kho}_75_nhom_san_pham.png", full_page=True)
+            trang.goto(goc + "/#/san-pham/them")
+            trang.wait_for_selector("h2:has-text('Thêm sản phẩm')")
+            trang.wait_for_load_state("networkidle")
+            trang.fill(".o-form:has-text('Mã sản phẩm') input", f"VTK-{ten_kho}")
+            trang.fill(".o-form:has-text('Tên sản phẩm') input", f"Dung dịch rửa xe bọt tuyết 20L ({ten_kho})")
+            trang.locator(".o-form:has-text('Nhóm sản phẩm') select").select_option(label="Hoá chất")
+            trang.locator(".o-form:has-text('Đơn vị tính') select").select_option(label="Can")
+            trang.locator(".o-form:has-text('Xuất xứ') select").select_option(label="Việt Nam")
+            trang.fill(".o-form:has-text('Mô tả ngắn') input", "Can 20 lít, pha 1:100, bọt dày")
+            trang.fill(".o-form:has-text('Giá bán lẻ') input", "450000")
+            trang.fill(".o-form:has-text('Giá bán buôn') input", "400000")
+            trang.fill(".o-form:has-text('VAT') input", "8")
+            if trang.input_value(".o-form:has-text('Giá bán lẻ') input") != "450.000":
+                loi.append(f"[{ten_kho}] ô giá không tự thêm dấu chấm: {trang.input_value('.o-form:has-text(\'Giá bán lẻ\') input')}")
+            trang.click(".dau-form button:has-text('Thêm mới')")
+            trang.wait_for_selector(f"h2:has-text('VTK-{ten_kho}')")
+            trang.set_input_files(".o-tai-tep input[type=file]", files=[{"name": "anh.png", "mimeType": "image/png", "buffer": ANH_PNG}])
+            trang.wait_for_selector("img.anh-sp")
+            trang.screenshot(path=ANH / f"{ten_kho}_76_form_san_pham.png", full_page=True)
+            trang.goto(goc + "/#/san-pham")
+            trang.wait_for_selector(f"table.bang-sp td:has-text('VTK-{ten_kho}')")
+            trang.click("button:has-text('Nhập Excel')")
+            trang.wait_for_selector(".hop h2:has-text('Nhập sản phẩm từ Excel')")
+            trang.set_input_files(".hop input[type=file]", files=[{"name": "sp.xlsx", "mimeType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                                                   "buffer": tep_sp_excel(ten_kho)}])
+            trang.check(".hop label:has-text('Tự thêm nhóm') input")
+            trang.click(".hop .chan-hop button:has-text('Kiểm tra')")
+            trang.wait_for_selector(".hop :text('Kiểm tra (chưa ghi gì)')")
+            trang.screenshot(path=ANH / f"{ten_kho}_77_nhap_san_pham.png", full_page=True)
+            trang.click(".hop .chan-hop button:has-text('Nhập')")
+            trang.wait_for_selector(".hop :text('Đã nhập:')")
+            trang.click(".hop .chan-hop button:has-text('Đóng')")
+            trang.wait_for_load_state("networkidle")
+            trang.wait_for_selector(f"table.bang-sp td:has-text('KHAN-{ten_kho}')")
+            trang.screenshot(path=ANH / f"{ten_kho}_78_ds_san_pham.png", full_page=True)
             trang.goto(goc + "/#/cong-viec")
             trang.wait_for_selector(".nhom-viec .bang-viec")
             trang.click(f".bang-viec td:has-text('{ten_viec}')")

@@ -118,7 +118,7 @@ function khung(menuDang, tieuDe, tabs, noiDung) {
   const cts = S.toi.cong_ty || [];
   app.replaceChildren(h("div", { class: "khung" },
     h("nav", { class: "menu", "aria-label": "Menu chính" },
-      MENU.filter(([ma]) => ma !== "viec" || co("cong_viec")).map(([ma, ten, link]) => [ma, ten, ma === "marketing" && co("chien_dich") ? "#/chien-dich" : ma === "marketing" && co("co_hoi") ? "#/co-hoi" : link]).map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
+      MENU.filter(([ma]) => ma !== "viec" || co("cong_viec")).map(([ma, ten, link]) => [ma, ten, ma === "marketing" && co("chien_dich") ? "#/chien-dich" : ma === "marketing" && co("co_hoi") ? "#/co-hoi" : ma === "ban" ? linkBan() : link]).map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
       h("div", { class: "gian" }),
       tabCaiDatDuoc().length ? h("a", { href: "#/cai-dat", class: menuDang === "cai_dat" ? "dang" : "" }, bieuTuong("cai_dat"), "Cài đặt") : null),
     h("div", { class: "than" },
@@ -2304,6 +2304,13 @@ const DM = {
   loai_cong_viec: ["Loại công việc", [["ten", "Tên", "chu"], ["ma", "Mã", "ma"], ["bo_phan_id", "Bộ phận sở hữu", "bo_phan"], ["mau", "Màu", "mau"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
   mau_tra_loi_cv: ["Mẫu trả lời nhanh", [["ten", "Tên", "chu"], ["noi_dung", "Nội dung", "chu_dai"]]],
   ly_do_that_bai: ["Lý do thất bại", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],  // 07/12/2026 Lượt 3A: dùng chung mọi chiến dịch
+  // 08/12/2026 Lượt 4A: danh mục bán hàng (tách rõ, không trùng tên)
+  nhom_san_pham: ["Nhóm sản phẩm", [["ten", "Tên", "chu"], ["cha_id", "Nhóm cha", "cha"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  thuong_hieu: ["Thương hiệu", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  xuat_xu: ["Xuất xứ", [["ten", "Tên quốc gia", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  don_vi_tinh: ["Đơn vị tính", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  nguon_don: ["Nguồn đơn hàng", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
+  hinh_thuc_tt: ["Hình thức thanh toán", [["ten", "Tên", "chu"], ["thu_tu", "Thứ tự", "so"], ["an", "Ẩn", "co"]]],
 };
 const KIEU = { chu: "Chữ 1 dòng", so: "Số", chu_dai: "Chữ nhiều dòng", hop_tich: "Ô tích", chon_1: "Chọn 1", chon_nhieu: "Chọn nhiều", nhan: "Nhãn (chỉ hiện chữ)", lien_ket: "Đường link", ngay_gio: "Ngày giờ", ngay: "Ngày" };
 const GIOI_TINH = { nam: "Nam", nu: "Nữ", khac: "Khác" };
@@ -2598,7 +2605,7 @@ function bangTruongHeThong() {
 function caiDatDanhMuc(ma) {
   const [, truong] = DM[ma];
   const ds = S.ch[ma], sua = co("cai_dat_crm", "sua");
-  const hien = (x, [f, , kieu]) => kieu === "nguon_cha" ? (x[f] ? tenNguon(x[f]) : "") : kieu === "co" ? (x[f] ? "✓" : "") : kieu === "mau" ? h("span", { class: "nhan-gd", style: `background:${x[f]}` }, x[f]) : kieu === "kieu" ? KIEU[x[f]] : kieu === "ds" ? (x[f] || []).join(", ") : kieu === "bo_phan" ? (x[f] ? tenPhong(x[f]) : "Dùng chung") : x[f];
+  const hien = (x, [f, , kieu]) => kieu === "nguon_cha" ? (x[f] ? tenNguon(x[f]) : "") : kieu === "cha" ? (x[f] ? (timTheoId(S.ch[ma], x[f]) || {}).ten || "" : "") : kieu === "co" ? (x[f] ? "✓" : "") : kieu === "mau" ? h("span", { class: "nhan-gd", style: `background:${x[f]}` }, x[f]) : kieu === "kieu" ? KIEU[x[f]] : kieu === "ds" ? (x[f] || []).join(", ") : kieu === "bo_phan" ? (x[f] ? tenPhong(x[f]) : "Dùng chung") : x[f];
   return [ma === "truong_rieng" ? bangTruongHeThong() : null, h("div", { class: "thanh-loc" }, h("div", { style: "flex:1" }, ma === "truong_rieng" ? h("span", { class: "nho" }, "Trường tự tạo. Xoá trường = ẩn đi (dữ liệu khách cũ vẫn giữ).") : null), sua ? h("button", { class: "nut chinh", onclick: () => formDanhMuc(ma) }, "+ Thêm") : null),
     h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {}, truong.map(([, t]) => h("th", {}, t)), h("th", {}))),
       h("tbody", {}, ds.map((x) => h("tr", { onclick: sua ? () => formDanhMuc(ma, x) : null }, truong.map((t) => h("td", { style: t[2] === "chu_dai" ? "white-space:normal;max-width:360px" : "" }, hien(x, t))),
@@ -2617,6 +2624,7 @@ async function formDanhMuc(ma, x) {
     else if (kieu === "so_trong") e = h("input", { type: "number", min: 1, value: x[f] ?? "", placeholder: "Để trống = không nhắc" });
     else if (kieu === "ma") e = h("input", { value: x[f] || "(tự sinh từ tên, không đổi được)", disabled: true });
     else if (kieu === "nguon_cha") e = chonCay(S.ch.nguon, x[f], "— (không có)", x.id ? conChau(S.ch.nguon, x.id) : null);
+    else if (kieu === "cha") e = chonCay(S.ch[ma], x[f], "— (không có)", x.id ? conChau(S.ch[ma], x.id) : null);
     else if (kieu === "bo_phan") e = chonCay(S.ch.bo_phan || [], x[f], "— Dùng chung (mọi phòng ban) —");
     else if (kieu === "chu_dai") e = h("textarea", { rows: 4 }, x[f] || "");
     else if (kieu === "ds") e = h("textarea", { rows: 4 }, (x[f] || []).join("\n"));
@@ -2629,7 +2637,7 @@ async function formDanhMuc(ma, x) {
     const d = {};
     for (const [f, [e, kieu]] of Object.entries(o)) {
       if (kieu === "ma") continue;
-      d[f] = kieu === "co" ? e.checked : kieu === "so" ? +e.value : kieu === "so_trong" || kieu === "nguon_cha" || kieu === "bo_phan" ? (e.value ? +e.value : null) : kieu === "ds" ? e.value.split("\n").map((s) => s.trim()).filter(Boolean) : e.value;
+      d[f] = kieu === "co" ? e.checked : kieu === "so" ? +e.value : kieu === "so_trong" || kieu === "nguon_cha" || kieu === "cha" || kieu === "bo_phan" ? (e.value ? +e.value : null) : kieu === "ds" ? e.value.split("\n").map((s) => s.trim()).filter(Boolean) : e.value;
     }
     await thu(() => x.id ? api("PUT", `/api/cai-dat/${ma}/${x.id}`, d) : api("POST", `/api/cai-dat/${ma}`, d));
     thongBao("Đã lưu"); await napCauHinh(); chay();
@@ -3833,6 +3841,7 @@ async function chay() {
     }
     if (p[0] === "co-hoi" && p[1]) return await trangCoHoi(+p[1]);  // 07/12/2026 Lượt 3B
     if (p[0] === "co-hoi") return await trangDsCoHoi();  // 07/12/2026 Lượt 3D
+    if (p[0] === "san-pham") return p[1] === "them" ? await trangFormSanPham(null) : p[1] ? await trangFormSanPham(+p[1]) : await trangSanPham();  // 08/12/2026 Lượt 4A
     if (p[0] === "hanh-trinh") return await trangHanhTrinh();
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);
     if (p[0] === "sap-co") return trangSapCo(p[1]);

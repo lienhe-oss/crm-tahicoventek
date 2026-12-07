@@ -530,3 +530,11 @@ table.bang { width: 100%; border-collapse: collapse; }
 .nut-nhan { margin-top: 6px; width: 100%; }  /* 07/12/2026 Lượt 3C */
 .hang-ngay { display: inline-flex; gap: 4px; align-items: center; }  /* 07/12/2026 Lượt 3D */
 .khoi-tu-them { border: 1px solid var(--vien); border-radius: 8px; padding: 10px; display: grid; gap: 8px; }  /* 07/12/2026 Lượt 3F */
+
+/* 08/12/2026 Lượt 4A: sản phẩm */
+.anh-sp { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--vien, #e2e8f0); display: inline-flex; align-items: center; justify-content: center; background: var(--nen); }
+.anh-sp.trong-anh { font-size: 20px; opacity: .55; }
+.anh-sp.to { width: 100%; max-width: 280px; height: auto; aspect-ratio: 1; font-size: 48px; }
+.bang-sp td.o-anh { width: 52px; padding-right: 0; }
+.bang-sp .o-ten-sp { white-space: normal; min-width: 220px; max-width: 420px; }
+.bang-sp .mo-ta-sp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
