@@ -9,7 +9,8 @@ GOC = Path(__file__).resolve().parent.parent
 THU_MUC_DU_LIEU = Path(os.environ.get("CRM_DATA", GOC / "du_lieu"))
 THU_MUC_DU_LIEU.mkdir(parents=True, exist_ok=True)
 
-DB_URL = os.environ.get("CRM_DB") or f"sqlite:///{(THU_MUC_DU_LIEU / 'crm.db').as_posix()}"
+# 09/12/2026: CRM_DB_EP (chỉ dùng khi thử) ép mọi test chạy trên CSDL khác (vd PostgreSQL) dù test tự đặt CRM_DB = SQLite tạm.
+DB_URL = os.environ.get("CRM_DB_EP") or os.environ.get("CRM_DB") or f"sqlite:///{(THU_MUC_DU_LIEU / 'crm.db').as_posix()}"
 
 # Phiên đăng nhập giữ 12 giờ (1 ca làm việc), hết thì đăng nhập lại.
 PHIEN_GIO = int(os.environ.get("CRM_PHIEN_GIO", "12"))

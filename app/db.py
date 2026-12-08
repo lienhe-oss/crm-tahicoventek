@@ -31,7 +31,9 @@ def _tao_engine(url: str):
             conn.exec_driver_sql("BEGIN")
 
         return eng
-    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10)
+    # 09/12/2026: PostgreSQL trả giờ theo múi giờ máy (máy chủ = giờ VN) -> lệch cách SQLite (luôn UTC) mà code + test dựa vào
+    # (chạy thử trên PostgreSQL: 3 test công việc sai giờ). Ép mọi kết nối dùng UTC; đổi sang giờ VN chỉ ở chỗ hiển thị như cũ.
+    return create_engine(url, pool_pre_ping=True, pool_size=10, max_overflow=10, connect_args={"options": "-c timezone=UTC"})
 
 
 engine = _tao_engine(config.DB_URL)
