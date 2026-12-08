@@ -229,7 +229,9 @@ def main():
         "khach_hang": ["truy_cap", "them", "sua"], "cong_viec": ["truy_cap", "them", "sua"], "du_an": ["truy_cap"],
         "chien_dich": ["truy_cap"], "co_hoi": ["truy_cap", "them", "sua"],
         # 08/12/2026 Lượt 4A: nhóm Nhân viên kinh doanh có thêm quyền bán hàng -> nhóm Nhân sự cũng cần để "lớn hơn hoặc bằng"
-        "san_pham": ["truy_cap"], "bao_gia": ["truy_cap", "them", "sua", "xoa"], "don_hang": ["truy_cap", "them", "sua"]}}).json()["id"]
+        "san_pham": ["truy_cap"], "bao_gia": ["truy_cap", "them", "sua", "xoa"], "don_hang": ["truy_cap", "them", "sua"],
+        # 08/12/2026 Lượt 5: nhóm Nhân viên kinh doanh có thêm quyền báo cáo -> nhóm Nhân sự cũng cần
+        "bao_cao_nhan_vien": ["truy_cap"], "bao_cao_cong_viec": ["truy_cap"], "bao_cao_telesales": ["truy_cap"], "muc_tieu": ["truy_cap"]}}).json()["id"]
     r = qt.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu", mat_khau=MK, nhap_lai_mat_khau=MK, nhom_quyen_id=ns_nhom))
     ns = vao("nhansu")
     kiem(ns.post("/api/nguoi-dung", json=dict(moi, ten_dang_nhap="nhansu2", mat_khau=MK, nhap_lai_mat_khau=MK,

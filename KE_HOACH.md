@@ -344,6 +344,29 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
     Có "Bằng chữ" (đọc số tiếng Việt: linh / mốt / lăm / tư). KHÔNG in giá mua / lợi nhuận. Hợp đồng là mẫu chung — điều khoản lấy ô Điều khoản của đơn.
   - Kiểm: `tests/test_mau_in_luot4f.py` + cả bộ; Edge 2 cỡ kiểm đọc số + nội dung hợp đồng, không lộ giá mua (ảnh 92–95).
 
+- [x] **08/12/2026 — Lượt 5A: nền báo cáo + Mục tiêu doanh số + Báo cáo Telesales → VERSION 0.7.0** (Claude). Đặc tả `DAC_TA_LUOT_5.md`
+  (Duy 08/12: "cứ gộp lại câu hỏi rồi làm lượt tiếp theo đi").
+  - Quyền mới nhóm "Thống kê KPI (Báo cáo)": 6 dòng báo cáo (Truy cập · Xem tất cả) + Báo cáo của phòng ban trực thuộc + Download báo cáo + Mục tiêu doanh số
+    (Truy cập · Sửa). Phạm vi: Xem tất cả -> cả công ty; phòng ban trực thuộc -> phòng mình + con; còn lại -> chỉ mình. Nâng cấp quyền mức 6 (1 lần).
+  - `app/bao_cao.py`: cách tính chung (đơn Đã duyệt / Hoàn thành theo ngày đặt; doanh số trước CK, doanh thu = tổng cộng, đã thu theo ngày phiếu thu),
+    kỳ thời gian, Excel chung; route chung `/api/bao-cao/{loai}` + `/chi-tiet` + `/xuat`.
+  - Bảng `muc_tieu` (người × năm × tháng): `/api/muc-tieu` GET / PUT (chỉ ghi ô đổi, nhật ký); mục tiêu theo kỳ chia theo số ngày trùng tháng.
+  - Trao đổi khách: cuộc gọi có ô Kết quả (gọi được / không nghe máy) — cột `trao_doi.ket_qua_goi`.
+  - Báo cáo Telesales: lọc theo người / phòng ban, nguồn, nhóm, 4 mốc thời gian; bảng Gọi điện · Lịch hẹn (= công việc gắn khách) · Đơn hàng (số + %), dòng Tổng,
+    phễu; bấm số -> danh sách khách; tải Excel theo quyền.
+  - Giao diện: `static/bao_cao.js` (tab Báo cáo, biểu đồ SVG tự vẽ: đường / cột / thanh, rê chuột thấy số, màu theo bảng màu đã kiểm mù màu, nền tối riêng).
+  - Kiểm: `tests/test_bao_cao_luot5a.py` + cả bộ; Edge 2 cỡ bằng `tests/thu_giao_dien_luot5.py` (bộ riêng Lượt 5, ảnh 100–106).
+
+- [x] **08/12/2026 — Lượt 5B: Báo cáo Khách hàng → VERSION 0.7.1** (Claude; commit chung với 5A). Đặc tả `DAC_TA_LUOT_5.md` mục 5B.
+  - `app/bao_cao_khach.py`, 5 kiểu: Tổng quan (tăng trưởng theo ngày / tháng, theo MQH, ma trận nhân viên / phòng ban × MQH, bấm ô -> danh sách) ·
+    Tỷ lệ chuyển đổi (phễu 5 bước cho khách mới: nguồn -> ghi chú / cuộc gọi -> công việc / cơ hội -> báo giá / đơn -> doanh thu theo nguồn) ·
+    Chân dung (nguồn / nhóm / loại / tỉnh: số + doanh thu; giới tính; độ tuổi khách cá nhân; chiến dịch; tạo mới vs đã mua theo nhân viên) ·
+    Chu kỳ (mốc từ nhật ký đổi MQH; trung bình ngày + bảng cohort ngày / tuần tạo × ngày 1…N, % cộng dồn) ·
+    Thời gian mua hàng (đã mua: doanh thu + số đơn trong kỳ, lần đầu / gần nhất; chưa mua). Tải Excel mỗi kiểu.
+  - Kiểm: `tests/test_bao_cao_khach_luot5b.py` + cả bộ; Edge 2 cỡ (ảnh 107–111).
+
+- [x] **08/12/2026 Lượt 5C (bản 0.7.2) — Báo cáo Phòng ban + Nhân viên.** `app/bao_cao_nv.py`: Phòng ban (tổng quan: mục tiêu / doanh số / doanh thu / đã thu, cột theo nhân viên, kỳ này so kỳ trước; thống kê tổng hợp: KH phụ trách, tìm mới, ghi chú, cuộc gọi, công việc, báo giá, đơn, doanh thu, đã thu; khách tạo mới) và Nhân viên (tổng quan + 12 tháng; báo cáo công việc kế hoạch / phát sinh + khách được chăm sóc; tổng hợp; khách mới). Phạm vi theo quyền như 5A (chọn người ngoài phạm vi -> 403). Giao diện trong `static/bao_cao.js`, bấm tên người ở phòng ban -> báo cáo người đó. Test `tests/test_bao_cao_nv_luot5c.py`; Edge 2 cỡ (bước 112–115 + nhân viên chỉ chọn được chính mình). Sửa `tests/test_khach.py`: nhóm thử "Nhân sự" thêm quyền báo cáo vì nhóm Nhân viên kinh doanh mặc định đã có.
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

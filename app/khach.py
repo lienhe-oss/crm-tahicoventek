@@ -576,7 +576,7 @@ def them_ma_kenh(s: Session, nd: NguoiDangDung, k: KhachHang, kenh: str, ma: str
 
 
 def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, loai: str = "ghi_chu",
-                  nhac: list | None = None) -> TraoDoi:
+                  nhac: list | None = None, ket_qua_goi: str | None = None) -> TraoDoi:
     # Ai thấy khách thì ghi trao đổi được (kể cả người liên quan).
     if loai not in ("ghi_chu", "cuoc_goi"):
         raise HTTPException(400, "Loại trao đổi không hợp lệ.")
@@ -597,8 +597,15 @@ def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, lo
                                                                  ThanhVien.nguoi_dung_id.in_(ids))))
         if set(ids) - co:
             raise HTTPException(400, "Người được nhắc không thuộc công ty này.")
+    # 08/12/2026 Lượt 5A: cuộc gọi ghi kết quả (gọi được / không nghe máy) cho báo cáo Telesales.
+    if loai == "cuoc_goi":
+        if ket_qua_goi not in (None, "", "duoc", "nho"):
+            raise HTTPException(400, "Kết quả cuộc gọi không hợp lệ.")
+        ket_qua_goi = ket_qua_goi or None
+    else:
+        ket_qua_goi = None
     td = TraoDoi(cong_ty_id=k.cong_ty_id, khach_id=k.id, nguoi_dung_id=nd.nguoi.id, loai=loai, noi_dung=noi_dung,
-                 nhac=ids or None)
+                 nhac=ids or None, ket_qua_goi=ket_qua_goi)
     s.add(td)
     k.lien_he_cuoi = bay_gio()
     k.so_tuong_tac = (k.so_tuong_tac or 0) + 1

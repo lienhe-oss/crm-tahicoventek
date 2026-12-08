@@ -319,6 +319,8 @@ class TraoDoi(Base):
     ghim_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ghim_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
     nhac: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # 08/12/2026 Lượt 5A: kết quả cuộc gọi ("duoc" = gọi được / "nho" = không nghe máy) cho báo cáo Telesales; None = cuộc gọi cũ chưa ghi.
+    ket_qua_goi: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
 
 class NhatKy(Base):
@@ -1021,3 +1023,18 @@ class PhapNhan(Base):
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
 
+
+
+# ================================================================ 08/12/2026 Lượt 5A: mục tiêu doanh số (KPI nhẹ)
+class MucTieu(Base):
+    """Mục tiêu doanh thu 1 người trong 1 tháng (đồng). Mục tiêu phòng ban = tổng người trong phòng."""
+    __tablename__ = "muc_tieu"
+    __table_args__ = (UniqueConstraint("cong_ty_id", "nguoi_dung_id", "nam", "thang"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    nam: Mapped[int] = mapped_column(Integer)
+    thang: Mapped[int] = mapped_column(Integer)
+    so_tien: Mapped[int] = mapped_column(BigInteger, default=0)
+    sua_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)

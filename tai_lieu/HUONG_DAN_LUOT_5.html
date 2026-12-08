@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 5: BÁO CÁO, TRANG CHỦ, THÔNG BÁO</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:0 auto;padding:24px 18px 60px;line-height:1.6;color:#1e293b;background:#f8fafc}
+h1{color:#0f766e;border-bottom:3px solid #0f766e;padding-bottom:6px}h2{color:#0f766e;margin-top:36px;border-bottom:1px solid #cbd5e1;padding-bottom:4px}
+h3{margin-top:24px}a{color:#0f766e}code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+blockquote{margin:12px 0;padding:8px 14px;background:#ecfdf5;border-left:4px solid #0f766e;border-radius:4px}
+table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
+li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
+.muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-89252239">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 5: BÁO CÁO, TRANG CHỦ, THÔNG BÁO</h1>
+<blockquote>Bản 0.7.2 · cập nhật 08/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot5/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 5 đang làm: đã có <b>Báo cáo Khách hàng</b>, <b>Phòng ban</b>, <b>Nhân viên</b>, <b>Telesales</b>, <b>Mục tiêu doanh số</b>, ghi <b>kết quả cuộc gọi</b>.</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Menu Báo cáo</a></li><li><a href="#m-2">2. Báo cáo Khách hàng</a></li><li><a href="#m-3">3. Báo cáo Phòng ban và Nhân viên</a></li><li><a href="#m-4">4. Báo cáo Telesales</a></li><li><a href="#m-5">5. Mục tiêu doanh số</a></li><li><a href="#m-6">6. ⚙ Quyền báo cáo</a></li></ul></nav>
+<hr>
+<h2 id="m-1">1. Menu Báo cáo</h2>
+<p>Menu trái <b>Báo cáo</b> mở thanh tab ngang, mỗi tab 1 báo cáo. Ai thấy tab nào là theo <b>nhóm quyền</b> (mục 6).</p>
+<h3 id="m-97232079">Cách tính số (giống nhau ở mọi báo cáo)</h3>
+<ul><li>
+Chỉ tính đơn <b>Đã duyệt</b> hoặc <b>Đã hoàn thành</b> (đơn chờ duyệt, đã huỷ không tính), theo <b>ngày đặt</b> của đơn.
+</li><li>
+<b>Doanh số</b> = số lượng × đơn giá (trước chiết khấu). <b>Doanh thu</b> = tổng cộng đơn (khách phải trả: đã trừ chiết khấu, gồm VAT, phí).
+</li><li>
+<b>Đã thu</b> = phiếu thu còn hiệu lực. <b>Công nợ</b> = doanh thu − đã thu.
+</li><li>
+Đơn tính cho <b>người thực hiện</b>; khách tính cho <b>người phụ trách</b> hiện tại.
+</li><li>
+Thời gian mặc định: <b>Tháng này</b>. Chọn <b>Khoảng ngày…</b> thì hiện 2 ô ngày (từ → đến).
+</li><li>
+Mọi số tiền là đồng, không số lẻ. Báo cáo <b>không bao giờ</b> hiện giá mua / lợi nhuận.
+</li></ul>
+<h3 id="m-13119225">Biểu đồ</h3>
+<ul><li>
+Rê chuột lên biểu đồ để thấy số đúng từng điểm / từng cột.
+</li><li>
+Biểu đồ có từ 2 dãy số trở lên thì có chú thích màu ở trên.
+</li><li>
+Trên điện thoại, biểu đồ rộng có thể kéo ngang.
+</li></ul>
+<h2 id="m-2">2. Báo cáo Khách hàng</h2>
+<p>Thanh lọc: <b>Thời gian tạo KH</b> (mặc định Tháng này; chọn <i>Mọi lúc</i> = mọi khách) · Người phụ trách · Nguồn khách · Nhóm khách · ⬇ Tải Excel. Hàng nút trên cùng chọn 5 kiểu báo cáo (như phần mềm cũ):</p>
+<h3 id="m-83859589">Tổng quan khách hàng</h3>
+<p><img src="anh/luot5/may_tinh_107_kh_tong_quan.png" alt="Tổng quan khách hàng" title="Tổng quan khách hàng" loading="lazy"></p>
+<ul><li>
+Ô <b>Tổng khách mới</b> · biểu đồ <b>Tăng trưởng</b> (số khách tạo mỗi ngày; kỳ dài hơn 2 tháng thì theo tháng) · <b>Khách theo mối quan hệ</b>.
+</li><li>
+<b>Phân bổ mối quan hệ của nhân viên / phòng ban</b>: bảng người (phòng) × mối quan hệ, mỗi ô số + %; dòng <b>Tổng cộng</b>.
+ Bấm số ở bảng nhân viên → danh sách khách của ô đó.
+</li></ul>
+<h3 id="m-32933794">Tỷ lệ chuyển đổi</h3>
+<p><img src="anh/luot5/may_tinh_108_kh_chuyen_doi.png" alt="Tỷ lệ chuyển đổi" title="Tỷ lệ chuyển đổi" loading="lazy"></p>
+<p>Phễu 5 bước cho <b>khách mới tạo trong kỳ</b> (tương tác / đơn tính mọi lúc sau khi tạo khách, để thấy khách mới đã đi tới đâu):</p>
+<ol><li>
+<b>Khách hàng mới</b> — chia theo nguồn.
+</li><li>
+<b>Tương tác</b> — khách có ghi chú / cuộc gọi (dòng hệ thống không tính).
+</li><li>
+<b>Hoạt động</b> — khách có công việc (không tính việc huỷ) hoặc có cơ hội trong chiến dịch.
+</li><li>
+<b>Đơn hàng</b> — số báo giá, số đơn, số khách mua, bình quân đơn / khách.
+</li><li>
+<b>Doanh thu</b> — tổng + chia theo nguồn khách, kèm đã thu.
+</li></ol>
+<h3 id="m-27736628">Chân dung khách hàng</h3>
+<p><img src="anh/luot5/may_tinh_109_kh_chan_dung.png" alt="Chân dung khách hàng" title="Chân dung khách hàng" loading="lazy"></p>
+<ul><li>
+<b>Số lượng</b> = khách tạo trong kỳ; <b>Doanh thu</b> = đơn đặt trong kỳ (của mọi khách bạn được xem), chia theo đặc điểm khách.
+</li><li>
+Theo nguồn · nhóm · loại khách · tỉnh / thành (top 10) · giới tính · <b>độ tuổi</b> (chỉ khách cá nhân có ngày sinh) · chiến dịch ·
+ <b>khách tạo mới và khách đã mua</b> theo nhân viên.
+</li></ul>
+<h3 id="m-22973635">Chu kỳ khách hàng</h3>
+<p><img src="anh/luot5/may_tinh_110_kh_chu_ky.png" alt="Chu kỳ khách hàng" title="Chu kỳ khách hàng" loading="lazy"></p>
+<p>Trả lời câu hỏi "<b>khách mất bao lâu để sang mối quan hệ X?</b>":</p>
+<ul><li>
+Chọn <b>Cho đến khi đổi sang</b> (mối quan hệ đích) + <b>Giám sát (ngày)</b> (1–90) → <b>Xem</b>.
+</li><li>
+Câu tóm tắt: trung bình bao nhiêu ngày, bao nhiêu khách đã chuyển.
+</li><li>
+Bảng: mỗi dòng = ngày tạo (kỳ dài hơn 31 ngày thì theo tuần); cột Ngày 1…N = <b>% khách của dòng đó đã chuyển tới ngày ấy</b> (cộng dồn, ô càng đậm càng nhiều).
+ Ô trống = chưa tới ngày đó.
+</li><li>
+Mốc chuyển lấy từ <b>nhật ký đổi mối quan hệ</b> (đổi tay, đổi hàng loạt, luật tự đổi). Khách tạo ra đã ở mối quan hệ đó = 0 ngày.
+</li></ul>
+<h3 id="m-77463346">Thời gian mua hàng</h3>
+<p><img src="anh/luot5/may_tinh_111_kh_mua_hang.png" alt="Thời gian mua hàng" title="Thời gian mua hàng" loading="lazy"></p>
+<ul><li>
+<b>Đã mua</b> (mặc định): khách có đơn đặt trong kỳ — nguồn, nhóm, người phụ trách, <b>doanh thu</b> + <b>số đơn trong kỳ</b>, <b>mua lần đầu</b> / <b>gần nhất</b> (mọi lúc).
+ Sắp doanh thu cao trước; dòng Tổng cộng. Bảng hiện tối đa 1.000 khách, tải Excel để có đủ.
+</li><li>
+<b>Chưa mua</b>: khách tạo trong kỳ chưa có đơn nào — danh sách để gọi lại.
+</li></ul>
+<h2 id="m-3">3. Báo cáo Phòng ban và Nhân viên</h2>
+<h3 id="m-77281409">Phòng ban</h3>
+<p><img src="anh/luot5/may_tinh_112_phong_ban.png" alt="Tổng quan phòng ban" title="Tổng quan phòng ban" loading="lazy"></p>
+<p>Thanh lọc: <b>Phòng ban</b> (mặc định <i>Tất cả</i> trong phạm vi bạn được xem; chọn 1 phòng thì gồm cả phòng con) · <b>Thời gian</b> · ⬇ Tải Excel.</p>
+<ul><li>
+<b>Tổng quan phòng ban</b>: 4 ô <b>Mục tiêu</b> (tổng mục tiêu người trong phòng, chia theo số ngày của kỳ) · <b>Doanh số</b> · <b>Doanh thu</b> (kèm % đạt mục tiêu) · <b>Đã thu</b>.
+ Biểu đồ cột từng nhân viên (mục tiêu / doanh số / doanh thu / đã thu); biểu đồ <b>kỳ này so với kỳ trước</b> (cùng số ngày, chỉ khi kỳ ≤ 2 tháng);
+ bảng nhân viên — <b>bấm tên</b> để mở báo cáo Nhân viên của người đó.
+</li><li>
+<b>Thống kê tổng hợp</b>: mỗi người 1 dòng.
+</li></ul>
+<p><img src="anh/luot5/may_tinh_113_tong_hop.png" alt="Thống kê tổng hợp" title="Thống kê tổng hợp" loading="lazy"></p>
+<table><thead><tr><th>Cột</th><th>Nghĩa</th></tr></thead><tbody><tr><td>KH phụ trách</td><td>Số khách người đó đang phụ trách (hiện tại, không theo kỳ)</td></tr><tr><td>Tìm mới</td><td>Khách người đó <b>tạo</b> trong kỳ</td></tr><tr><td>Ghi chú · Cuộc gọi</td><td>Trao đổi người đó ghi trong kỳ</td></tr><tr><td>Công việc</td><td>Việc người đó thực hiện, có hạn trong kỳ (không tính việc huỷ)</td></tr><tr><td>Báo giá · Đơn hàng · Doanh thu · Đã thu</td><td>Theo người thực hiện, trong kỳ</td></tr></tbody></table>
+<ul><li>
+<b>Khách hàng tạo mới</b>: khách tạo trong kỳ mà người phụ trách thuộc phòng — theo nguồn và theo ngày.
+</li></ul>
+<h3 id="m-73544869">Nhân viên</h3>
+<p><img src="anh/luot5/dien_thoai_114_nhan_vien.png" alt="Tổng quan nhân viên" title="Tổng quan nhân viên" loading="lazy"></p>
+<p>Chọn <b>Nhân viên</b> (chỉ có người trong phạm vi bạn được xem; nhân viên thường chỉ thấy chính mình) + <b>Thời gian</b>.</p>
+<ul><li>
+<b>Tổng quan nhân viên</b>: 4 ô như phòng ban + biểu đồ <b>mục tiêu và doanh thu 12 tháng</b> của năm.
+</li><li>
+<b>Báo cáo công việc</b>:
+<ul><li>
+<b>Kế hoạch</b> = việc đã tạo <b>trước ngày đầu kỳ</b> và có hạn trong kỳ (việc đã lên kế hoạch).
+</li><li>
+<b>Phát sinh</b> = việc tạo trong kỳ.
+</li><li>
+Mỗi bảng có % đã hoàn thành (không tính việc huỷ); hạn đỏ = chậm tiến độ. Bấm tên việc / khách để mở.
+</li><li>
+<b>Khách được chăm sóc</b>: số khách có ghi chú / cuộc gọi của người đó trong kỳ, chia theo mối quan hệ.
+</li><li>
+Báo cáo công việc cần chọn kỳ cụ thể (không dùng <i>Mọi lúc</i>).
+</li></ul>
+</li></ul>
+<p><img src="anh/luot5/may_tinh_115_nhan_vien_cong_viec.png" alt="Báo cáo công việc" title="Báo cáo công việc" loading="lazy"></p>
+<ul><li>
+<b>Thống kê tổng hợp</b> · <b>Khách hàng tạo mới</b>: như phòng ban, chỉ của 1 người.
+</li></ul>
+<h2 id="m-4">4. Báo cáo Telesales</h2>
+<p><img src="anh/luot5/may_tinh_101_telesales.png" alt="Báo cáo Telesales" title="Báo cáo Telesales" loading="lazy"></p>
+<p>Dùng để xem: với <b>khách mới tạo trong kỳ</b>, từng người đã gọi chưa → gọi được chưa → đã hẹn chưa → ra đơn chưa → thu tiền chưa.</p>
+<p><b>Thanh lọc</b> (1 hàng trên cùng):</p>
+<ul><li>
+<b>Báo cáo theo</b>: Người phụ trách (mặc định) hoặc Phòng ban.
+</li><li>
+<b>Người phụ trách</b> (có mục "Chưa phụ trách") · <b>Nguồn khách</b> · <b>Nhóm khách</b>.
+</li><li>
+<b>Thời gian tạo KH</b>: chọn những khách nào đưa vào báo cáo (mặc định Tháng này).
+</li><li>
+<b>Thời gian gọi điện</b> · <b>Thời gian có lịch hẹn</b> · <b>Thời gian tạo đơn</b>: mặc định <i>Mọi lúc</i>. Chọn kỳ thì chỉ đếm cuộc gọi / lịch hẹn / đơn trong kỳ đó.
+</li></ul>
+<p><b>Bảng</b> (mỗi ô có số + %):</p>
+<table><thead><tr><th>Cột</th><th>Nghĩa</th></tr></thead><tbody><tr><td>Khách hàng</td><td>Số khách tạo trong kỳ</td></tr><tr><td>Đã gọi</td><td>Khách có ít nhất 1 cuộc gọi (ghi ở Trao đổi, loại "Cuộc gọi")</td></tr><tr><td>Gọi được</td><td>Khách có ít nhất 1 cuộc gọi "Gọi được"</td></tr><tr><td>Gọi nhỡ</td><td>Khách đã gọi nhưng <b>chưa lần nào</b> gọi được</td></tr><tr><td>Chưa gọi</td><td>Khách chưa có cuộc gọi nào</td></tr><tr><td>Đã đặt lịch hẹn / Hoàn thành / Chưa có</td><td>Lịch hẹn = <b>công việc gắn khách</b> (việc đã huỷ không tính); Hoàn thành = việc đã xong</td></tr><tr><td>Đơn hàng · Giá trị · Đã thu · Công nợ</td><td>Đơn đã duyệt / hoàn thành của các khách này</td></tr><tr><td>Chưa có đơn hàng</td><td>Khách chưa có đơn nào</td></tr></tbody></table>
+<ul><li>
+Dòng <b>Tổng</b> cuối bảng. Khối <b>Phễu khách mới</b> ở trên: khách mới → đã gọi → gọi được → có lịch hẹn → có đơn.
+</li><li>
+<b>Bấm vào 1 số</b> → mở danh sách khách của ô đó; bấm tên khách để mở hồ sơ.
+</li></ul>
+<p><img src="anh/luot5/may_tinh_102_telesales_ds_khach.png" alt="Bấm số xem danh sách khách" title="Bấm số xem danh sách khách" loading="lazy"></p>
+<ul><li>
+<b>⬇ Tải Excel</b>: tải bảng (chỉ người có quyền "Download báo cáo").
+</li><li>
+Cuộc gọi cũ (trước bản này) chưa có kết quả: chỉ được tính vào <b>Đã gọi</b>, không vào Gọi được / Gọi nhỡ.
+</li></ul>
+<h3 id="m-64145145">Ghi kết quả cuộc gọi</h3>
+<p><img src="anh/luot5/may_tinh_100_cuoc_goi_ket_qua.png" alt="Cuộc gọi có kết quả" title="Cuộc gọi có kết quả" loading="lazy"></p>
+<p>Ở hồ sơ khách → tab <b>Trao đổi</b>: chọn loại <b>Cuộc gọi</b> thì hiện thêm ô <b>Gọi được / Không nghe máy</b>. Ghi đúng ô này thì báo cáo mới tách được gọi được / gọi nhỡ. (Sau này nối tổng đài OmiCall thì máy tự ghi.)</p>
+<h2 id="m-5">5. Mục tiêu doanh số</h2>
+<p><img src="anh/luot5/may_tinh_104_muc_tieu.png" alt="Mục tiêu doanh số" title="Mục tiêu doanh số" loading="lazy"></p>
+<ul><li>
+Tab <b>Mục tiêu doanh số</b>: bảng <b>nhân viên × 12 tháng</b> của 1 năm (chọn năm ở góc trái).
+</li><li>
+Mỗi ô: <b>mục tiêu doanh thu</b> của người đó trong tháng (gõ số, máy tự thêm dấu chấm). Dưới ô là <b>Thực</b>: doanh thu thật + % đạt (xanh khi đạt).
+</li><li>
+Cột <b>Cả năm</b> và dòng <b>Tổng</b> tự cộng. Biểu đồ trên cùng: mục tiêu và doanh thu thật của cả bảng theo tháng.
+</li><li>
+Sửa xong bấm <b>Lưu mục tiêu</b> (chỉ ô thay đổi được ghi, có nhật ký ai sửa).
+</li><li>
+<b>Mục tiêu phòng ban</b> = tổng mục tiêu người trong phòng (không đặt riêng).
+</li><li>
+Người được xem: người có quyền Sửa mục tiêu thấy cả công ty; Trưởng nhóm thấy người trong phòng; nhân viên chỉ thấy mục tiêu của mình (không sửa được).
+</li></ul>
+<p><img src="anh/luot5/dien_thoai_106_nhan_vien_muc_tieu.png" alt="Nhân viên xem mục tiêu" title="Nhân viên xem mục tiêu" loading="lazy"></p>
+<h2 id="m-6">6. ⚙ Quyền báo cáo</h2>
+<p>Cài đặt → <b>Phân quyền</b> → nhóm <b>Thống kê KPI (Báo cáo)</b>:</p>
+<table><thead><tr><th>Dòng</th><th>Ô</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td>Khách hàng · Phòng ban / Nhân viên · Sản phẩm · Chiến dịch · Công việc · Telesales</td><td>Truy cập · Xem tất cả</td><td>Có Truy cập thì thấy tab; <b>Xem tất cả</b> = số cả công ty</td></tr><tr><td>Báo cáo của phòng ban trực thuộc</td><td>Truy cập</td><td>Không có "Xem tất cả" nhưng tích ô này → thấy số của người trong phòng mình + phòng con</td></tr><tr><td>Download báo cáo</td><td>Truy cập</td><td>Hiện nút <b>Tải Excel</b></td></tr><tr><td>Mục tiêu doanh số</td><td>Truy cập · Chỉnh sửa</td><td>Xem / đặt mục tiêu</td></tr></tbody></table>
+<p>Không có "Xem tất cả" và không có "phòng ban trực thuộc" → <b>chỉ thấy số của chính mình</b>.</p>
+<p><img src="anh/luot5/may_tinh_105_nhan_vien_telesales.png" alt="Nhân viên chỉ thấy số của mình" title="Nhân viên chỉ thấy số của mình" loading="lazy"></p>
+<p>Nhóm mặc định (Quản trị sửa được):</p>
+<ul><li>
+<b>Ban Giám Đốc</b>, <b>Sales Admin</b>: mọi báo cáo, xem tất cả, tải Excel, đặt mục tiêu.
+</li><li>
+<b>Trưởng nhóm kinh doanh</b>: mọi báo cáo, số của phòng mình + phòng con; xem mục tiêu.
+</li><li>
+<b>Nhân viên kinh doanh</b>: Phòng ban / Nhân viên, Công việc, Telesales — số của mình; xem mục tiêu của mình.
+</li><li>
+<b>Kế toán</b>: Khách hàng, Phòng ban / Nhân viên, Sản phẩm (xem tất cả), tải Excel, xem mục tiêu.
+</li><li>
+Máy chủ cũ cập nhật bản này: nhóm mặc định tự được thêm các dòng trên <b>1 lần</b>; dòng Quản trị đã tự sửa giữ nguyên.
+</li></ul></body></html>

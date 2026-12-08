@@ -119,7 +119,7 @@ function khung(menuDang, tieuDe, tabs, noiDung) {
   const cts = S.toi.cong_ty || [];
   app.replaceChildren(h("div", { class: "khung" },
     h("nav", { class: "menu", "aria-label": "Menu chính" },
-      MENU.filter(([ma]) => ma !== "viec" || co("cong_viec")).map(([ma, ten, link]) => [ma, ten, ma === "marketing" && co("chien_dich") ? "#/chien-dich" : ma === "marketing" && co("co_hoi") ? "#/co-hoi" : ma === "ban" ? linkBan() : link]).map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
+      MENU.filter(([ma]) => ma !== "viec" || co("cong_viec")).map(([ma, ten, link]) => [ma, ten, ma === "marketing" && co("chien_dich") ? "#/chien-dich" : ma === "marketing" && co("co_hoi") ? "#/co-hoi" : ma === "ban" ? linkBan() : ma === "bao_cao" ? linkBaoCao() : link]).map(([ma, ten, link]) => h("a", { href: link, class: (ma === menuDang ? "dang " : "") + (link.includes("sap-co") ? "sap-co" : "") }, bieuTuong(ma), ten)),
       h("div", { class: "gian" }),
       tabCaiDatDuoc().length ? h("a", { href: "#/cai-dat", class: menuDang === "cai_dat" ? "dang" : "" }, bieuTuong("cai_dat"), "Cài đặt") : null),
     h("div", { class: "than" },
@@ -939,7 +939,10 @@ async function tabTraoDoi(k) {
   if (!S.locTd || S.locTd.id !== k.id) S.locTd = { id: k.id, nguoi: "", loai: "" };
   const L = S.locTd;
   const o = h("textarea", { placeholder: "Ghi chăm sóc, kết quả gọi, hẹn… Gõ @ hoặc chọn \"@ Nhắc tên\" để nhắc đồng nghiệp" });
-  const loai = h("select", {}, h("option", { value: "ghi_chu" }, "Ghi chú"), h("option", { value: "cuoc_goi" }, "Cuộc gọi"));
+  const loai = h("select", { "aria-label": "Loại trao đổi" }, h("option", { value: "ghi_chu" }, "Ghi chú"), h("option", { value: "cuoc_goi" }, "Cuộc gọi"));
+  // 08/12/2026 Lượt 5A: cuộc gọi ghi kết quả (cho báo cáo Telesales: gọi được / gọi nhỡ).
+  const kqGoi = h("select", { "aria-label": "Kết quả cuộc gọi", style: "display:none" }, h("option", { value: "duoc" }, "Gọi được"), h("option", { value: "nho" }, "Không nghe máy"));
+  loai.onchange = () => { kqGoi.style.display = loai.value === "cuoc_goi" ? "" : "none"; };
   const mau = chon(S.ch.mau_trao_doi, "", "Chèn khung mẫu…");
   mau.onchange = () => { const m = timTheoId(S.ch.mau_trao_doi, +mau.value); if (m) { o.value = (o.value ? o.value + "\n" : "") + m.noi_dung; o.focus(); } mau.value = ""; };
   const nguoiNhac = dangDung(S.ch.nguoi_dung).filter((u) => u.id !== S.toi.id);
@@ -948,7 +951,7 @@ async function tabTraoDoi(k) {
   const gui = async () => {
     if (!o.value.trim()) return;
     const nhac = nguoiNhac.filter((u) => o.value.includes("@" + u.ho_ten)).map((u) => u.id);
-    await thu(() => api("POST", `/api/khach/${k.id}/trao-doi`, { noi_dung: o.value, loai: loai.value, nhac }));
+    await thu(() => api("POST", `/api/khach/${k.id}/trao-doi`, { noi_dung: o.value, loai: loai.value, nhac, ket_qua_goi: loai.value === "cuoc_goi" ? kqGoi.value : null }));
     chay();
   };
   o.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) gui(); });
@@ -965,7 +968,7 @@ async function tabTraoDoi(k) {
     vungDs.replaceChildren(...(ds.length ? ds.map((t) => h("div", { class: "td " + (t.loai === "he_thong" ? "he-thong " : "") + (t.ghim ? "ghim" : "") },
       h("div", { class: "anh" }, (t.nguoi || "?").trim().slice(0, 1).toUpperCase()),
       h("div", {},
-        h("div", { class: "dau-td" }, h("span", {}, h("b", {}, t.nguoi), " ", h("span", { class: "nho" }, ngayGio(t.tao_luc), t.loai === "cuoc_goi" ? " · Cuộc gọi" : "")),
+        h("div", { class: "dau-td" }, h("span", {}, h("b", {}, t.nguoi), " ", h("span", { class: "nho" }, ngayGio(t.tao_luc), t.loai === "cuoc_goi" ? " · Cuộc gọi" + (t.ket_qua_goi === "duoc" ? " (gọi được)" : t.ket_qua_goi === "nho" ? " (không nghe máy)" : "") : "")),
           k.sua_duoc ? h("button", { class: "nut-ghim" + (t.ghim ? " dang" : ""), title: t.ghim ? "Bỏ ghim" : "Ghim lên đầu", onclick: async () => {
             await thu(() => api("POST", `/api/khach/${k.id}/trao-doi/${t.id}/ghim`, { ghim: !t.ghim })); thongBao(t.ghim ? "Đã bỏ ghim" : "Đã ghim lên đầu"); ve();
           } }, t.ghim ? "📌 Bỏ ghim" : "📌 Ghim") : null),
@@ -977,7 +980,7 @@ async function tabTraoDoi(k) {
   locNguoi.onchange = () => { L.nguoi = locNguoi.value; ve(); };
   locLoai.onchange = () => { L.loai = locLoai.value; ve(); };
   await ve();
-  return h("div", {}, h("div", { class: "soan" }, o, h("div", { class: "hang" }, loai, mau, nhacTen, h("span", { class: "nho", style: "flex:1" }, "Ctrl + Enter để gửi"), h("button", { class: "nut chinh", onclick: gui }, "Gửi"))),
+  return h("div", {}, h("div", { class: "soan" }, o, h("div", { class: "hang" }, loai, kqGoi, mau, nhacTen, h("span", { class: "nho", style: "flex:1" }, "Ctrl + Enter để gửi"), h("button", { class: "nut chinh", onclick: gui }, "Gửi"))),
     h("div", { class: "loc-td" }, h("span", { class: "nho" }, "Xem:"), locNguoi, locLoai), vungDs);
 }
 
@@ -3908,6 +3911,7 @@ async function chayTrang(luot) {
     if (p[0] === "bao-gia") return p[1] === "them" ? await trangFormBaoGia(null, null, +p[2] || null) : p[1] === "sao-chep" ? await trangFormBaoGia(null, +p[2])  // 08/12/2026 Lượt 4D
       : p[1] === "sua" ? await trangFormBaoGia(+p[2]) : p[1] ? await trangChiTietBaoGia(+p[1]) : await trangBaoGia();
     if (p[0] === "san-pham") return p[1] === "them" ? await trangFormSanPham(null) : p[1] ? await trangFormSanPham(+p[1]) : await trangSanPham();  // 08/12/2026 Lượt 4A
+    if (p[0] === "bao-cao") return await trangBaoCao(p[1], p[2]);  // 08/12/2026 Lượt 5
     if (p[0] === "hanh-trinh") return await trangHanhTrinh();
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);
     if (p[0] === "sap-co") return trangSapCo(p[1]);

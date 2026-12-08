@@ -107,10 +107,13 @@ def bo_sung_luot_2(s: Session):
 
 # 06/12/2026 Lượt 2E: mức nâng cấp quyền mặc định. Mỗi mức = 1 lần thêm dòng quyền MỚI cho nhóm mặc định (theo tên) chưa có dòng đó;
 # đã áp thì ghi CongTy.muc_nang_cap, không áp lại (Quản trị bỏ quyền đi rồi thì không bị thêm lại khi khởi động).
-MUC_NANG_CAP = 5
+MUC_NANG_CAP = 6
 NANG_CAP_QUYEN = {2: ("du_an",), 4: ("chien_dich", "co_hoi"),  # 07/12/2026 Lượt 3A: mức 4 = chiến dịch + cơ hội
                   5: ("san_pham", "download_san_pham", "bao_gia", "don_hang", "download_don_hang", "loi_nhuan_don",
-                      "don_hang_phong_ban", "bao_gia_phong_ban")}  # 08/12/2026 Lượt 4A: bán hàng
+                      "don_hang_phong_ban", "bao_gia_phong_ban"),  # 08/12/2026 Lượt 4A: bán hàng
+                  # 08/12/2026 Lượt 5A: báo cáo. bao_cao_khach có từ trước -> nhóm đã có dòng này giữ nguyên ô Quản trị đã tích.
+                  6: ("bao_cao_khach", "bao_cao_nhan_vien", "bao_cao_san_pham", "bao_cao_chien_dich", "bao_cao_cong_viec",
+                      "bao_cao_telesales", "bao_cao_phong_ban", "download_bao_cao", "muc_tieu")}
 
 # 08/12/2026 Lượt 4A: danh mục bán hàng mặc định (Quản trị sửa ở Cài đặt). Xuất xứ = quốc gia; HTTT không trùng nghĩa.
 DM_BAN_HANG = {

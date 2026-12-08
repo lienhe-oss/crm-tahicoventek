@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -625,14 +625,14 @@ def ds_trao_doi(kid: int, nguoi_dung_id: int | None = None, loai: str = "", nd=D
     return [{"id": t.id, "loai": t.loai, "noi_dung": t.noi_dung, "nguoi": ten.get(t.nguoi_dung_id, "Hệ thống"),
              "nguoi_dung_id": t.nguoi_dung_id, "tao_luc": khach._iso(t.tao_luc),
              "ghim": t.ghim_luc is not None, "ghim_boi": ten.get(t.ghim_boi_id) if t.ghim_boi_id else None,
-             "nhac": [{"id": i, "ten": ten.get(i, "?")} for i in (t.nhac or [])]}
+             "nhac": [{"id": i, "ten": ten.get(i, "?")} for i in (t.nhac or [])], "ket_qua_goi": t.ket_qua_goi}
             for t in khach.ds_trao_doi(s, k, nguoi_dung_id, loai)]
 
 
 @app.post("/api/khach/{kid}/trao-doi")
 def them_trao_doi(kid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     k = khach.lay_khach(s, nd, kid)
-    t = khach.them_trao_doi(s, nd, k, body.get("noi_dung", ""), body.get("loai", "ghi_chu"), body.get("nhac"))
+    t = khach.them_trao_doi(s, nd, k, body.get("noi_dung", ""), body.get("loai", "ghi_chu"), body.get("nhac"), body.get("ket_qua_goi"))
     s.flush()
     return {"id": t.id}
 
@@ -1234,6 +1234,47 @@ def trao_doi_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Se
     dh = DH.lay(s, nd, did)
     DH.them_trao_doi(s, nd, dh, str(body.get("noi_dung") or ""))
     return {"trao_doi": DH.ds_trao_doi(s, dh.cong_ty_id, "don", dh.id)}
+
+
+# ================================================================ 08/12/2026 Lượt 5: báo cáo
+# loại -> (số liệu, danh sách sau 1 ô số, tệp Excel). Phần sau (5B–5D) thêm loại vào đây.
+BAO_CAO = {"telesales": (BC.telesales, BC.telesales_chi_tiet, BC.telesales_excel),
+           "khach-hang": (BCK.bao_cao, BCK.chi_tiet, BCK.xuat),
+           "phong-ban": (BCN.phong_ban, None, BCN.phong_ban_excel), "nhan-vien": (BCN.nhan_vien, None, BCN.nhan_vien_excel)}
+
+
+def _bao_cao(loai: str):
+    if loai not in BAO_CAO:
+        raise HTTPException(404, "Không có báo cáo này.")
+    return BAO_CAO[loai]
+
+
+@app.get("/api/bao-cao/{loai}")
+def bao_cao(loai: str, request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _bao_cao(loai)[0](s, nd, dict(request.query_params))
+
+
+@app.get("/api/bao-cao/{loai}/chi-tiet")
+def bao_cao_chi_tiet(loai: str, request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    fn = _bao_cao(loai)[1]
+    if not fn:
+        raise HTTPException(404, "Báo cáo này không có danh sách chi tiết.")
+    return fn(s, nd, dict(request.query_params))
+
+
+@app.get("/api/bao-cao/{loai}/xuat")
+def bao_cao_xuat(loai: str, request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _tep_tai(_bao_cao(loai)[2](s, nd, dict(request.query_params)), f"bao_cao_{loai}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx")
+
+
+@app.get("/api/muc-tieu")
+def ds_muc_tieu(nam: int | None = None, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return BC.ds_muc_tieu(s, nd, nam)
+
+
+@app.put("/api/muc-tieu")
+def luu_muc_tieu(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return BC.luu_muc_tieu(s, nd, body)
 
 
 # ================================================================ giao diện

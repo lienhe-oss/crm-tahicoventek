@@ -49,13 +49,23 @@ DONG = [
     ("chien_dich", "Chiến dịch", 2, [T, TH, S, X, A], "Không tích Xem tất cả = chiến dịch mình quản lý / tham gia / tạo"),
     ("co_hoi", "Cơ hội", 2, [T, TH, S, X, A], "Không tích Xem tất cả = cơ hội mình phụ trách + cơ hội trong chiến dịch mình quản lý"),
     ("thong_ke", "Thống kê KPI (Báo cáo)", 0, [], ""),
-    ("bao_cao_khach", "Khách hàng", 1, [T, A], "Báo cáo (làm ở Lượt 5)"),
+    ("bao_cao_khach", "Khách hàng", 1, [T, A], "Không tích Xem tất cả = số của mình (hoặc phòng ban trực thuộc nếu tích dòng dưới)"),
+    # 08/12/2026 Lượt 5A: mỗi báo cáo 1 dòng (thứ tự như phần mềm cũ) + phạm vi phòng ban + tải Excel + mục tiêu doanh số.
+    ("bao_cao_nhan_vien", "Phòng ban / Nhân viên", 1, [T, A], "Mục tiêu · doanh số · doanh thu · đã thu, thống kê tổng hợp, báo cáo công việc từng người"),
+    ("bao_cao_san_pham", "Sản phẩm", 1, [T, A], "Doanh số / doanh thu theo sản phẩm (không có giá mua / lợi nhuận)"),
+    ("bao_cao_chien_dich", "Chiến dịch", 1, [T, A], "Cơ hội theo bước, doanh thu chiến dịch"),
+    ("bao_cao_cong_viec", "Công việc", 1, [T, A], "Mức độ, chậm tiến độ, sao đánh giá"),
+    ("bao_cao_telesales", "Telesales", 1, [T, A], "Khách mới -> đã gọi -> lịch hẹn -> đơn -> đã thu theo người phụ trách"),
+    ("bao_cao_phong_ban", "Báo cáo của phòng ban trực thuộc", 1, [T], "Thấy số của người trong phòng mình + phòng con (không cần Xem tất cả)"),
+    ("download_bao_cao", "Download báo cáo", 1, [T], "Tải Excel các bảng báo cáo"),
+    ("muc_tieu", "Mục tiêu doanh số", 1, [T, S], "Truy cập = xem mục tiêu; Chỉnh sửa = đặt mục tiêu từng người theo tháng"),
 ]
 O_CUA_DONG = {ma: cot for ma, _, _, cot, _ in DONG}
 # Ô "nặng": tên nhóm có chữ "chỉ xem" mà tích các ô này -> cảnh báo đỏ (lỗi thấy ở Getfly TAHICO, xem bù A1).
 O_GHI = {TH, S, X, D, TT}
 DONG_QUAN_LY = {"quan_ly_phong_ban", "quan_ly_nguoi_dung", "quan_ly_quyen", "cai_dat_crm", "xoa_han_khach",
-                "merge_khach", "chuyen_phu_trach", "download_khach", "import_khach", "loi_nhuan_don", "download_don_hang"}
+                "merge_khach", "chuyen_phu_trach", "download_khach", "import_khach", "loi_nhuan_don", "download_don_hang",
+                "download_bao_cao"}
 
 
 def day_du() -> dict:
@@ -104,27 +114,31 @@ NHOM_MAC_DINH = [
     ("Ban Giám Đốc", NHOM_ADMIN, "Xem + sửa mọi khách, xoá, gộp, xuất; xem người dùng / phòng ban.", False,
      _q(("quan_ly_phong_ban", "T"), ("quan_ly_nguoi_dung", "T"), ("cai_dat_crm", "T"), ("khach_hang", "T Th S X A"),
         ("xoa_han_khach", "T"), ("merge_khach", "T"), ("chuyen_phu_trach", "T"), ("download_khach", "T"),
-        ("import_khach", "T"), ("khach_phong_ban", "T S X"), ("bao_cao_khach", "T A"), ("cong_viec", "T Th S X A"), ("du_an", "T Th S X A"),
+        ("import_khach", "T"), ("khach_phong_ban", "T S X"), ("bao_cao_khach", "T A"), ("bao_cao_nhan_vien", "T A"), ("bao_cao_san_pham", "T A"), ("bao_cao_chien_dich", "T A"),
+        ("bao_cao_cong_viec", "T A"), ("bao_cao_telesales", "T A"), ("download_bao_cao", "T"), ("muc_tieu", "T S"), ("cong_viec", "T Th S X A"), ("du_an", "T Th S X A"),
         ("chien_dich", "T Th S X A"), ("co_hoi", "T Th S X A"),
         ("san_pham", "T Th S X"), ("download_san_pham", "T"), ("bao_gia", "T Th S X D A"), ("don_hang", "T Th S X D TT A"),
         ("download_don_hang", "T"), ("loi_nhuan_don", "T"))),
     ("Sales Admin", NHOM_ADMIN, "Quản lý data khách toàn công ty, chia / chuyển khách, gộp trùng, danh mục khách.", False,
      _q(("quan_ly_nguoi_dung", "T"), ("cai_dat_crm", "T S"), ("khach_hang", "T Th S X A"), ("xoa_han_khach", "T"),
         ("merge_khach", "T"), ("chuyen_phu_trach", "T"), ("download_khach", "T"), ("import_khach", "T"),
-        ("khach_phong_ban", "T S X"), ("bao_cao_khach", "T A"), ("cong_viec", "T Th S X A"), ("du_an", "T Th S X A"),
+        ("khach_phong_ban", "T S X"), ("bao_cao_khach", "T A"), ("bao_cao_nhan_vien", "T A"), ("bao_cao_san_pham", "T A"), ("bao_cao_chien_dich", "T A"),
+        ("bao_cao_cong_viec", "T A"), ("bao_cao_telesales", "T A"), ("download_bao_cao", "T"), ("muc_tieu", "T S"), ("cong_viec", "T Th S X A"), ("du_an", "T Th S X A"),
         ("chien_dich", "T Th S X A"), ("co_hoi", "T Th S X A"),
         ("san_pham", "T Th S X"), ("download_san_pham", "T"), ("bao_gia", "T Th S X D A"), ("don_hang", "T Th S X D TT A"),
         ("download_don_hang", "T"))),
     ("Trưởng nhóm kinh doanh", None, "Thấy + sửa khách của phòng mình và phòng con, chuyển khách trong phòng.", False,
      _q(("khach_hang", "T Th S"), ("merge_khach", "T"), ("chuyen_phu_trach", "T"), ("khach_phong_ban", "T S X"),
-        ("bao_cao_khach", "T"), ("cong_viec", "T Th S X"), ("cong_viec_phong_ban", "T S X"), ("du_an", "T Th S X"),
+        ("bao_cao_khach", "T"), ("bao_cao_nhan_vien", "T"), ("bao_cao_san_pham", "T"), ("bao_cao_chien_dich", "T"),
+        ("bao_cao_cong_viec", "T"), ("bao_cao_telesales", "T"), ("bao_cao_phong_ban", "T"), ("muc_tieu", "T"), ("cong_viec", "T Th S X"), ("cong_viec_phong_ban", "T S X"), ("du_an", "T Th S X"),
         ("chien_dich", "T Th S"), ("co_hoi", "T Th S X"),
         ("san_pham", "T"), ("bao_gia", "T Th S X D"), ("don_hang", "T Th S D TT"), ("don_hang_phong_ban", "T S"), ("bao_gia_phong_ban", "T S"))),
     ("Nhân viên kinh doanh", "Trưởng nhóm kinh doanh", "Chỉ khách mình phụ trách / được thêm làm người liên quan.", False,
      _q(("khach_hang", "T Th S"), ("cong_viec", "T Th S"), ("du_an", "T"), ("chien_dich", "T"), ("co_hoi", "T Th S"),
-        ("san_pham", "T"), ("bao_gia", "T Th S X"), ("don_hang", "T Th S"))),
+        ("san_pham", "T"), ("bao_gia", "T Th S X"), ("don_hang", "T Th S"),
+        ("bao_cao_nhan_vien", "T"), ("bao_cao_cong_viec", "T"), ("bao_cao_telesales", "T"), ("muc_tieu", "T"))),
     ("Kế toán", None, "Xem tất cả khách (chỉ đọc) như Getfly TAHICO.", False,
-     _q(("khach_hang", "T A"), ("bao_cao_khach", "T"), ("cong_viec", "T Th S"), ("du_an", "T"),
+     _q(("khach_hang", "T A"), ("bao_cao_khach", "T A"), ("bao_cao_nhan_vien", "T A"), ("bao_cao_san_pham", "T A"), ("download_bao_cao", "T"), ("muc_tieu", "T"), ("cong_viec", "T Th S"), ("du_an", "T"),
         ("chien_dich", "T A"), ("co_hoi", "T A"),
         ("san_pham", "T Th S"), ("download_san_pham", "T"), ("bao_gia", "T A"), ("don_hang", "T S D TT A"), ("download_don_hang", "T"),
         ("loi_nhuan_don", "T"))),
