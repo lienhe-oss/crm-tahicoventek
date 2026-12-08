@@ -998,3 +998,26 @@ class BaoGia(Base):
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PhapNhan(Base):
+    """08/12/2026 Lượt 4F: pháp nhân bên bán (thông tin công ty in trên báo giá / đơn / phiếu thu / biên bản / hợp đồng). 1 cái mặc định."""
+    __tablename__ = "phap_nhan"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten: Mapped[str] = mapped_column(String(255))
+    dia_chi: Mapped[str] = mapped_column(String(500), default="")
+    mst: Mapped[str] = mapped_column(String(30), default="")
+    dien_thoai: Mapped[str] = mapped_column(String(50), default="")
+    email: Mapped[str] = mapped_column(String(120), default="")
+    website: Mapped[str] = mapped_column(String(200), default="")
+    so_tk: Mapped[str] = mapped_column(String(50), default="")
+    ngan_hang: Mapped[str] = mapped_column(String(200), default="")
+    nguoi_dai_dien: Mapped[str] = mapped_column(String(120), default="")
+    chuc_vu: Mapped[str] = mapped_column(String(120), default="")
+    logo: Mapped[str] = mapped_column(Text, default="")  # data URL ảnh, ≤ ~300 KB
+    mac_dinh: Mapped[bool] = mapped_column(Boolean, default=False)
+    an: Mapped[bool] = mapped_column(Boolean, default=False)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+

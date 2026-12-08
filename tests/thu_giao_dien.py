@@ -3,6 +3,7 @@
 Chạy: .venv\\Scripts\\python tests\\thu_giao_dien.py [thư_mục_ảnh]
 Bắt lỗi JS trên trang + chụp ảnh các màn hình chính (máy tính + điện thoại).
 """
+import base64
 import os
 import sys
 import tempfile
@@ -1080,6 +1081,54 @@ def main():
             trang.screenshot(path=ANH / f"{ten_kho}_91_tu_them_tu_don.png", full_page=True)
             trang.click(".dau-form button:has-text('Huỷ')")
             trang.wait_for_load_state("networkidle")
+            # Lượt 4F: Cài đặt → Thông tin công ty (pháp nhân + logo) -> in hợp đồng / phiếu thu / biên bản / báo giá
+            trang.goto(goc + "/#/cai-dat/phap_nhan")
+            trang.click("button:has-text('+ Thêm pháp nhân')")
+            trang.wait_for_selector(".hop h2:has-text('Thêm pháp nhân')")
+            for nhan_o, gt in (("Tên pháp nhân", f"CÔNG TY TNHH THỬ NGHIỆM {ten_kho.upper()}"), ("Địa chỉ", "Số 1 đường Thử, Quận Thử"),
+                               ("Mã số thuế", "0300000099"), ("Số tài khoản", "0001112223"), ("Ngân hàng", "Ngân hàng Thử"),
+                               ("Người đại diện", "Nguyễn Văn Thử"), ("Chức vụ", "Giám đốc")):
+                trang.fill(f".hop .o-form:has-text('{nhan_o}') input", gt)
+            trang.set_input_files("input[aria-label='Chọn logo']", files=[{"name": "logo.png", "mimeType": "image/png", "buffer": base64.b64decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")}])
+            trang.wait_for_selector(".hop img.logo-pn")
+            trang.click(".hop .chan-hop button:has-text('Lưu')")
+            trang.wait_for_selector(f".the-pn:has-text('THỬ NGHIỆM {ten_kho.upper()}')")
+            trang.evaluate("document.getElementById('thong-bao').replaceChildren()")
+            trang.screenshot(path=ANH / f"{ten_kho}_92_phap_nhan.png", full_page=True)
+            for so, chu in ((2187000, "Hai triệu một trăm tám mươi bảy nghìn đồng"), (1005000, "Một triệu không trăm linh năm nghìn đồng"),
+                            (21, "Hai mươi mốt đồng"), (15, "Mười lăm đồng"), (24, "Hai mươi tư đồng"), (105, "Một trăm linh năm đồng"),
+                            (1000000000, "Một tỷ đồng"), (0, "Không đồng")):
+                if trang.evaluate(f"docSo({so})") != chu:
+                    loi.append(f"[{ten_kho}] đọc số {so} sai: {trang.evaluate(f'docSo({so})')}")
+            don_id = trang.evaluate("""async () => (await api("GET", "/api/don-hang?so_dong=50&q=" + encodeURIComponent("Minh Phát"))).don_hang.find((d) => d.da_thu > 0).id""")
+            trang.goto(goc + f"/#/in/hop-dong/{don_id}")
+            trang.wait_for_selector(".giay h2:has-text('HỢP ĐỒNG MUA BÁN')")
+            chu_hd = trang.inner_text(".giay")
+            for can in ("THỬ NGHIỆM", "0300000099", "Nguyễn Văn Thử", "Bằng chữ", "Tiệm rửa xe Minh Phát"):
+                if can not in chu_hd:
+                    loi.append(f"[{ten_kho}] hợp đồng thiếu: {can}")
+            if "Giá mua" in chu_hd or "Lợi nhuận" in chu_hd:
+                loi.append(f"[{ten_kho}] mẫu in lộ giá mua / lợi nhuận")
+            if "null" in chu_hd or "null" in trang.inner_text(".giay"):
+                loi.append(f"[{ten_kho}] mẫu in có chữ null")
+            trang.screenshot(path=ANH / f"{ten_kho}_93_in_hop_dong.png", full_page=True)
+            trang.goto(goc + f"/#/don-hang/{don_id}")
+            trang.wait_for_selector(".phieu-thu")
+            trang.locator(".phieu-thu a:has-text('In')").first.click()
+            trang.wait_for_selector(".giay h2:has-text('PHIẾU THU')")
+            trang.screenshot(path=ANH / f"{ten_kho}_94_in_phieu_thu.png", full_page=True)
+            trang.goto(goc + f"/#/don-hang/{don_id}")
+            trang.wait_for_selector(".dau-form button:has-text('In')")
+            trang.click(".dau-form button:has-text('In')")
+            trang.click(".hop .chan-hop button:has-text('Biên bản giao nhận')")
+            trang.wait_for_selector(".giay h2:has-text('BIÊN BẢN GIAO NHẬN')")
+            bg_id = trang.evaluate("""async () => (await api("GET", "/api/bao-gia?so_dong=5")).bao_gia[0].id""")
+            trang.goto(goc + f"/#/in/bao-gia/{bg_id}")
+            trang.wait_for_selector(".giay h2:has-text('BÁO GIÁ')")
+            if "null" in trang.inner_text(".giay"):
+                loi.append(f"[{ten_kho}] mẫu in báo giá có chữ null")
+            trang.screenshot(path=ANH / f"{ten_kho}_95_in_bao_gia.png", full_page=True)
             trang.goto(goc + "/#/don-hang")
             trang.wait_for_selector("table.bang-don")
             trang.screenshot(path=ANH / f"{ten_kho}_82_ds_don_hang.png", full_page=True)

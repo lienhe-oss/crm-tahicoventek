@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -1099,6 +1099,22 @@ def xem_quy_trinh_ban(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="f
 @app.put("/api/quy-trinh-ban")
 def luu_quy_trinh_ban(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return DH.luu_quy_trinh(s, nd, body)
+
+
+# ---------------- 08/12/2026 Lượt 4F: thông tin công ty / pháp nhân (mẫu in)
+@app.get("/api/phap-nhan")
+def ds_phap_nhan(ca_an: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return PN.ds(s, nd, ca_an)
+
+
+@app.post("/api/phap-nhan")
+def them_phap_nhan(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return PN.pn_dict(PN.luu(s, nd, body))
+
+
+@app.put("/api/phap-nhan/{pid}")
+def sua_phap_nhan(pid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return PN.pn_dict(PN.luu(s, nd, body, PN.lay(s, nd, pid)))
 
 
 # ---------------- 08/12/2026 Lượt 4D: báo giá

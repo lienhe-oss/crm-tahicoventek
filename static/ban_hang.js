@@ -517,6 +517,7 @@ async function trangChiTietDon(id) {
       q.hoan_thanh ? h("button", { class: "nut chinh", onclick: async () => { if (!(await xacNhan(`Chuyển đơn ${x.ma} sang Đã hoàn thành?`))) return; await thu(() => api("POST", `/api/don-hang/${x.id}/hoan-thanh`)); thongBao("Đã hoàn thành"); chay(); } }, "Hoàn thành") : null,
       q.sua ? h("button", { class: "nut", onclick: () => dieuHuong("#/don-hang/sua/" + x.id) }, "Sửa") : null,
       q.sao_chep ? h("button", { class: "nut", onclick: () => dieuHuong("#/don-hang/sao-chep/" + x.id) }, "Sao chép") : null,
+      h("button", { class: "nut", onclick: () => hopChonIn(x, false) }, "🖨 In"),
       q.huy ? h("button", { class: "nut do", onclick: huy }, "Hủy đơn") : null),
     x.trang_thai === "da_huy" ? h("div", { class: "the canh-bao-do", style: "padding:10px;margin-bottom:10px" }, `Đã hủy bởi ${tenNg(x.huy_boi_id)} · ${ngayGio(x.huy_luc)} — lý do: ${x.ly_do_huy}`) : null,
     h("div", { class: "form-viec" },
@@ -614,7 +615,8 @@ function lichSuThu(x) {
   return h("section", { class: "the cot-form" }, h("h3", {}, `Lịch sử thanh toán (${ds.filter((p) => !p.huy).length})`),
     ds.length ? h("div", { style: "display:grid;gap:8px" }, ds.map((p) => h("div", { class: "phieu-thu" + (p.huy ? " da-huy" : "") },
       h("div", { style: "display:flex;gap:8px;align-items:baseline;flex-wrap:wrap" }, h("b", { class: "so-phieu" }, tien(p.so_tien)), h("span", { class: "nho" }, `${p.ma} · ${ngayVN(p.ngay)} · ${tenDm("hinh_thuc_tt", p.hinh_thuc_tt_id)}`),
-        !p.huy && x.quyen.huy_phieu ? h("button", { class: "nut do nho-nut", style: "margin-left:auto", onclick: () => huy(p) }, "Hủy phiếu") : null),
+        h("a", { href: `#/in/phieu-thu/${x.id}/${p.id}`, class: "nut nho-nut", style: "margin-left:auto" }, "🖨 In"),
+        !p.huy && x.quyen.huy_phieu ? h("button", { class: "nut do nho-nut", onclick: () => huy(p) }, "Hủy phiếu") : null),
       h("div", { class: "nho" }, `Người thu: ${tenNg(p.tao_boi_id)}` + ((p.phan_bo || []).length && x.ky.length > 1 ? " · trừ vào " + p.phan_bo.map((b) => `${(x.ky[b.ky] || {}).noi_dung || "kỳ " + (b.ky + 1)} ${tien(b.so_tien)}`).join(", ") : "")),
       p.ghi_chu ? h("div", { class: "nho" }, p.ghi_chu) : null,
       p.huy ? h("div", { class: "nho canh-bao-do" }, `Đã hủy bởi ${tenNg(p.huy_boi_id)} · ${ngayGio(p.huy_luc)} — ${p.ly_do_huy}`) : null)))
@@ -715,6 +717,7 @@ async function trangChiTietBaoGia(id) {
       q.duyet ? h("button", { class: "nut chinh", onclick: async () => { if (!(await xacNhan(`Duyệt báo giá ${x.ma}?`))) return; await thu(() => api("POST", `/api/bao-gia/${x.id}/duyet`)); thongBao("Đã duyệt"); chay(); } }, "✓ Duyệt") : null,
       q.sua ? h("button", { class: "nut", onclick: () => dieuHuong("#/bao-gia/sua/" + x.id) }, "Sửa") : null,
       q.sao_chep ? h("button", { class: "nut", onclick: () => dieuHuong("#/bao-gia/sao-chep/" + x.id) }, "Sao chép") : null,
+      h("button", { class: "nut", onclick: () => hopChonIn(x, true) }, "🖨 In"),
       q.khoi_phuc ? h("button", { class: "nut chinh", onclick: async () => { await thu(() => api("POST", `/api/bao-gia/${x.id}/khoi-phuc`)); thongBao("Đã khôi phục"); chay(); } }, "Khôi phục") : null,
       q.xoa ? h("button", { class: "nut do", onclick: async () => { if (!(await xacNhan(`Xoá báo giá ${x.ma}? Khôi phục được ở tab "Đã xóa".`))) return; await thu(() => api("DELETE", "/api/bao-gia/" + x.id)); thongBao("Đã xoá"); dieuHuong("#/bao-gia"); } }, "Xoá") : null),
     h("div", { class: "form-viec" },
@@ -777,4 +780,198 @@ async function tabBaoGiaKhach(k) {
         h("td", { class: x.het_han && !x.don_id ? "canh-bao-do" : "" }, x.ngay_het_han ? ngayVN(x.ngay_het_han) : "—"), h("td", {}, x.tieu_de || ""),
         h("td", { class: "so" }, tien(x.tong_cong)), h("td", {}, nhanMau(TT_BG[x.trang_thai]), x.don_id ? " " : null, x.don_id ? nhanMau(["Đã tạo đơn", "#16a34a"]) : null))))))
       : h("div", { class: "trong" }, "Khách chưa có báo giá nào (bạn được xem)."));
+}
+
+// ---------------------------------------------------------------- 08/12/2026 Lượt 4F: mẫu in (xem trước -> In / Lưu PDF của trình duyệt)
+// #/in/bao-gia/<id> · #/in/don-hang/<id> · #/in/bien-ban/<id đơn> · #/in/hop-dong/<id đơn> · #/in/phieu-thu/<id đơn>/<id phiếu>
+// Pháp nhân bên bán chọn ở thanh trên (mặc định = pháp nhân "mặc định" ở Cài đặt → Thông tin công ty). KHÔNG in giá mua / lợi nhuận.
+const CHU_SO = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
+function docBaSo(n, du) {  // n < 1000; du = có nhóm đứng trước (đọc đủ "không trăm", "linh")
+  const tr = Math.floor(n / 100), ch = Math.floor((n % 100) / 10), dv = n % 10, ra = [];
+  if (tr || du) ra.push(CHU_SO[tr], "trăm");
+  if (ch > 1) ra.push(CHU_SO[ch], "mươi");
+  else if (ch === 1) ra.push("mười");
+  else if (dv && (tr || du)) ra.push("linh");
+  if (dv) ra.push(dv === 1 && ch > 1 ? "mốt" : dv === 5 && ch ? "lăm" : dv === 4 && ch > 1 ? "tư" : CHU_SO[dv]);
+  return ra.join(" ");
+}
+function docSo(so) {
+  so = Math.round(+so || 0);
+  if (so === 0) return "Không đồng";
+  const am = so < 0; so = Math.abs(so);
+  const nhom = []; while (so > 0) { nhom.push(so % 1000); so = Math.floor(so / 1000); }
+  const DV = ["", "nghìn", "triệu", "tỷ", "nghìn tỷ", "triệu tỷ"], ra = [];
+  for (let i = nhom.length - 1; i >= 0; i--) {
+    if (!nhom[i]) continue;
+    ra.push(docBaSo(nhom[i], i < nhom.length - 1), DV[i]);
+  }
+  const chu = ra.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return (am ? "Âm " : "") + chu.charAt(0).toUpperCase() + chu.slice(1) + " đồng";
+}
+
+const MAU_IN = { "bao-gia": "Báo giá", "don-hang": "Đơn hàng bán", "bien-ban": "Biên bản giao nhận", "hop-dong": "Hợp đồng mua bán", "phieu-thu": "Phiếu thu" };
+async function trangIn(loai, id, phu) {
+  if (!MAU_IN[loai]) { dieuHuong("#/don-hang"); return; }
+  const pnD = await thu(() => api("GET", "/api/phap-nhan"));
+  const x = await thu(() => api("GET", (loai === "bao-gia" ? "/api/bao-gia/" : "/api/don-hang/") + id));
+  const pt = loai === "phieu-thu" ? (x.phieu_thu || []).find((p) => p.id === +phu) : null;
+  if (loai === "phieu-thu" && !pt) { thongBao("Không tìm thấy phiếu thu.", true); dieuHuong("#/don-hang/" + id); return; }
+  const ds = pnD.phap_nhan;
+  let pn = ds.find((p) => p.mac_dinh) || ds[0] || null;
+  const giay = h("div", { class: "giay" });
+  const ve = () => giay.replaceChildren(...veMauIn(loai, x, pn, pnD.ten_cong_ty, pt).flat(Infinity).filter((e) => e !== null && e !== undefined && e !== false));  // null không in ra chữ "null"
+  const chonPn = ds.length > 1 ? (() => { const s = h("select", { "aria-label": "Pháp nhân bên bán" }, ds.map((p) => h("option", { value: p.id, selected: pn && p.id === pn.id }, p.ten)));
+    s.onchange = () => { pn = ds.find((p) => p.id === +s.value); ve(); }; return s; })() : null;
+  const lui = loai === "bao-gia" ? "#/bao-gia/" + id : "#/don-hang/" + id;
+  lanVe++;
+  document.title = `${MAU_IN[loai]} ${pt ? pt.ma : x.ma}`;
+  document.getElementById("app").replaceChildren(h("div", { class: "trang-in" },
+    h("div", { class: "thanh-in" }, h("a", { href: lui, class: "nut", onclick: () => { document.title = "CRM"; } }, "‹ Quay lại"),
+      h("b", { style: "flex:1" }, `${MAU_IN[loai]} ${pt ? pt.ma : x.ma}`),
+      chonPn ? h("label", { class: "nho" }, "Bên bán: ", chonPn) : null,
+      !ds.length ? h("span", { class: "nho canh-bao-do" }, "Chưa có thông tin pháp nhân — nhờ bộ phận Quản trị điền ở Cài đặt → Thông tin công ty.") : null,
+      h("button", { class: "nut chinh", onclick: () => window.print() }, "🖨 In / Lưu PDF")),
+    giay));
+  ve();
+}
+
+function dauIn(pn, tenCt) {
+  return h("div", { class: "dau-in" },
+    pn && pn.logo ? h("img", { src: pn.logo, alt: "Logo", class: "logo-in" }) : null,
+    h("div", {}, h("div", { class: "ten-pn" }, pn ? pn.ten : tenCt),
+      pn ? h("div", { class: "nho" }, [pn.dia_chi && "Địa chỉ: " + pn.dia_chi, pn.mst && "MST: " + pn.mst].filter(Boolean).join(" · ")) : null,
+      pn ? h("div", { class: "nho" }, [pn.dien_thoai && "ĐT: " + pn.dien_thoai, pn.email && "Email: " + pn.email, pn.website].filter(Boolean).join(" · ")) : null,
+      pn && pn.so_tk ? h("div", { class: "nho" }, `Số TK: ${pn.so_tk}${pn.ngan_hang ? " — " + pn.ngan_hang : ""}`) : null));
+}
+
+function bangHangIn(x, coGia) {
+  const cot = coGia ? ["STT", "Mã", "Tên hàng hoá / dịch vụ", "ĐVT", "SL", "Đơn giá", "CK", "VAT", "Thành tiền"] : ["STT", "Mã", "Tên hàng hoá / dịch vụ", "ĐVT", "Số lượng", "Ghi chú"];
+  return h("table", { class: "bang-in" },
+    h("thead", {}, h("tr", {}, cot.map((c) => h("th", {}, c)))),
+    h("tbody", {}, x.dong.map((d, i) => h("tr", {}, h("td", { class: "giua" }, i + 1), h("td", {}, d.ma || ""), h("td", {}, d.ten),
+      h("td", {}, d.don_vi || ""), h("td", { class: "so" }, (+d.so_luong).toLocaleString("vi-VN")),
+      coGia ? [h("td", { class: "so" }, tien(d.don_gia)), h("td", { class: "so" }, d.ck_tien ? tien(d.ck_tien) : ""), h("td", { class: "so" }, d.vat != null ? d.vat + "%" : ""),
+        h("td", { class: "so" }, tien(d.thanh_tien))] : h("td", {}, d.ghi_chu || "")))));
+}
+
+function tongIn(x) {
+  const dong = (t, v, dam) => v || dam ? h("tr", { class: dam ? "dam" : "" }, h("td", {}, t), h("td", { class: "so" }, tien(v))) : null;
+  return h("div", { class: "tong-in" }, h("table", {}, h("tbody", {},
+    dong("Tổng tiền hàng", x.tien_hang), dong("Chiết khấu", x.ck_tien ? -x.ck_tien : 0), dong("Thuế VAT", x.vat_tien),
+    dong("Phí vận chuyển", x.phi_van_chuyen), dong("Phí lắp đặt", x.phi_lap_dat), dong("TỔNG CỘNG", x.tong_cong, true))),
+    h("div", { class: "bang-chu" }, h("i", {}, "Bằng chữ: " + docSo(x.tong_cong))));
+}
+
+const kyTen = (trai, phai, ghi) => h("div", { class: "ky-ten" },
+  h("div", {}, h("b", {}, trai), h("div", { class: "nho" }, ghi || "(Ký, ghi rõ họ tên)")), h("div", {}, h("b", {}, phai), h("div", { class: "nho" }, ghi || "(Ký, ghi rõ họ tên)")));
+const ngayChu = (iso) => { const d = iso ? new Date(iso + "T00:00") : new Date(); return `Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}`; };
+const doanIn = (t, noi) => noi ? h("div", { class: "doan-in" }, h("b", {}, t), h("div", { style: "white-space:pre-line" }, noi)) : null;
+
+function veMauIn(loai, x, pn, tenCt, pt) {
+  const k = x.khach || {}, ben = pn ? pn.ten : tenCt;
+  const khachIn = h("div", { class: "khach-in" }, h("div", {}, h("b", {}, "Khách hàng: "), k.ten || ""), k.dia_chi ? h("div", {}, "Địa chỉ: " + k.dia_chi) : null,
+    k.sdt ? h("div", {}, "Điện thoại: " + k.sdt) : null);
+  if (loai === "bao-gia") return [dauIn(pn, tenCt), h("h2", { class: "tieu-de-in" }, "BÁO GIÁ"),
+    h("div", { class: "giua nho" }, `Số: ${x.ma} · Lần ${x.lan} · ${ngayChu(x.ngay_tao)}${x.ngay_het_han ? " · Hiệu lực đến " + ngayVN(x.ngay_het_han) : ""}`),
+    khachIn, x.tieu_de ? h("p", {}, h("b", {}, x.tieu_de)) : null, x.mo_ta ? h("p", { style: "white-space:pre-line" }, x.mo_ta) : null,
+    bangHangIn(x, true), tongIn(x), doanIn("Điều khoản", x.dieu_khoan), doanIn("Ghi chú", x.ghi_chu),
+    h("div", { class: "ky-ten mot" }, h("div", {}), h("div", {}, h("b", {}, ben), h("div", { class: "nho" }, "Người báo giá: " + tenNg(x.nguoi_thuc_hien_id))))];
+  if (loai === "don-hang") return [dauIn(pn, tenCt), h("h2", { class: "tieu-de-in" }, "ĐƠN HÀNG BÁN"),
+    h("div", { class: "giua nho" }, `Số: ${x.ma} · ${ngayChu(x.ngay_dat)}`), khachIn,
+    x.dia_chi_giao ? h("div", {}, "Địa chỉ giao hàng: " + x.dia_chi_giao) : null,
+    x.hinh_thuc_tt_id ? h("div", {}, "Phương thức thanh toán: " + tenDm("hinh_thuc_tt", x.hinh_thuc_tt_id)) : null,
+    bangHangIn(x, true), tongIn(x), kyIn(x), doanIn("Điều khoản", x.dieu_khoan), doanIn("Ghi chú", x.ghi_chu),
+    kyTen("Khách hàng", ben)];
+  if (loai === "bien-ban") return [dauIn(pn, tenCt), h("h2", { class: "tieu-de-in" }, "BIÊN BẢN GIAO NHẬN HÀNG HOÁ"),
+    h("div", { class: "giua nho" }, `Theo đơn hàng ${x.ma} · ${ngayChu(null)}`),
+    h("div", { class: "khach-in" }, h("div", {}, h("b", {}, "Bên giao: "), ben), h("div", {}, h("b", {}, "Bên nhận: "), k.ten || ""),
+      x.dia_chi_giao || k.dia_chi ? h("div", {}, "Địa điểm giao: " + (x.dia_chi_giao || k.dia_chi)) : null),
+    h("p", {}, "Hai bên cùng kiểm đếm và xác nhận bên giao đã giao, bên nhận đã nhận đủ hàng hoá dưới đây, đúng chủng loại, số lượng, tình trạng tốt:"),
+    bangHangIn(x, false), h("p", {}, "Biên bản lập thành 02 bản, mỗi bên giữ 01 bản có giá trị như nhau."),
+    kyTen("ĐẠI DIỆN BÊN GIAO", "ĐẠI DIỆN BÊN NHẬN")];
+  if (loai === "hop-dong") return [h("div", { class: "giua" }, h("b", {}, "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM"), h("div", {}, h("u", {}, "Độc lập – Tự do – Hạnh phúc"))),
+    h("h2", { class: "tieu-de-in" }, "HỢP ĐỒNG MUA BÁN HÀNG HOÁ"), h("div", { class: "giua nho" }, `Số: ${x.ma.replace(/^DH/, "HĐ")} · ${ngayChu(null)}`),
+    h("div", { class: "doan-in" }, h("b", {}, "BÊN BÁN (Bên A): " + ben),
+      pn ? h("div", {}, [pn.dia_chi && "Địa chỉ: " + pn.dia_chi, pn.mst && "Mã số thuế: " + pn.mst, pn.dien_thoai && "Điện thoại: " + pn.dien_thoai,
+        pn.so_tk && `Số tài khoản: ${pn.so_tk}${pn.ngan_hang ? " — " + pn.ngan_hang : ""}`, pn.nguoi_dai_dien && `Đại diện: ${pn.nguoi_dai_dien}${pn.chuc_vu ? " — Chức vụ: " + pn.chuc_vu : ""}`]
+        .filter(Boolean).map((t) => h("div", {}, t))) : null),
+    h("div", { class: "doan-in" }, h("b", {}, "BÊN MUA (Bên B): " + (k.ten || "")), k.dia_chi ? h("div", {}, "Địa chỉ: " + k.dia_chi) : null,
+      k.sdt ? h("div", {}, "Điện thoại: " + k.sdt) : null, h("div", {}, "Đại diện: ……………………………… Chức vụ: ………………")),
+    h("p", {}, "Hai bên thoả thuận ký hợp đồng với các điều khoản sau:"),
+    h("div", { class: "doan-in" }, h("b", {}, "Điều 1. Hàng hoá, số lượng, giá trị")), bangHangIn(x, true), tongIn(x),
+    h("div", { class: "doan-in" }, h("b", {}, "Điều 2. Thanh toán"),
+      h("div", {}, "Phương thức: " + (x.hinh_thuc_tt_id ? tenDm("hinh_thuc_tt", x.hinh_thuc_tt_id) : "theo thoả thuận") + "."), kyIn(x, true)),
+    h("div", { class: "doan-in" }, h("b", {}, "Điều 3. Giao hàng"),
+      h("div", {}, "Địa điểm giao: " + (x.dia_chi_giao || k.dia_chi || "theo thoả thuận") + ". Khi giao nhận hai bên ký biên bản giao nhận.")),
+    h("div", { class: "doan-in" }, h("b", {}, "Điều 4. Điều khoản khác"),
+      h("div", { style: "white-space:pre-line" }, x.dieu_khoan || "Hai bên cam kết thực hiện đúng các điều khoản đã thoả thuận. Tranh chấp (nếu có) được giải quyết bằng thương lượng; không thương lượng được thì đưa ra toà án có thẩm quyền."),
+      h("div", {}, "Hợp đồng lập thành 02 bản, mỗi bên giữ 01 bản có giá trị như nhau, có hiệu lực từ ngày ký.")),
+    kyTen("ĐẠI DIỆN BÊN A", "ĐẠI DIỆN BÊN B", "(Ký, ghi rõ họ tên, đóng dấu)")];
+  // phiếu thu
+  return [dauIn(pn, tenCt), h("h2", { class: "tieu-de-in" }, "PHIẾU THU"), h("div", { class: "giua nho" }, `Số: ${pt.ma} · ${ngayChu(pt.ngay)}`),
+    pt.huy ? h("div", { class: "giua canh-bao-do" }, h("b", {}, "PHIẾU ĐÃ HUỶ" + (pt.ly_do_huy ? " — " + pt.ly_do_huy : ""))) : null,
+    h("div", { class: "khach-in" }, h("div", {}, "Họ tên người nộp tiền: ", h("b", {}, k.ten || "")), k.dia_chi ? h("div", {}, "Địa chỉ: " + k.dia_chi) : null,
+      h("div", {}, `Lý do nộp: Thanh toán đơn hàng ${x.ma}${pt.ghi_chu ? " — " + pt.ghi_chu : ""}`),
+      h("div", {}, "Số tiền: ", h("b", {}, tien(pt.so_tien))), h("div", {}, h("i", {}, "Bằng chữ: " + docSo(pt.so_tien))),
+      pt.hinh_thuc_tt_id ? h("div", {}, "Hình thức: " + tenDm("hinh_thuc_tt", pt.hinh_thuc_tt_id)) : null),
+    h("div", { class: "ky-ten ba" }, ...[["Người nộp tiền", ""], ["Người thu tiền", tenNg(pt.tao_boi_id)], ["Kế toán", ""]].map(([t, n]) =>
+      h("div", {}, h("b", {}, t), h("div", { class: "nho" }, "(Ký, ghi rõ họ tên)"), h("div", { class: "ten-ky" }, n))))];
+}
+
+function kyIn(x, chiChu) {
+  const ky = x.ky || [];
+  if (!ky.length || (ky.length === 1 && ky[0].phan_tram === 100)) return chiChu ? h("div", {}, `Thanh toán 1 lần: ${tien(x.tong_cong)}.`) : null;
+  return h("div", {}, h("div", {}, chiChu ? "Thanh toán theo các kỳ:" : h("b", {}, "Kỳ thanh toán")),
+    h("table", { class: "bang-in" }, h("thead", {}, h("tr", {}, ["Kỳ", "Nội dung", "Tỷ lệ", "Số tiền", "Hạn"].map((c) => h("th", {}, c)))),
+      h("tbody", {}, ky.map((k, i) => h("tr", {}, h("td", { class: "giua" }, i + 1), h("td", {}, k.noi_dung || ""), h("td", { class: "so" }, k.phan_tram != null ? k.phan_tram + "%" : ""),
+        h("td", { class: "so" }, tien(k.so_tien)), h("td", {}, k.han ? ngayVN(k.han) : ""))))));
+}
+
+// Nút "🖨 In" ở trang chi tiết: hộp chọn mẫu
+function hopChonIn(x, laBaoGia) {
+  if (laBaoGia) { dieuHuong("#/in/bao-gia/" + x.id); return; }
+  return hop("In / lưu PDF", h("p", { class: "nho", style: "margin:0" }, "Chọn mẫu in. Phiếu thu: bấm \"🖨 In\" ở từng phiếu trong Lịch sử thanh toán."),
+    [["don-hang", "Đơn hàng bán"], ["bien-ban", "Biên bản giao nhận"], ["hop-dong", "Hợp đồng mua bán"]].map(([m, t]) => ({ ten: t, lop: "thuong", lam: () => { dieuHuong(`#/in/${m}/${x.id}`); return null; } })), "Đóng");
+}
+
+// 08/12/2026 Lượt 4F: Cài đặt → Thông tin công ty (pháp nhân bên bán dùng cho mẫu in)
+const TRUONG_PN = [["ten", "Tên pháp nhân (in trên giấy tờ)", 255, true], ["dia_chi", "Địa chỉ", 500], ["mst", "Mã số thuế", 30], ["dien_thoai", "Điện thoại", 50],
+  ["email", "Email", 120], ["website", "Website", 200], ["so_tk", "Số tài khoản", 50], ["ngan_hang", "Ngân hàng", 200],
+  ["nguoi_dai_dien", "Người đại diện (ký hợp đồng)", 120], ["chuc_vu", "Chức vụ người đại diện", 120]];
+async function caiDatPhapNhan() {
+  const d = await thu(() => api("GET", "/api/phap-nhan?ca_an=1"));
+  const vung = h("div", { style: "display:grid;gap:12px;max-width:820px" });
+  const ve = () => vung.replaceChildren(
+    h("div", { class: "the", style: "padding:14px;display:grid;gap:8px" }, h("h3", { style: "margin:0" }, "Thông tin công ty (pháp nhân bên bán)"),
+      h("p", { class: "nho", style: "margin:0" }, "Dùng cho mẫu in: báo giá, đơn hàng, phiếu thu, biên bản giao nhận, hợp đồng. Có nhiều pháp nhân thì lúc in chọn được bên bán; pháp nhân \"Mặc định\" được chọn sẵn."),
+      d.sua_duoc ? h("div", {}, h("button", { class: "nut chinh", onclick: () => formPn(null) }, "+ Thêm pháp nhân")) : null),
+    ...(d.phap_nhan.length ? d.phap_nhan.map((p) => h("div", { class: "the the-pn" + (p.an ? " pn-an" : "") },
+      p.logo ? h("img", { src: p.logo, alt: "Logo", class: "logo-pn" }) : h("div", { class: "logo-pn trong-logo" }, "Chưa có logo"),
+      h("div", { style: "flex:1;min-width:220px" }, h("b", {}, p.ten), " ", p.mac_dinh ? nhanMau(["Mặc định", "#16a34a"]) : null, p.an ? nhanMau(["Đã ẩn", "#64748b"]) : null,
+        h("div", { class: "nho" }, [p.dia_chi, p.mst && "MST " + p.mst, p.so_tk && `TK ${p.so_tk}${p.ngan_hang ? " — " + p.ngan_hang : ""}`, p.nguoi_dai_dien && `Đại diện: ${p.nguoi_dai_dien}${p.chuc_vu ? " (" + p.chuc_vu + ")" : ""}`].filter(Boolean).join(" · "))),
+      d.sua_duoc ? h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start" },
+        h("button", { class: "nut", onclick: () => formPn(p) }, "Sửa"),
+        !p.mac_dinh && !p.an ? h("button", { class: "nut", onclick: () => luuPn(p, { mac_dinh: true }) }, "Đặt mặc định") : null,
+        h("button", { class: "nut" + (p.an ? "" : " do"), onclick: () => luuPn(p, { an: !p.an }) }, p.an ? "Hiện lại" : "Ẩn")) : null))
+      : [h("div", { class: "the trong" }, "Chưa có pháp nhân nào — mẫu in sẽ chỉ ghi tên công ty.")]));
+  const luuPn = async (p, them) => { await thu(() => api("PUT", "/api/phap-nhan/" + p.id, { ...p, ...them })); thongBao("Đã lưu"); chay(); };
+  function formPn(p) {
+    const o = {}; let logo = p ? p.logo : "";
+    const xem = h("div", {});
+    const veLogo = () => xem.replaceChildren(logo ? h("img", { src: logo, alt: "Logo", class: "logo-pn" }) : h("span", { class: "nho" }, "Chưa có logo"),
+      logo ? h("button", { type: "button", class: "nut", onclick: () => { logo = ""; veLogo(); } }, "Bỏ logo") : null);
+    veLogo();
+    const tep = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", "aria-label": "Chọn logo" });
+    tep.onchange = () => { const f = tep.files[0]; if (!f) return; if (f.size > 300 * 1024) { thongBao("Logo quá lớn — chọn ảnh dưới 300 KB.", true); tep.value = ""; return; }
+      const r = new FileReader(); r.onload = () => { logo = r.result; veLogo(); }; r.readAsDataURL(f); };
+    return hop(p ? "Sửa pháp nhân" : "Thêm pháp nhân", h("div", { class: "luoi-form" },
+      TRUONG_PN.map(([f, t, dai, bb]) => { o[f] = h("input", { value: p ? p[f] || "" : "", maxlength: dai }); return nhanO(t, o[f], bb); }),
+      h("div", { class: "o-form rong" }, h("span", {}, "Logo (PNG / JPG, dưới 300 KB)"), xem, tep)),
+    [{ ten: "Lưu", lam: async () => {
+      const b = Object.fromEntries(TRUONG_PN.map(([f]) => [f, o[f].value])); b.logo = logo;
+      await thu(() => p ? api("PUT", "/api/phap-nhan/" + p.id, { ...b, an: p.an }) : api("POST", "/api/phap-nhan", b)); thongBao("Đã lưu"); chay(); return true;
+    } }]);
+  }
+  ve();
+  return vung;
 }

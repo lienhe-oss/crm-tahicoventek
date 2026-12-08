@@ -337,6 +337,13 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
     (không lặp sau khi việc xong — tránh lỗi phần mềm cũ tạo việc lặp mỗi ngày).
   - Kiểm: `tests/test_noi_ban_hang_luot4e.py` + cả bộ; Edge 2 cỡ (ảnh 88–91). Tài liệu Lượt 2 / 3 bỏ chữ "sẽ có ở Lượt 4".
 
+- [x] **08/12/2026 — Lượt 4F: mẫu in → VERSION 0.6.5** (Claude). Đặc tả `DAC_TA_LUOT_4.md` mục 4F.
+  - Bảng `phap_nhan` + `app/phap_nhan.py`: Cài đặt → Thông tin công ty (tên, địa chỉ, MST, ĐT, email, web, số TK, ngân hàng, người đại diện, chức vụ, logo ≤ 300 KB);
+    nhiều pháp nhân, 1 mặc định, ẩn thay vì xoá. Xem: ai đăng nhập (để in); sửa: quyền Sửa Cài đặt CRM. Nhật ký không ghi nguyên ảnh.
+  - Trang in `#/in/<mẫu>/<id>` (khổ A4, In / Lưu PDF của trình duyệt, chọn pháp nhân bên bán): Báo giá · Đơn hàng bán · Biên bản giao nhận · Hợp đồng mua bán · Phiếu thu.
+    Có "Bằng chữ" (đọc số tiếng Việt: linh / mốt / lăm / tư). KHÔNG in giá mua / lợi nhuận. Hợp đồng là mẫu chung — điều khoản lấy ô Điều khoản của đơn.
+  - Kiểm: `tests/test_mau_in_luot4f.py` + cả bộ; Edge 2 cỡ kiểm đọc số + nội dung hợp đồng, không lộ giá mua (ảnh 92–95).
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

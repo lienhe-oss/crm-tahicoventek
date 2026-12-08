@@ -2343,6 +2343,7 @@ const TAB_CD = [
   ["luat_nhac", "Luật nhắc chăm sóc", () => co("cai_dat_crm")],  // 06/12/2026 Lượt 2H
   ["luat_mqh", "Luật đổi mối quan hệ", () => co("cai_dat_crm")],  // 07/12/2026 Lượt 3F
   ["quy_trinh_ban", "Quy trình duyệt (bán hàng)", () => co("cai_dat_crm")],  // 08/12/2026 Lượt 4B
+  ["phap_nhan", "Thông tin công ty (mẫu in)", () => co("cai_dat_crm")],  // 08/12/2026 Lượt 4F
   ...Object.entries(DM).map(([m, [t]]) => [m, t, () => co("cai_dat_crm")]),
   ["thung_rac", "Thùng rác", () => co("xoa_han_khach")],
 ];
@@ -2380,6 +2381,7 @@ async function trangCaiDat(tab, phu) {
   else if (tab === "thu_hoi") nd = await caiDatThuHoi();
   else if (tab === "luat_mqh") nd = await caiDatLuatMqh();
   else if (tab === "quy_trinh_ban") nd = await caiDatQuyTrinhBan();
+  else if (tab === "phap_nhan") nd = await caiDatPhapNhan();
   else if (tab === "quy_trinh") nd = await caiDatQuyTrinh(phu);
   else if (tab === "luat_nhac") nd = await caiDatLuatNhac(phu);
   else nd = caiDatDanhMuc(tab);
@@ -3900,6 +3902,7 @@ async function chayTrang(luot) {
     }
     if (p[0] === "co-hoi" && p[1]) return await trangCoHoi(+p[1]);  // 07/12/2026 Lượt 3B
     if (p[0] === "co-hoi") return await trangDsCoHoi();  // 07/12/2026 Lượt 3D
+    if (p[0] === "in") return await trangIn(p[1], +p[2], p[3]);  // 08/12/2026 Lượt 4F: mẫu in
     if (p[0] === "don-hang") return p[1] === "them" ? await trangFormDonHang(null, null, null, null, +p[2] || null) : p[1] === "sao-chep" ? await trangFormDonHang(null, +p[2])  // 08/12/2026 Lượt 4B
       : p[1] === "tu-bao-gia" ? await trangFormDonHang(null, null, +p[2]) : p[1] === "tu-co-hoi" ? await trangFormDonHang(null, null, null, +p[2]) : p[1] === "sua" ? await trangFormDonHang(+p[2]) : p[1] ? await trangChiTietDon(+p[1]) : await trangDonHang();
     if (p[0] === "bao-gia") return p[1] === "them" ? await trangFormBaoGia(null, null, +p[2] || null) : p[1] === "sao-chep" ? await trangFormBaoGia(null, +p[2])  // 08/12/2026 Lượt 4D

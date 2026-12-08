@@ -1,8 +1,8 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN
 
-> Bản 0.6.4 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.6.5 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot4/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
-> Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
+> Lượt 4 đã đủ 6 phần: sản phẩm, đơn hàng, thu tiền, báo giá, nối với khách / chiến dịch / luật, mẫu in.
 
 ---
 
@@ -318,3 +318,37 @@ Form luật nhắc có thêm ô **Điều kiện**:
   Khách mua đơn mới (hoặc có báo giá mới) rồi lại quá N ngày thì nhắc tiếp.
 - Biến **{{so_ngay}}** = số ngày theo điều kiện (chưa liên hệ / chưa mua lại / báo giá chờ).
 
+## 8. Mẫu in (báo giá, đơn hàng, phiếu thu, biên bản, hợp đồng)
+
+![Mẫu in hợp đồng](anh/luot4/may_tinh_93_in_hop_dong.png)
+
+### In / lưu PDF
+
+- Trang **báo giá**: bấm **🖨 In** → mở ngay mẫu Báo giá.
+- Trang **đơn hàng**: bấm **🖨 In** → chọn **Đơn hàng bán** · **Biên bản giao nhận** · **Hợp đồng mua bán**.
+- **Phiếu thu**: trong khung *Lịch sử thanh toán* của đơn, mỗi phiếu có nút **🖨 In** (phiếu đã hủy in ra có chữ "PHIẾU ĐÃ HUỶ").
+- Trang mẫu in hiện tờ giấy khổ A4 để xem trước. Bấm **🖨 In / Lưu PDF** → hộp In của trình duyệt:
+  chọn máy in để in giấy, hoặc chọn **"Lưu dưới dạng PDF" / "Microsoft Print to PDF"** để lưu file gửi khách (Zalo, email).
+- Có nhiều pháp nhân thì ô **Bên bán** ở thanh trên chọn được pháp nhân in lên giấy (sẵn = pháp nhân Mặc định).
+- Mẫu in **không bao giờ** có giá mua / lợi nhuận. Số tiền tổng có dòng **Bằng chữ** (vd "Hai triệu một trăm tám mươi bảy nghìn đồng").
+
+| Mẫu | Có gì |
+|---|---|
+| **Báo giá** | Logo + thông tin bên bán · số BG, lần, ngày, hạn hiệu lực · khách · bảng hàng (đơn giá, CK, VAT) · tổng + bằng chữ · điều khoản · người báo giá |
+| **Đơn hàng bán** | Như báo giá + địa chỉ giao, phương thức thanh toán, bảng kỳ thanh toán; chỗ ký 2 bên |
+| **Biên bản giao nhận** | Bên giao / bên nhận · địa điểm giao · bảng hàng (số lượng, không giá) · chỗ ký 2 bên |
+| **Hợp đồng mua bán** | Quốc hiệu · Bên A (pháp nhân bán: MST, tài khoản, người đại diện) · Bên B (khách) · Điều 1 hàng hoá + giá trị · Điều 2 thanh toán (các kỳ) · Điều 3 giao hàng · Điều 4 điều khoản (lấy ô Điều khoản của đơn; trống thì dùng câu chung) |
+| **Phiếu thu** | Số PT, ngày · người nộp · lý do (thanh toán đơn DH/…) · số tiền + bằng chữ · hình thức · chỗ ký người nộp / người thu / kế toán |
+
+- Hợp đồng là **mẫu chung** — trước khi ký hợp đồng lớn nên để bộ phận Quản trị / kế toán xem lại điều khoản (ghi vào ô Điều khoản của đơn).
+
+### ⚙ Thông tin công ty (pháp nhân)
+
+![Thông tin công ty](anh/luot4/may_tinh_92_phap_nhan.png)
+
+Cài đặt → **Thông tin công ty (mẫu in)** (cần quyền Sửa ở Cài đặt CRM):
+
+- **+ Thêm pháp nhân**: tên (in trên giấy tờ), địa chỉ, MST, điện thoại, email, website, số tài khoản + ngân hàng, người đại diện + chức vụ, **logo** (PNG / JPG dưới 300 KB).
+- Pháp nhân đầu tiên tự là **Mặc định**; bấm **Đặt mặc định** để đổi. Chỉ có 1 mặc định.
+- **Ẩn** pháp nhân không dùng nữa (không xoá hẳn) — lúc in không chọn được nữa; **Hiện lại** khi cần.
+- Chưa có pháp nhân nào thì mẫu in chỉ ghi tên công ty, kèm nhắc nhờ bộ phận Quản trị điền.
