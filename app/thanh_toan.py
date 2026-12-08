@@ -191,9 +191,11 @@ def so_lieu_khach(s: Session, ct: int, khach_id: int) -> dict:
             "mua_gan_nhat": gan.isoformat() if gan else None}
 
 
-def ghi_hinh_thuc(s: Session, dh: DonHang):
+def ghi_hinh_thuc(s: Session, dh: DonHang, nd: NguoiDangDung | None = None):
     """Lúc đơn thành Đã duyệt: Đơn lần đầu (khách chưa có đơn Đã duyệt / Hoàn thành nào khác) / Đơn tái mua."""
     co_truoc = s.scalar(select(func.count()).select_from(DonHang).where(
         DonHang.cong_ty_id == dh.cong_ty_id, DonHang.khach_id == dh.khach_id, DonHang.id != dh.id,
         DonHang.trang_thai.in_(("da_duyet", "hoan_thanh")))) > 0
     dh.hinh_thuc = "tai_mua" if co_truoc else "lan_dau"
+    from . import tu_them  # 4E: luật "có đơn hàng đầu tiên" -> đổi mối quan hệ
+    tu_them.ap_luat_don_dau(s, nd, dh)

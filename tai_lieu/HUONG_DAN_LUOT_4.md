@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN
 
-> Bản 0.6.2 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.6.4 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot4/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
 > Lượt 4 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".
 
@@ -11,10 +11,10 @@
 Menu trái **Bán hàng** có các tab:
 
 - **Sản phẩm**: danh sách hàng hoá / dịch vụ công ty bán (mục 2).
-- **Báo giá** (sắp có — phần 4D).
+- **Báo giá**: báo giá gửi khách, duyệt xong bấm 1 nút ra đơn hàng (mục 4).
 - **Đơn hàng**: đơn hàng bán (mục 3). Bấm menu Bán hàng sẽ mở thẳng Đơn hàng (ai không có quyền đơn hàng thì mở Sản phẩm).
 
-Ai thấy tab nào là theo **nhóm quyền** (mục 5).
+Ai thấy tab nào là theo **nhóm quyền** (mục 6).
 
 ## 2. Sản phẩm
 
@@ -35,7 +35,7 @@ Ai thấy tab nào là theo **nhóm quyền** (mục 5).
 ![Form sản phẩm](anh/luot4/may_tinh_76_form_san_pham.png)
 
 - **Mã sản phẩm\*** (không trùng với sản phẩm khác, không phân biệt hoa thường) · **Tên sản phẩm\***.
-- **Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)**: chọn từ danh mục (mục 4). Thiếu thì nhờ bộ phận Quản trị thêm.
+- **Nhóm sản phẩm · Đơn vị tính · Thương hiệu · Xuất xứ (quốc gia)**: chọn từ danh mục (mục 5). Thiếu thì nhờ bộ phận Quản trị thêm.
 - **Mô tả ngắn** (hiện dưới tên trong danh sách) · **Mô tả**. Dán chữ có mã HTML từ web vào thì hệ thống tự bỏ mã, giữ chữ.
 - **Giá**: bán lẻ · bán buôn · bán online · **giá mua** (chỉ người có quyền "Lợi nhuận ĐH" thấy và sửa). Gõ số, ô tự thêm dấu chấm.
 - **VAT (%)**: để trống = không chịu thuế.
@@ -146,7 +146,60 @@ Trang khách có thêm dòng trao đổi "Tạo đơn hàng DH/… — số ti�
 - Trang khách: ô **Giá trị đơn (N đơn)** = tổng giá trị các đơn **Đã duyệt / Đã hoàn thành** (không tính đơn chờ duyệt / đã hủy).
   Rê chuột vào ô để xem: đã thu · còn nợ · lần mua gần nhất. Chỉ người có quyền vào Đơn hàng bán mới thấy.
 
-## 4. ⚙ Danh mục bán hàng (Cài đặt)
+## 4. Báo giá
+
+![Danh sách báo giá](anh/luot4/may_tinh_87_ds_bao_gia.png)
+
+### Danh sách báo giá
+
+- Tab: **Tất cả · Chờ duyệt · Đã duyệt · Đã tạo đơn hàng · Chưa tạo đơn hàng · Đã xoá** (số bên cạnh = số báo giá).
+- Lọc: ô tìm (mã / tiêu đề / tên, SĐT khách) · từ ngày – đến ngày (theo ngày tạo) · người thực hiện.
+- Cột **Hết hạn** tô đỏ khi báo giá đã quá ngày hết hạn mà chưa thành đơn. Dòng cuối = tổng tiền các báo giá đang lọc.
+- Không có quyền **Xem tất cả** thì chỉ thấy báo giá mình thực hiện / mình tạo (cộng báo giá của phòng mình nếu có quyền phòng ban).
+
+### Thêm báo giá
+
+Bấm **+ Thêm báo giá** (hoặc **Sao chép** từ báo giá cũ). Form giống form đơn hàng (mục 3), khác ở:
+
+- **Lần báo giá**: để trống thì máy tự đếm (khách đã có 2 báo giá → báo giá mới là lần 3); sửa tay được.
+- **Ngày tạo** · **Ngày hết hạn** (không được trước ngày tạo; để trống = không hạn) · **Tiêu đề** · **Mô tả**.
+- Không có nguồn đơn, mã vận đơn, địa chỉ giao, kỳ thanh toán (những thứ này điền khi lên đơn).
+- Sản phẩm, chiết khấu từng dòng / cả báo giá, VAT, phí vận chuyển, phí lắp đặt: tính y như đơn hàng.
+- Khách trong Hộp chờ (chưa có SĐT) chưa báo giá được.
+
+Tạo xong, trang khách có dòng trao đổi "Báo giá BG/… (lần N) — số tiền".
+
+### Chi tiết báo giá
+
+![Chi tiết báo giá](anh/luot4/may_tinh_85_chi_tiet_bao_gia.png)
+
+- Nút: **Tạo đơn hàng từ báo giá** · **✓ Duyệt** · **Sửa** · **Sao chép** · **Xoá** (báo giá xoá nằm ở tab Đã xoá, bấm **Khôi phục** để lấy lại).
+- Cột phải: **Quy trình** (Tạo → Duyệt → Tạo đơn hàng) · **Trao đổi** · **Nhật ký**.
+- Người có quyền "Lợi nhuận ĐH" thấy khung lợi nhuận gộp như ở đơn hàng.
+
+### Tạo đơn hàng từ báo giá
+
+![Tạo đơn từ báo giá](anh/luot4/may_tinh_86_don_tu_bao_gia.png)
+
+1. Ở báo giá **Đã duyệt** bấm **Tạo đơn hàng từ báo giá** (cần quyền Thêm ở dòng "Đơn hàng bán").
+2. Form đơn mở ra, điền sẵn khách, sản phẩm, chiết khấu, VAT, phí, điều khoản. Chọn thêm **Nguồn đơn** + **Phương thức thanh toán**, sửa gì thì sửa.
+3. Bấm **Tạo đơn hàng**. Báo giá chuyển sang **Đã tạo đơn**; đơn có dòng **Từ báo giá BG/…** bấm được để quay lại.
+
+- Mỗi báo giá chỉ ra **1 đơn**. Hủy đơn đó (vd khách đổi ý) thì báo giá tự về **Chưa tạo đơn** và nút Tạo đơn hiện lại.
+- Báo giá **Chờ duyệt** chưa tạo đơn được.
+
+### ⚙ Tuỳ chọn duyệt báo giá
+
+Ở Cài đặt → **Quy trình duyệt (bán hàng)** (mục 5) có thêm 2 tuỳ chọn:
+
+| Tuỳ chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| **Dùng duyệt báo giá** | Tắt | Tắt thì báo giá tạo xong là **Đã duyệt** luôn, tạo đơn ngay được. Bật thì phải có người duyệt trước. |
+| **Không cho sửa báo giá đã duyệt** | Tắt | Bật thì báo giá đã duyệt không sửa được (muốn đổi: tạo báo giá lần mới). |
+
+Tuỳ chọn **"Người tạo không được tự duyệt"** áp dụng cho cả báo giá.
+
+## 5. ⚙ Danh mục bán hàng (Cài đặt)
 
 ![Nhóm sản phẩm](anh/luot4/may_tinh_75_nhom_san_pham.png)
 
@@ -181,7 +234,7 @@ Cài đặt → **Quy trình duyệt (bán hàng)** (cần quyền Cài đặt C
 
 Ai được duyệt = ô **Duyệt** ở dòng "Đơn hàng bán" trong bảng quyền (mặc định: Ban Giám Đốc, Sales Admin, Trưởng nhóm kinh doanh, Kế toán).
 
-## 5. ⚙ Quyền (Cài đặt → Phân quyền)
+## 6. ⚙ Quyền (Cài đặt → Phân quyền)
 
 Bảng quyền có thêm, đúng thứ tự phần mềm cũ:
 
@@ -203,3 +256,65 @@ Quyền mặc định (Quản trị sửa được):
 | Kho · Kỹ thuật · Marketing · Chỉ xem | Chỉ xem | Không |
 
 Giá mua là dữ liệu nhạy cảm nên mặc định chỉ Ban Giám Đốc và Kế toán thấy.
+
+## 7. Nối bán hàng với khách, chiến dịch, luật
+
+### Cơ hội thành công → tạo đơn hàng
+
+![Thành công & tạo đơn hàng](anh/luot4/may_tinh_88_don_tu_co_hoi.png)
+
+1. Ở trang cơ hội bấm **✓ Thành công** (hoặc kéo thẻ sang cột Thành công).
+2. Hộp hỏi số tiền có thêm nút **Thành công & tạo đơn hàng** (ai có quyền Thêm đơn hàng mới thấy).
+3. Form đơn mở ra, điền sẵn **khách + chiến dịch + cơ hội** (không đổi khách được). Thêm sản phẩm, nguồn đơn, phương thức thanh toán → **Tạo đơn hàng**.
+4. Lưu đơn xong, cơ hội tự thành **Thành công** với **số tiền = tổng cộng của đơn**. Trang đơn có dòng "Cơ hội" bấm để quay lại.
+
+- Bấm **Huỷ** ở form đơn thì cơ hội vẫn giữ nguyên (chưa thành công).
+- Cơ hội đã thành công rồi thì không đánh dấu lại được — muốn lên thêm đơn thì tạo đơn thường.
+
+### Trang khách: tab Đơn hàng · Báo giá
+
+![Tab đơn hàng ở trang khách](anh/luot4/may_tinh_89_tab_don_khach.png)
+
+- Trang khách có thêm tab **Đơn hàng (N)** và **Báo giá (N)** (ai có quyền mới thấy; chỉ đếm những đơn / báo giá mình được xem).
+- Nút **+ Thêm đơn hàng / + Thêm báo giá** trong tab: form mở ra đã chọn sẵn khách này.
+
+### ⚙ Tự thêm khách vào chiến dịch: khối "Từ đơn hàng"
+
+![Khối Từ đơn hàng](anh/luot4/may_tinh_91_tu_them_tu_don.png)
+
+Chiến dịch → bước **④ Tự động thêm khách** có thêm khối **Từ đơn hàng** (chỉ tính đơn **Đã duyệt / Đã hoàn thành**):
+
+| Điều kiện | Ý nghĩa |
+|---|---|
+| **Không đặt hàng từ … ngày** | Khách **đã từng mua** nhưng N ngày nay không có đơn nào. Khách chưa mua lần nào **không** tính. |
+| **Ngày đặt đơn từ – đến** | Có đơn đặt trong khoảng này. |
+| **Giá trị đơn từ – đến** | Có đơn có tổng cộng trong khoảng này. |
+| **Đơn có 1 trong các sản phẩm** | Gõ tìm sản phẩm, chọn được nhiều. |
+
+- Ngày đặt + giá trị + sản phẩm phải khớp **cùng 1 đơn** (vd "đơn mua máy, đặt từ 01/11" = có 1 đơn mua máy đặt từ 01/11).
+- Các luật khác giữ như Lượt 3: khớp 1 trong các khối đang bật là được thêm; bấm **Chạy thử** để xem trước.
+- Ví dụ dùng: chiến dịch "Chăm khách mua lại" — bật khối Từ đơn hàng, "Không đặt hàng từ 60 ngày", sản phẩm = các loại hoá chất.
+
+### ⚙ Luật đổi mối quan hệ: có đơn hàng đầu tiên
+
+Cài đặt → **Luật đổi mối quan hệ** có thêm luật thứ 2: **khách có đơn hàng đầu tiên (đơn được duyệt) → đổi mối quan hệ thành …** (mặc định tắt).
+
+- "Đơn đầu tiên" = đơn có nhãn **Đơn lần đầu** (khách chưa có đơn Đã duyệt / Hoàn thành nào khác). Đơn tái mua không đổi.
+- Ô **Không hạ cấp** dùng chung cho cả 2 luật: khách đang ở mối quan hệ đứng sau (vd đã là VIP) thì giữ nguyên.
+
+### ⚙ Luật nhắc chăm sóc: theo đơn hàng / báo giá
+
+![Luật chưa mua lại](anh/luot4/may_tinh_90_luat_chua_mua_lai.png)
+
+Form luật nhắc có thêm ô **Điều kiện**:
+
+| Điều kiện | Khi nào tạo việc |
+|---|---|
+| **Không liên hệ N ngày** | Như cũ. |
+| **Chưa mua lại N ngày** | Khách đã từng mua, đơn gần nhất đặt cách đây ≥ N ngày. |
+| **Báo giá chưa thành đơn N ngày** | Khách có báo giá (chưa xoá) tạo cách đây ≥ N ngày mà chưa tạo đơn. |
+
+- 2 điều kiện mới **chỉ nhắc 1 lần cho mỗi mốc**: nhân viên làm xong việc mà khách vẫn chưa mua thì không bị tạo việc lặp lại.
+  Khách mua đơn mới (hoặc có báo giá mới) rồi lại quá N ngày thì nhắc tiếp.
+- Biến **{{so_ngay}}** = số ngày theo điều kiện (chưa liên hệ / chưa mua lại / báo giá chờ).
+

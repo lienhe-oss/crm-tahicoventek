@@ -212,7 +212,7 @@ Tự tạo việc nhắc khi khách lâu không liên hệ. **Mặc định TẮ
 - Khách chưa có người phụ trách (khi giao cho người phụ trách) → bỏ qua, ghi lý do.
 - **Nhật ký chạy**: mỗi lần bấm Chạy ngay, và mỗi lần tự chạy có tạo việc → bấm **Xem** để thấy chi tiết.
 - Việc tạo tự động ghi "Tạo tự động: Luật nhắc …" ở trang việc; lịch sử khách ghi 1 dòng.
-- Điều kiện theo đơn hàng / báo giá (chưa mua lại N ngày, báo giá chưa thành đơn…): thêm ở Lượt 4.
+- Điều kiện theo đơn hàng / báo giá (chưa mua lại N ngày, báo giá chưa thành đơn): **đã có** — xem Hướng dẫn phần 4, mục 7.
 
 ![Luật nhắc chăm sóc](anh/luot2/may_tinh_50_luat_nhac.png)
 ![Form luật trên điện thoại](anh/luot2/dien_thoai_49_form_luat_nhac.png)

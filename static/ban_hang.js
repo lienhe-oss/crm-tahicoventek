@@ -4,7 +4,7 @@
 // (các hàm dùng chung h, api, thu, hop, khung, chay… nằm ở app.js, gọi lúc chạy nên không lệ thuộc thứ tự nạp).
 
 // ---------------------------------------------------------------- dùng chung
-const TRANG_BAN = new Set(["san_pham", "don_hang"]);  // phần đã làm (4D thêm "bao_gia")
+const TRANG_BAN = new Set(["san_pham", "bao_gia", "don_hang"]);
 function tabBan(dang) {
   return [["san_pham", "Sản phẩm", "#/san-pham"], ["bao_gia", "Báo giá", "#/bao-gia"], ["don_hang", "Đơn hàng", "#/don-hang"]]
     .filter(([q]) => co(q) && TRANG_BAN.has(q))
@@ -239,11 +239,12 @@ async function trangDonHang() {
 }
 
 // Người được chọn làm "Người thực hiện": Xem tất cả -> mọi người đang làm; có quyền phòng ban -> phòng mình + phòng con; còn lại -> chính mình.
-function nguoiThucHienDuoc(cu) {
+function nguoiThucHienDuoc(cu, dong) {
+  dong = dong || "don_hang";
   const ds = dangDung(S.ch.nguoi_dung || []);
   let ra;
-  if (co("don_hang", "xem_tat_ca")) ra = ds;
-  else if (co("don_hang_phong_ban")) {
+  if (co(dong, "xem_tat_ca")) ra = ds;
+  else if (co(dong + "_phong_ban")) {
     const toi = timTheoId(S.ch.nguoi_dung, S.toi.id) || {};
     const phong = toi.bo_phan_id ? conChau(S.ch.bo_phan || [], toi.bo_phan_id) : new Set();
     ra = ds.filter((n) => n.id === S.toi.id || (n.bo_phan_id && phong.has(n.bo_phan_id)));
@@ -253,18 +254,37 @@ function nguoiThucHienDuoc(cu) {
 }
 
 // #/don-hang/them · #/don-hang/sua/<id> · #/don-hang/sao-chep/<id>
-async function trangFormDonHang(id, tuId) {
-  const goc = id || tuId ? await thu(() => api("GET", "/api/don-hang/" + (id || tuId))) : null;
-  if (id && goc && !goc.quyen.sua) { thongBao("Đơn này không sửa được (đã duyệt / hoàn thành / hủy, hoặc bạn không có quyền).", true); dieuHuong("#/don-hang/" + id); return; }
+// 08/12/2026 Lượt 4D: form dùng chung đơn hàng + báo giá (báo giá: không nguồn đơn / vận đơn / địa chỉ / kỳ; có lần, hạn, tiêu đề, mô tả).
+// tuBg = id báo giá -> form đơn điền sẵn từ báo giá ("Tạo đơn hàng từ báo giá").
+// tuCh = id cơ hội -> "Thành công & tạo đơn hàng" (4E): điền sẵn khách + chiến dịch + cơ hội; lưu đơn thì cơ hội Thành công.
+// choKhach = id khách (nút "+ Thêm" ở tab Đơn hàng / Báo giá trang khách): điền sẵn khách.
+async function trangFormDonHang(id, tuId, tuBg, tuCh, choKhach) { return trangFormBan("don", id, tuId, tuBg, tuCh, choKhach); }
+async function trangFormBaoGia(id, tuId, choKhach) { return trangFormBan("bao_gia", id, tuId, null, null, choKhach); }
+async function trangFormBan(loai, id, tuId, tuBg, tuCh, choKhach) {
+  const BG = loai === "bao_gia", API = BG ? "/api/bao-gia/" : "/api/don-hang/", LINK = BG ? "#/bao-gia/" : "#/don-hang/", TAB = BG ? "bao_gia" : "don_hang";
+  const goc = id || tuId ? await thu(() => api("GET", API + (id || tuId))) : tuBg ? await thu(() => api("GET", "/api/bao-gia/" + tuBg)) : null;
+  if (id && goc && !goc.quyen.sua) { thongBao(BG ? "Báo giá này không sửa được (đã duyệt / đã xoá, hoặc bạn không có quyền)." : "Đơn này không sửa được (đã duyệt / hoàn thành / hủy, hoặc bạn không có quyền).", true); dieuHuong(LINK + id); return; }
   const f = goc ? {
     khach: goc.khach, ngay_dat: id ? goc.ngay_dat : homNayVN(), nguoi_thuc_hien_id: id ? goc.nguoi_thuc_hien_id : S.toi.id, nguon_don_id: goc.nguon_don_id, hinh_thuc_tt_id: goc.hinh_thuc_tt_id,
     ma_van_don: id ? goc.ma_van_don : "", dia_chi_giao: goc.dia_chi_giao, ck_kieu: goc.ck_kieu, ck_gia_tri: goc.ck_gia_tri, vat: goc.vat ?? "", phi_van_chuyen: goc.phi_van_chuyen,
     phi_lap_dat: goc.phi_lap_dat, dieu_khoan: goc.dieu_khoan, ghi_chu: goc.ghi_chu, chien_dich_id: goc.chien_dich_id, co_hoi_id: goc.co_hoi_id,
     dong: goc.dong.map((x) => ({ ...x, id: id ? x.id : undefined })),
-    ky: goc.ky.length === 1 && goc.ky[0].phan_tram === 100 ? [] : goc.ky.map((x) => ({ noi_dung: x.noi_dung, phan_tram: x.phan_tram ?? "", so_tien: x.so_tien, han: x.han || "" })),
-  } : { khach: null, ngay_dat: homNayVN(), nguoi_thuc_hien_id: S.toi.id, nguon_don_id: null, hinh_thuc_tt_id: null, ma_van_don: "", dia_chi_giao: "", ck_kieu: "d", ck_gia_tri: 0,
+    ky: (goc.ky || []).length === 1 && goc.ky[0].phan_tram === 100 ? [] : (goc.ky || []).map((x) => ({ noi_dung: x.noi_dung, phan_tram: x.phan_tram ?? "", so_tien: x.so_tien, han: x.han || "" })),
+    lan: id ? goc.lan : "", ngay_tao: id ? goc.ngay_tao : homNayVN(), ngay_het_han: id ? goc.ngay_het_han || "" : "", tieu_de: goc.tieu_de || "", mo_ta: goc.mo_ta || "",
+  } : { khach: null, lan: "", ngay_tao: homNayVN(), ngay_het_han: "", tieu_de: "", mo_ta: "", ngay_dat: homNayVN(), nguoi_thuc_hien_id: S.toi.id, nguon_don_id: null, hinh_thuc_tt_id: null, ma_van_don: "", dia_chi_giao: "", ck_kieu: "d", ck_gia_tri: 0,
     vat: "", phi_van_chuyen: 0, phi_lap_dat: 0, dieu_khoan: "", ghi_chu: "", dong: [], ky: [] };
   if (!f.dong.length) f.dong.push({ ten: "", so_luong: 1, don_gia: 0, ck_kieu: "pt", ck_gia_tri: 0, vat: "" });
+  if (tuBg && goc) { f.bao_gia = goc; if (!f.dia_chi_giao && f.khach) f.dia_chi_giao = f.khach.dia_chi || ""; }
+  const ch = tuCh ? await thu(() => api("GET", "/api/co-hoi/" + tuCh)) : null;
+  if (ch) {
+    const kh = await api("GET", "/api/khach/" + ch.khach_id).catch(() => null);
+    f.khach = kh ? { id: kh.id, ma_kh: kh.ma_kh, ten: kh.ten, sdt: kh.sdt, dia_chi: kh.dia_chi } : ch.khach;
+    f.chien_dich_id = ch.chien_dich_id; f.co_hoi_id = ch.id; f.dia_chi_giao = (f.khach && f.khach.dia_chi) || "";
+  }
+  if (choKhach && !goc && !ch) {
+    const kh = await api("GET", "/api/khach/" + choKhach).catch(() => null);
+    if (kh) { f.khach = { id: kh.id, ma_kh: kh.ma_kh, ten: kh.ten, sdt: kh.sdt, dia_chi: kh.dia_chi }; f.dia_chi_giao = kh.dia_chi || ""; }
+  }
 
   // --- khách
   const oKhach = h("div", {});
@@ -273,7 +293,7 @@ async function trangFormDonHang(id, tuId) {
     if (f.khach) {
       oKhach.replaceChildren(h("div", { class: "the-khach-don" }, h("div", {}, h("b", {}, f.khach.ten), h("span", { class: "nho" }, ` · ${f.khach.ma_kh || ""}`)),
         h("div", { class: "nho" }, [f.khach.sdt, f.khach.dia_chi].filter(Boolean).join(" · ") || "—"),
-        id ? null : h("button", { class: "nut", type: "button", onclick: () => { f.khach = null; veKhach(); } }, "Đổi khách")));
+        id || ch ? null : h("button", { class: "nut", type: "button", onclick: () => { f.khach = null; veKhach(); } }, "Đổi khách")));
       return;
     }
     const tim = h("input", { type: "search", placeholder: "Gõ tên / SĐT / mã khách…", "aria-label": "Tìm khách hàng" }), kq = h("div", { class: "kq-tim" });
@@ -300,7 +320,10 @@ async function trangFormDonHang(id, tuId) {
   // --- thông tin đơn
   const o = {
     ngay_dat: h("input", { type: "date", value: f.ngay_dat }),
-    nguoi_thuc_hien_id: chon(nguoiThucHienDuoc(f.nguoi_thuc_hien_id), f.nguoi_thuc_hien_id, "— Chọn người thực hiện —"),
+    nguoi_thuc_hien_id: chon(nguoiThucHienDuoc(f.nguoi_thuc_hien_id, TAB), f.nguoi_thuc_hien_id, "— Chọn người thực hiện —"),
+    lan: h("input", { type: "number", min: 1, max: 999, value: f.lan ?? "", placeholder: "Tự tính" }), ngay_tao: h("input", { type: "date", value: f.ngay_tao }),
+    ngay_het_han: h("input", { type: "date", value: f.ngay_het_han || "" }), tieu_de: h("input", { value: f.tieu_de, maxlength: 255, placeholder: "Vd: Báo giá trọn bộ tiệm rửa xe" }),
+    mo_ta: h("textarea", { rows: 3 }, f.mo_ta),
     nguon_don_id: chon(dangDung(S.ch.nguon_don || []).concat(f.nguon_don_id && !dangDung(S.ch.nguon_don || []).some((x) => x.id === f.nguon_don_id) ? [timTheoId(S.ch.nguon_don, f.nguon_don_id)].filter(Boolean) : []), f.nguon_don_id, "— Chọn nguồn đơn —"),
     hinh_thuc_tt_id: chon(dangDung(S.ch.hinh_thuc_tt || []).concat(f.hinh_thuc_tt_id && !dangDung(S.ch.hinh_thuc_tt || []).some((x) => x.id === f.hinh_thuc_tt_id) ? [timTheoId(S.ch.hinh_thuc_tt, f.hinh_thuc_tt_id)].filter(Boolean) : []), f.hinh_thuc_tt_id, "— Chọn phương thức —"),
     ma_van_don: h("input", { value: f.ma_van_don || "", maxlength: 80 }),
@@ -393,33 +416,46 @@ async function trangFormDonHang(id, tuId) {
   const luu = async (nut) => {
     doc();
     if (!f.khach) { thongBao("Chưa chọn khách hàng", true); return; }
-    const d = { khach_id: f.khach.id, ngay_dat: o.ngay_dat.value, nguoi_thuc_hien_id: o.nguoi_thuc_hien_id.value ? +o.nguoi_thuc_hien_id.value : null,
+    const d = BG ? { khach_id: f.khach.id, lan: o.lan.value === "" ? null : +o.lan.value, ngay_tao: o.ngay_tao.value, ngay_het_han: o.ngay_het_han.value || null,
+      tieu_de: o.tieu_de.value, mo_ta: o.mo_ta.value, nguoi_thuc_hien_id: o.nguoi_thuc_hien_id.value ? +o.nguoi_thuc_hien_id.value : null } : { khach_id: f.khach.id, ngay_dat: o.ngay_dat.value, nguoi_thuc_hien_id: o.nguoi_thuc_hien_id.value ? +o.nguoi_thuc_hien_id.value : null };
+    Object.assign(d, {
       nguon_don_id: o.nguon_don_id.value ? +o.nguon_don_id.value : null, hinh_thuc_tt_id: o.hinh_thuc_tt_id.value ? +o.hinh_thuc_tt_id.value : null,
-      ma_van_don: o.ma_van_don.value, dia_chi_giao: diaChi.value, ck_kieu: f.ck_kieu, ck_gia_tri: f.ck_gia_tri, vat: f.vat === "" ? null : soThuc(f.vat),
+      ck_kieu: f.ck_kieu, ck_gia_tri: f.ck_gia_tri, vat: f.vat === "" ? null : soThuc(f.vat),
       phi_van_chuyen: f.phi_van_chuyen, phi_lap_dat: f.phi_lap_dat, dieu_khoan: o.dieu_khoan.value, ghi_chu: o.ghi_chu.value,
       chien_dich_id: f.chien_dich_id || null, co_hoi_id: f.co_hoi_id || null,
       dong: f.dong.filter((x) => (x.ten || "").trim() || x.san_pham_id).map((x) => ({ id: x.id, san_pham_id: x.san_pham_id || null, ma: x.ma || "", ten: x.ten, don_vi: x.don_vi || "",
-        so_luong: soThuc(x.so_luong), don_gia: +x.don_gia || 0, ck_kieu: x.ck_kieu, ck_gia_tri: x.ck_gia_tri || 0, vat: x.vat === "" || x.vat === null || x.vat === undefined ? null : soThuc(x.vat), ghi_chu: x.ghi_chu || "" })),
-      ky: f.ky.map((x) => ({ noi_dung: x.noi_dung, phan_tram: x.phan_tram === "" || x.phan_tram === null ? null : soThuc(x.phan_tram), so_tien: x.phan_tram === "" || x.phan_tram === null ? (+x.so_tien || 0) : null, han: x.han || null })) };
+        so_luong: soThuc(x.so_luong), don_gia: +x.don_gia || 0, ck_kieu: x.ck_kieu, ck_gia_tri: x.ck_gia_tri || 0, vat: x.vat === "" || x.vat === null || x.vat === undefined ? null : soThuc(x.vat), ghi_chu: x.ghi_chu || "" })) });
+    if (BG) delete d.nguon_don_id;
+    else Object.assign(d, { ma_van_don: o.ma_van_don.value, dia_chi_giao: diaChi.value, bao_gia_id: f.bao_gia ? f.bao_gia.id : undefined, co_hoi_thanh_cong: ch ? true : undefined,
+      ky: f.ky.map((x) => ({ noi_dung: x.noi_dung, phan_tram: x.phan_tram === "" || x.phan_tram === null ? null : soThuc(x.phan_tram), so_tien: x.phan_tram === "" || x.phan_tram === null ? (+x.so_tien || 0) : null, han: x.han || null })) });
     nut.disabled = true;
     try {
-      const r = await thu(() => id ? api("PUT", "/api/don-hang/" + id, d) : api("POST", "/api/don-hang", d));
-      thongBao(id ? "Đã lưu đơn hàng" : `Đã tạo đơn ${r.ma}`);
-      dieuHuong("#/don-hang/" + r.id);
+      const r = await thu(() => id ? api("PUT", API + id, d) : api("POST", API.slice(0, -1), d));
+      thongBao(id ? (BG ? "Đã lưu báo giá" : "Đã lưu đơn hàng") : BG ? `Đã tạo báo giá ${r.ma}` : `Đã tạo đơn ${r.ma}`);
+      dieuHuong(LINK + r.id);
     } catch (_) { /* đã báo */ } finally { nut.disabled = false; }
   };
 
-  khung("ban", "Bán hàng", tabBan("don_hang"), [
-    h("div", { style: "margin-bottom:10px" }, h("a", { href: id ? "#/don-hang/" + id : "#/don-hang" }, id ? `‹ ${goc.ma}` : "‹ Danh sách đơn hàng")),
-    h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1;min-width:200px" }, id ? `Sửa đơn ${goc.ma}` : tuId ? `Thêm đơn hàng (sao chép ${goc.ma})` : "Thêm đơn hàng"),
-      h("button", { class: "nut", onclick: () => dieuHuong(id ? "#/don-hang/" + id : "#/don-hang") }, "Huỷ"),
-      h("button", { class: "nut chinh", onclick: (e) => luu(e.target) }, id ? "Lưu" : "Tạo đơn hàng")),
+  const tieuDe = BG ? (id ? `Sửa báo giá ${goc.ma}` : tuId ? `Thêm báo giá (sao chép ${goc.ma})` : "Thêm báo giá")
+    : id ? `Sửa đơn ${goc.ma}` : tuId ? `Thêm đơn hàng (sao chép ${goc.ma})` : tuBg ? `Tạo đơn hàng từ báo giá ${goc.ma}` : ch ? "Thành công & tạo đơn hàng" : "Thêm đơn hàng";
+  const lui = id ? LINK + id : tuBg ? "#/bao-gia/" + tuBg : ch ? "#/co-hoi/" + ch.id : choKhach && f.khach ? `#/khach/${choKhach}/${BG ? "bao-gia" : "don-hang"}` : LINK.slice(0, -1);
+  khung("ban", "Bán hàng", tabBan(TAB), [
+    h("div", { style: "margin-bottom:10px" }, h("a", { href: lui }, id ? `‹ ${goc.ma}` : tuBg ? `‹ ${goc.ma}` : ch ? `‹ Cơ hội ${ch.ten}` : choKhach && f.khach ? `‹ ${f.khach.ten}` : BG ? "‹ Danh sách báo giá" : "‹ Danh sách đơn hàng")),
+    h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1;min-width:200px" }, tieuDe),
+      h("button", { class: "nut", onclick: () => dieuHuong(lui) }, "Huỷ"),
+      h("button", { class: "nut chinh", onclick: (e) => luu(e.target) }, id ? "Lưu" : BG ? "Tạo báo giá" : "Tạo đơn hàng")),
     h("section", { class: "the cot-form" }, h("h3", {}, "Thông tin khách hàng"), oKhach),
-    h("section", { class: "the cot-form", style: "margin-top:12px" }, h("h3", {}, "Thông tin đơn hàng"),
-      h("div", { class: "luoi-don" },
+    h("section", { class: "the cot-form", style: "margin-top:12px" }, h("h3", {}, BG ? "Thông tin báo giá" : "Thông tin đơn hàng"),
+      BG ? h("div", { class: "luoi-don" },
+        nhanO("Mã báo giá", h("input", { value: id ? goc.ma : "Tự sinh khi lưu", disabled: true })), nhanO("Lần báo giá", o.lan, false, "Trống = tự tính (lần thứ mấy báo cho khách này)."),
+        nhanO("Ngày tạo", o.ngay_tao), nhanO("Ngày hết hạn", o.ngay_het_han), nhanO("Người thực hiện", o.nguoi_thuc_hien_id, true), nhanO("Tiêu đề", o.tieu_de))
+      : h("div", { class: "luoi-don" },
         id ? nhanO("Mã đơn hàng", h("input", { value: goc.ma, disabled: true })) : nhanO("Mã đơn hàng", h("input", { value: "Tự sinh khi lưu", disabled: true })),
         nhanO("Ngày đặt", o.ngay_dat), nhanO("Người thực hiện", o.nguoi_thuc_hien_id, true), nhanO("Nguồn đơn", o.nguon_don_id, true),
         nhanO("Mã vận đơn", o.ma_van_don), nhanO("Địa chỉ giao hàng", diaChi)),
+      BG ? nhanO("Mô tả", o.mo_ta) : null,
+      ch ? h("div", { class: "nho" }, `Từ cơ hội "${ch.ten}" — lưu đơn xong cơ hội thành Thành công với số tiền = tổng cộng của đơn.`) : null,
+      tuBg && goc ? h("div", { class: "nho" }, `Tạo từ báo giá ${goc.ma} (lần ${goc.lan}) — lưu đơn xong báo giá sẽ ghi "Đã tạo đơn hàng".`) : null,
       goc && (goc.chien_dich || goc.co_hoi) && (id || tuId) ? h("div", { class: "nho" }, "Thuộc ", goc.chien_dich ? `chiến dịch ${goc.chien_dich.ma} — ${goc.chien_dich.ten}` : "", goc.co_hoi ? ` · cơ hội "${goc.co_hoi.ten}"` : "") : null),
     h("section", { class: "the cot-form", style: "margin-top:12px" }, h("h3", {}, "Sản phẩm"),
       h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-dong-don" },
@@ -427,13 +463,13 @@ async function trangFormDonHang(id, tuId) {
       h("div", {}, h("button", { class: "nut", type: "button", onclick: () => { f.dong.push({ ten: "", so_luong: 1, don_gia: 0, ck_kieu: "pt", ck_gia_tri: 0, vat: "" }); veDong(); } }, "+ Thêm dòng"))),
     h("div", { class: "form-viec", style: "margin-top:12px" },
       h("section", { class: "the cot-form" }, h("h3", {}, "Thanh toán"),
-        nhanO("Phương thức thanh toán", o.hinh_thuc_tt_id, true),
+        nhanO("Phương thức thanh toán", o.hinh_thuc_tt_id, !BG),
         h("div", { class: "dong-tt" }, h("span", { class: "nho" }, "Tổng tiền hàng"), oTong.tien_hang),
         nhanO("Chiết khấu đơn", oCkDon, false, null), h("div", { class: "dong-tt" }, h("span", { class: "nho" }, "Tiền chiết khấu"), oTong.ck),
         nhanO("VAT đơn (%)", o.vat, false, "Dùng khi VAT tính trên cả đơn; VAT từng dòng ghi ở bảng sản phẩm."), h("div", { class: "dong-tt" }, h("span", { class: "nho" }, "Tiền VAT đơn"), oTong.vat),
         nhanO("Phí vận chuyển (đồng)", o.phi_van_chuyen), nhanO("Phí lắp đặt (đồng)", o.phi_lap_dat),
         h("div", { class: "dong-tt tong-cong" }, h("span", {}, "TỔNG CỘNG"), oTong.tong)),
-      h("section", { class: "the cot-form" }, h("h3", {}, "Kỳ thanh toán"),
+      BG ? h("section", { class: "the cot-form" }, h("h3", {}, "Điều khoản · ghi chú"), nhanO("Điều khoản", o.dieu_khoan), nhanO("Ghi chú", o.ghi_chu)) : h("section", { class: "the cot-form" }, h("h3", {}, "Kỳ thanh toán"),
         h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-ky" }, h("thead", {}, h("tr", {}, ["Nội dung", "%", "Số tiền", "Hạn", ""].map((x) => h("th", {}, x)))), thanKy)),
         oKyTong,
         h("div", { style: "display:flex;gap:8px;flex-wrap:wrap" },
@@ -493,6 +529,7 @@ async function trangChiTietDon(id) {
           dong("Mã vận đơn", x.ma_van_don || "—"), dong("Địa chỉ giao", x.dia_chi_giao || "—"),
           x.chien_dich ? dong("Chiến dịch", h("a", { href: "#/chien-dich/" + x.chien_dich.id }, `${x.chien_dich.ma} — ${x.chien_dich.ten}`)) : null,
           x.co_hoi ? dong("Cơ hội", h("a", { href: "#/co-hoi/" + x.co_hoi.id }, x.co_hoi.ten)) : null,
+          x.bao_gia ? dong("Từ báo giá", h("a", { href: "#/bao-gia/" + x.bao_gia.id }, `${x.bao_gia.ma} (lần ${x.bao_gia.lan})`)) : null,
           x.dieu_khoan ? dong("Điều khoản", h("span", { style: "white-space:pre-line" }, x.dieu_khoan)) : null,
           x.ghi_chu ? dong("Ghi chú", h("span", { style: "white-space:pre-line" }, x.ghi_chu)) : null),
         h("section", { class: "the cot-form" }, h("h3", {}, `Sản phẩm (${x.dong.length})`),
@@ -535,11 +572,13 @@ async function caiDatQuyTrinhBan() {
   const sua = co("cai_dat_crm", "sua");
   const MUC = [["dung_duyet_don", "Dùng duyệt đơn hàng", "Tắt: đơn tạo xong là Đã duyệt luôn."],
     ["khoa_sua_don_duyet", "Không cho sửa đơn đã duyệt", "Bật: đơn đã duyệt không ai sửa được (muốn đổi thì hủy và tạo đơn mới)."],
-    ["cam_tu_duyet", "Người tạo không được tự duyệt", "Bật: người tạo / người thực hiện không duyệt được đơn của chính mình — phải người khác duyệt."]];
+    ["dung_duyet_bao_gia", "Dùng duyệt báo giá", "Mặc định tắt: báo giá tạo xong là Đã duyệt, tạo đơn được ngay. Bật: phải duyệt rồi mới tạo đơn từ báo giá."],
+    ["khoa_sua_bg_duyet", "Không cho sửa báo giá đã duyệt", "Bật: báo giá đã duyệt không sửa được (muốn đổi thì sao chép thành báo giá lần mới)."],
+    ["cam_tu_duyet", "Người tạo không được tự duyệt", "Bật: người tạo / người thực hiện không duyệt được đơn / báo giá của chính mình — phải người khác duyệt."]];
   const o = Object.fromEntries(MUC.map(([m]) => [m, h("input", { type: "checkbox", checked: !!d[m], disabled: !sua })]));
   return h("div", { class: "the", style: "padding:14px;display:grid;gap:12px;max-width:760px" },
     h("h3", { style: "margin:0" }, "Quy trình duyệt — bán hàng"),
-    h("p", { class: "nho", style: "margin:0" }, "Ai được duyệt = nhóm quyền có ô \"Duyệt\" ở dòng \"Đơn hàng bán\" (Cài đặt → Phân quyền)."),
+    h("p", { class: "nho", style: "margin:0" }, "Ai được duyệt = nhóm quyền có ô \"Duyệt\" ở dòng \"Đơn hàng bán\" / \"Báo giá\" (Cài đặt → Phân quyền)."),
     MUC.map(([m, t, g]) => h("label", { class: "o-check", style: "align-items:flex-start" }, o[m], h("span", {}, h("b", {}, t), h("div", { class: "nho" }, g)))),
     sua ? h("div", {}, h("button", { class: "nut chinh", onclick: async () => {
       await thu(() => api("PUT", "/api/quy-trinh-ban", Object.fromEntries(MUC.map(([m]) => [m, o[m].checked])))); thongBao("Đã lưu quy trình duyệt"); chay();
@@ -604,4 +643,138 @@ function bangKyTT(r) {
       h("td", {}, tenNg(k.don.nguoi_thuc_hien_id)), h("td", {}, k.noi_dung), h("td", { class: "so" }, tien(k.so_tien)), h("td", { class: "so" }, k.da_thu ? tien(k.da_thu) : ""),
       h("td", { class: "so" }, h("b", {}, tien(k.con)))))),
     h("tfoot", {}, h("tr", {}, h("td", { colspan: 7 }, h("b", {}, `Tổng còn phải thu (${r.tong.toLocaleString("vi-VN")} kỳ)`)), h("td", { class: "so" }, h("b", {}, tien(r.tong_con)))))));
+}
+
+// ---------------------------------------------------------------- 4D: Báo giá (08/12/2026)
+const TT_BG = { cho_duyet: ["Chờ duyệt", "#d97706"], da_duyet: ["Đã duyệt", "#2563eb"] };
+const locBg = () => (S.locBg = S.locBg || { tab: "tat_ca", q: "", tu: "", den: "", nguoi_thuc_hien_id: "", trang: 1 });
+
+async function trangBaoGia() {
+  const L = locBg();
+  const t = new URLSearchParams();
+  for (const [k, v] of Object.entries(L)) if (v !== "" && v !== null) t.set(k, v);
+  t.set("so_dong", 50);
+  const d = await thu(() => api("GET", "/api/bao-gia?" + t));
+  const doi = (k) => (e) => { L[k] = e.target.value; L.trang = 1; chay(); };
+  const tim = h("input", { type: "search", placeholder: "Tìm mã / tiêu đề / tên, SĐT khách…", value: L.q });
+  let hen; tim.oninput = () => { clearTimeout(hen); hen = setTimeout(() => { L.q = tim.value.trim(); L.trang = 1; chay().then(() => { const o = document.querySelector(".thanh-loc input[type=search]"); if (o) { o.focus(); o.setSelectionRange(o.value.length, o.value.length); } }); }, 400); };
+  const tu = h("input", { type: "date", value: L.tu, title: "Ngày tạo từ", "aria-label": "Ngày tạo từ" }); tu.onchange = doi("tu");
+  const den = h("input", { type: "date", value: L.den, title: "Ngày tạo đến", "aria-label": "Ngày tạo đến" }); den.onchange = doi("den");
+  const ng = chon(S.ch.nguoi_dung || [], L.nguoi_thuc_hien_id, "Mọi người thực hiện"); ng.onchange = doi("nguoi_thuc_hien_id");
+  const tongTrang = Math.max(1, Math.ceil(d.tong / d.so_dong));
+  const tab = (m, ten) => h("button", { class: L.tab === m ? "dang" : "", onclick: () => { L.tab = m; L.trang = 1; chay(); } }, ten, h("b", {}, d.dem[m] ?? ""));
+  const coLoc = L.q || L.tu || L.den || L.nguoi_thuc_hien_id;
+  khung("ban", "Bán hàng", tabBan("bao_gia"), [
+    h("div", { class: "thanh-loc" },
+      co("bao_gia", "them") ? h("button", { class: "nut chinh", onclick: () => dieuHuong("#/bao-gia/them") }, "+ Thêm báo giá") : null, tim, tu, den, ng,
+      coLoc ? h("button", { class: "nut", onclick: () => { Object.assign(L, { q: "", tu: "", den: "", nguoi_thuc_hien_id: "", trang: 1 }); chay(); } }, "Bỏ lọc") : null),
+    h("div", { class: "chip-gd nhom-nut", style: "margin-bottom:10px" }, tab("tat_ca", "Tất cả"), tab("cho_duyet", "Chờ duyệt"), tab("da_duyet", "Đã duyệt"),
+      tab("da_tao_don", "Đã tạo đơn hàng"), tab("chua_tao_don", "Chưa tạo đơn hàng"), tab("da_xoa", "Đã xóa")),
+    d.bao_gia.length ? h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-don" },
+      h("thead", {}, h("tr", {}, ["Mã", "Lần", "Ngày tạo", "Hết hạn", "Khách hàng", "Tiêu đề", "Người thực hiện", "Tổng cộng", "Trạng thái"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, d.bao_gia.map((x) => h("tr", { style: "cursor:pointer", onclick: () => dieuHuong("#/bao-gia/" + x.id) },
+        h("td", {}, h("a", { href: "#/bao-gia/" + x.id, onclick: (e) => e.stopPropagation() }, x.ma)), h("td", { class: "so" }, x.lan),
+        h("td", {}, ngayVN(x.ngay_tao)), h("td", { class: x.het_han && !x.don_id ? "canh-bao-do" : "" }, x.ngay_het_han ? ngayVN(x.ngay_het_han) : "—"),
+        h("td", { class: "o-ten-sp" }, x.khach ? x.khach.ten : "—", x.khach && x.khach.sdt ? h("div", { class: "nho" }, x.khach.sdt) : null),
+        h("td", { class: "o-ten-sp" }, x.tieu_de || ""), h("td", {}, tenNg(x.nguoi_thuc_hien_id)), h("td", { class: "so" }, tien(x.tong_cong)),
+        h("td", {}, x.da_xoa ? nhanMau(["Đã xóa", "#64748b"]) : nhanMau(TT_BG[x.trang_thai]), " ", x.don_id ? nhanMau(["Đã tạo đơn", "#16a34a"]) : null)))),
+      h("tfoot", {}, h("tr", {}, h("td", { colspan: 7 }, h("b", {}, `Tổng (${d.tong.toLocaleString("vi-VN")} báo giá)`)), h("td", { class: "so" }, h("b", {}, tien(d.tong_tien))), h("td", {})))))
+      : h("div", { class: "the trong" }, coLoc || L.tab !== "tat_ca" ? "Không có báo giá khớp bộ lọc." : "Chưa có báo giá." + (co("bao_gia", "them") ? " Bấm \"+ Thêm báo giá\"." : "")),
+    d.tong > d.so_dong ? h("div", { class: "phan-trang" }, h("button", { class: "nut", disabled: L.trang <= 1, onclick: () => { L.trang--; chay(); } }, "‹"),
+      h("span", {}, `Trang ${L.trang} / ${tongTrang} · ${d.tong.toLocaleString("vi-VN")} báo giá`),
+      h("button", { class: "nut", disabled: L.trang >= tongTrang, onclick: () => { L.trang++; chay(); } }, "›")) : null]);
+}
+
+// Bảng sản phẩm + tổng (chỉ xem) — dùng ở chi tiết báo giá
+function bangSpXem(x) {
+  const dong = (t, v) => h("div", { class: "dong-tt" }, h("span", { class: "nho" }, t), h("span", {}, v));
+  return [h("div", { class: "bang-cuon" }, h("table", { class: "bang" },
+    h("thead", {}, h("tr", {}, ["Mã", "Tên sản phẩm", "ĐVT", "SL", "Đơn giá", "CK", "VAT", "Thành tiền", x.loi_nhuan ? "Giá mua" : null].filter((c) => c !== null).map((c) => h("th", {}, c)))),
+    h("tbody", {}, x.dong.map((d) => h("tr", {}, h("td", {}, d.ma), h("td", { class: "o-ten-sp" }, d.ten), h("td", {}, d.don_vi), h("td", { class: "so" }, (+d.so_luong).toLocaleString("vi-VN")),
+      h("td", { class: "so" }, tien(d.don_gia)), h("td", { class: "so" }, d.ck_tien ? tien(d.ck_tien) + (d.ck_kieu === "pt" ? ` (${d.ck_gia_tri}%)` : "") : ""),
+      h("td", { class: "so" }, d.vat ? `${d.vat}%` : ""), h("td", { class: "so" }, tien(d.thanh_tien)), x.loi_nhuan ? h("td", { class: "so" }, d.san_pham_id ? tien(d.gia_mua) : "") : null))))),
+    dong("Tổng tiền hàng", tien(x.tien_hang)), x.ck_tien ? dong("Chiết khấu", "− " + tien(x.ck_tien) + (x.ck_kieu === "pt" ? ` (${x.ck_gia_tri}%)` : "")) : null,
+    x.vat_tien ? dong(`VAT (${x.vat}%)`, tien(x.vat_tien)) : null, x.phi_van_chuyen ? dong("Phí vận chuyển", tien(x.phi_van_chuyen)) : null,
+    x.phi_lap_dat ? dong("Phí lắp đặt", tien(x.phi_lap_dat)) : null,
+    h("div", { class: "dong-tt tong-cong" }, h("span", {}, "TỔNG CỘNG"), h("b", { class: "tong-don" }, tien(x.tong_cong))),
+    x.loi_nhuan ? h("div", { class: "the", style: "padding:8px 10px;background:#f0fdf4" }, h("div", { class: "nho" }, "Chỉ người có quyền \"Lợi nhuận ĐH\" thấy"),
+      dong("Doanh thu thuần", tien(x.loi_nhuan.doanh_thu)), dong("Giá vốn", tien(x.loi_nhuan.gia_von)), dong("Lợi nhuận gộp", h("b", {}, tien(x.loi_nhuan.loi_nhuan)))) : null];
+}
+
+// #/bao-gia/<id>
+async function trangChiTietBaoGia(id) {
+  const x = await thu(() => api("GET", "/api/bao-gia/" + id));
+  const q = x.quyen;
+  const soan = h("textarea", { rows: 3, placeholder: "Ghi trao đổi về báo giá (khách phản hồi, hẹn chốt…)" });
+  const dong = (t, v) => h("div", { class: "dong-tt" }, h("span", { class: "nho" }, t), h("span", {}, v));
+  khung("ban", "Bán hàng", tabBan("bao_gia"), [
+    h("div", { style: "margin-bottom:10px" }, h("a", { href: "#/bao-gia" }, "‹ Danh sách báo giá")),
+    h("div", { class: "dau-form" }, h("h2", { style: "margin:0;font-size:17px;flex:1;min-width:200px" }, `Báo giá ${x.ma} `,
+      x.da_xoa ? nhanMau(["Đã xóa", "#64748b"]) : nhanMau(TT_BG[x.trang_thai]), " ", x.don ? nhanMau(["Đã tạo đơn hàng", "#16a34a"]) : null),
+      q.tao_don ? h("button", { class: "nut chinh", onclick: () => dieuHuong("#/don-hang/tu-bao-gia/" + x.id) }, x.don ? "Tạo thêm đơn từ báo giá" : "Tạo đơn hàng từ báo giá") : null,
+      q.duyet ? h("button", { class: "nut chinh", onclick: async () => { if (!(await xacNhan(`Duyệt báo giá ${x.ma}?`))) return; await thu(() => api("POST", `/api/bao-gia/${x.id}/duyet`)); thongBao("Đã duyệt"); chay(); } }, "✓ Duyệt") : null,
+      q.sua ? h("button", { class: "nut", onclick: () => dieuHuong("#/bao-gia/sua/" + x.id) }, "Sửa") : null,
+      q.sao_chep ? h("button", { class: "nut", onclick: () => dieuHuong("#/bao-gia/sao-chep/" + x.id) }, "Sao chép") : null,
+      q.khoi_phuc ? h("button", { class: "nut chinh", onclick: async () => { await thu(() => api("POST", `/api/bao-gia/${x.id}/khoi-phuc`)); thongBao("Đã khôi phục"); chay(); } }, "Khôi phục") : null,
+      q.xoa ? h("button", { class: "nut do", onclick: async () => { if (!(await xacNhan(`Xoá báo giá ${x.ma}? Khôi phục được ở tab "Đã xóa".`))) return; await thu(() => api("DELETE", "/api/bao-gia/" + x.id)); thongBao("Đã xoá"); dieuHuong("#/bao-gia"); } }, "Xoá") : null),
+    h("div", { class: "form-viec" },
+      h("div", { style: "display:grid;gap:12px;align-content:start" },
+        h("section", { class: "the cot-form" }, h("h3", {}, "Thông tin báo giá"),
+          dong("Khách hàng", x.khach ? h("a", { href: "#/khach/" + x.khach_id }, `${x.khach.ma_kh} — ${x.khach.ten}`) : "—"),
+          dong("Số điện thoại", x.khach ? x.khach.sdt || "—" : "—"), dong("Lần báo giá", String(x.lan)), dong("Ngày tạo", ngayVN(x.ngay_tao)),
+          dong("Ngày hết hạn", x.ngay_het_han ? h("span", { class: x.het_han && !x.don ? "canh-bao-do" : "" }, ngayVN(x.ngay_het_han) + (x.het_han && !x.don ? " (đã hết hạn)" : "")) : "—"),
+          dong("Người thực hiện", tenNg(x.nguoi_thuc_hien_id)), x.tieu_de ? dong("Tiêu đề", x.tieu_de) : null,
+          x.mo_ta ? dong("Mô tả", h("span", { style: "white-space:pre-line" }, x.mo_ta)) : null,
+          x.hinh_thuc_tt_id ? dong("Phương thức thanh toán", tenDm("hinh_thuc_tt", x.hinh_thuc_tt_id)) : null,
+          x.don ? dong("Đơn hàng", h("a", { href: "#/don-hang/" + x.don.id }, x.don.ma)) : null,
+          x.chien_dich ? dong("Chiến dịch", h("a", { href: "#/chien-dich/" + x.chien_dich.id }, `${x.chien_dich.ma} — ${x.chien_dich.ten}`)) : null,
+          x.co_hoi ? dong("Cơ hội", h("a", { href: "#/co-hoi/" + x.co_hoi.id }, x.co_hoi.ten)) : null,
+          x.dieu_khoan ? dong("Điều khoản", h("span", { style: "white-space:pre-line" }, x.dieu_khoan)) : null,
+          x.ghi_chu ? dong("Ghi chú", h("span", { style: "white-space:pre-line" }, x.ghi_chu)) : null),
+        h("section", { class: "the cot-form" }, h("h3", {}, `Sản phẩm (${x.dong.length})`), ...bangSpXem(x))),
+      h("div", { style: "display:grid;gap:12px;align-content:start" },
+        h("section", { class: "the cot-form" }, h("h3", {}, "Quy trình"),
+          h("ol", { class: "quy-trinh-don" },
+            h("li", { class: "xong" }, h("b", {}, "Tạo báo giá"), h("div", { class: "nho" }, `${tenNg(x.tao_boi_id)} · ${ngayGio(x.tao_luc)}`)),
+            h("li", { class: x.duyet_luc ? "xong" : "" }, h("b", {}, "Duyệt"), h("div", { class: "nho" }, x.duyet_luc ? `${x.duyet_boi_id ? tenNg(x.duyet_boi_id) : "Tự duyệt (không dùng duyệt báo giá)"} · ${ngayGio(x.duyet_luc)}` : "Chưa")),
+            h("li", { class: x.don ? "xong" : "" }, h("b", {}, "Tạo đơn hàng"), h("div", { class: "nho" }, x.don ? x.don.ma : "Chưa")))),
+        h("section", { class: "the cot-form" }, h("h3", {}, "Trao đổi"),
+          h("div", { class: "soan" }, soan, h("button", { class: "nut chinh", onclick: async () => {
+            if (!soan.value.trim()) return; await thu(() => api("POST", `/api/bao-gia/${x.id}/trao-doi`, { noi_dung: soan.value })); thongBao("Đã ghi"); chay();
+          } }, "Gửi")),
+          h("div", { class: "ds-td-ch" }, x.trao_doi.map((t) => h("div", { class: "td-ch" + (t.loai === "he_thong" ? " he-thong" : "") },
+            h("div", { class: "nho" }, `${t.nguoi} · ${ngayGio(t.tao_luc)}`), h("div", { class: "nd-td" }, t.noi_dung))))),
+        h("section", { class: "the cot-form" }, h("details", {}, h("summary", {}, h("b", {}, `Nhật ký (${x.nhat_ky.length})`)),
+          h("div", { style: "display:grid;gap:6px;margin-top:8px" }, x.nhat_ky.map((n) => h("div", { class: "nho" }, h("b", {}, { tao: "Tạo", sua: "Sửa", duyet: "Duyệt", xoa: "Xoá", khoi_phuc: "Khôi phục" }[n.hanh_dong] || n.hanh_dong),
+            ` · ${n.nguoi} · ${ngayGio(n.luc)}`))))))) ]);
+}
+
+// ---------------------------------------------------------------- 08/12/2026 Lượt 4E: tab Đơn hàng / Báo giá ở trang khách
+async function tabDonKhach(k) {
+  const d = await thu(() => api("GET", `/api/don-hang?khach_id=${k.id}&so_dong=100`));
+  return h("div", { style: "padding:12px;display:grid;gap:10px" },
+    h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("span", { class: "nho", style: "flex:1" }, "Đơn hàng của khách này (bạn được xem)."),
+      co("don_hang", "them") ? h("button", { class: "nut chinh", onclick: () => dieuHuong("#/don-hang/them/" + k.id) }, "+ Thêm đơn hàng") : null),
+    d.don_hang.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang" },
+      h("thead", {}, h("tr", {}, ["Mã đơn", "Ngày đặt", "Người thực hiện", "Tổng cộng", "Đã thu", "Trạng thái"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, d.don_hang.map((x) => h("tr", { style: "cursor:pointer", onclick: () => dieuHuong("#/don-hang/" + x.id) },
+        h("td", {}, h("a", { href: "#/don-hang/" + x.id, onclick: (e) => e.stopPropagation() }, x.ma)), h("td", {}, ngayVN(x.ngay_dat)),
+        h("td", {}, tenNg(x.nguoi_thuc_hien_id)), h("td", { class: "so" }, tien(x.tong_cong)), h("td", { class: "so" }, tien(x.da_thu)),
+        h("td", {}, nhanMau(TT_DON[x.trang_thai]))))),
+      d.tong > d.don_hang.length ? h("tfoot", {}, h("tr", {}, h("td", { colspan: 6 }, `Đang hiện ${d.don_hang.length}/${d.tong} đơn mới nhất — xem đủ ở Bán hàng → Đơn hàng.`))) : null))
+      : h("div", { class: "trong" }, "Khách chưa có đơn hàng nào (bạn được xem)."));
+}
+
+async function tabBaoGiaKhach(k) {
+  const d = await thu(() => api("GET", `/api/bao-gia?khach_id=${k.id}&so_dong=100`));
+  return h("div", { style: "padding:12px;display:grid;gap:10px" },
+    h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("span", { class: "nho", style: "flex:1" }, "Báo giá của khách này (bạn được xem; không gồm báo giá đã xoá)."),
+      co("bao_gia", "them") ? h("button", { class: "nut chinh", onclick: () => dieuHuong("#/bao-gia/them/" + k.id) }, "+ Thêm báo giá") : null),
+    d.bao_gia.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang" },
+      h("thead", {}, h("tr", {}, ["Mã", "Lần", "Ngày tạo", "Hết hạn", "Tiêu đề", "Tổng cộng", "Trạng thái"].map((x) => h("th", {}, x)))),
+      h("tbody", {}, d.bao_gia.map((x) => h("tr", { style: "cursor:pointer", onclick: () => dieuHuong("#/bao-gia/" + x.id) },
+        h("td", {}, h("a", { href: "#/bao-gia/" + x.id, onclick: (e) => e.stopPropagation() }, x.ma)), h("td", {}, x.lan), h("td", {}, ngayVN(x.ngay_tao)),
+        h("td", { class: x.het_han && !x.don_id ? "canh-bao-do" : "" }, x.ngay_het_han ? ngayVN(x.ngay_het_han) : "—"), h("td", {}, x.tieu_de || ""),
+        h("td", { class: "so" }, tien(x.tong_cong)), h("td", {}, nhanMau(TT_BG[x.trang_thai]), x.don_id ? " " : null, x.don_id ? nhanMau(["Đã tạo đơn", "#16a34a"]) : null))))))
+      : h("div", { class: "trong" }, "Khách chưa có báo giá nào (bạn được xem)."));
 }

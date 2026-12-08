@@ -114,6 +114,7 @@ const MENU = [
   ["ban", "Bán hàng", "#/sap-co/ban"], ["bao_cao", "Báo cáo", "#/sap-co/bao_cao"],
 ];
 function khung(menuDang, tieuDe, tabs, noiDung) {
+  lanVe++;
   const app = document.getElementById("app");
   const cts = S.toi.cong_ty || [];
   app.replaceChildren(h("div", { class: "khung" },
@@ -909,6 +910,8 @@ async function trangCtKhach(id, tab) {
 
   const tabs = [["trao-doi", "Trao đổi"], co("cong_viec") && !hopCho ? ["cong-viec", `Công việc (${k.so_cong_viec || 0})`] : null,
     co("co_hoi") && !hopCho ? ["co-hoi", `Cơ hội (${k.so_co_hoi || 0})`] : null,
+    co("don_hang") && !hopCho ? ["don-hang", `Đơn hàng (${k.so_don_hang || 0})`] : null,  // 08/12/2026 Lượt 4E
+    co("bao_gia") && !hopCho ? ["bao-gia", `Báo giá (${k.so_bao_gia || 0})`] : null,
     ["gioi-thieu", `Giới thiệu (${k.so_gioi_thieu || 0})`], ["kenh", `Kênh (${k.kenh.length})`], ["nhat-ky", "Nhật ký thay đổi"]].filter(Boolean);
   const vungTab = h("div", {});
   const phai = h("div", { class: "the" }, h("nav", { class: "tab-ct" }, tabs.map(([ma, ten]) => h("a", { href: `#/khach/${k.id}/${ma}`, class: ma === tab ? "dang" : "" }, ten))), vungTab);
@@ -918,6 +921,8 @@ async function trangCtKhach(id, tab) {
   else if (tab === "gioi-thieu") vungTab.append(await tabGioiThieu(k));
   else if (tab === "cong-viec" && co("cong_viec")) vungTab.append(await tabCongViecKhach(k));
   else if (tab === "co-hoi" && co("co_hoi")) vungTab.append(await tabCoHoiKhach(k));
+  else if (tab === "don-hang" && co("don_hang")) vungTab.append(await tabDonKhach(k));
+  else if (tab === "bao-gia" && co("bao_gia")) vungTab.append(await tabBaoGiaKhach(k));
   else vungTab.append(await tabTraoDoi(k));
 }
 
@@ -1706,9 +1711,9 @@ function bangKqNhac(kq) {
     h("p", { style: "margin:0" }, h("b", {}, kq.chay_thu ? `Chạy thử: sẽ tạo ${kq.so_tao} việc` : `Đã tạo ${kq.so_tao} việc`),
       kq.so_bo_qua ? ` · bỏ qua ${kq.so_bo_qua} khách` : "", kq.co_luat === false ? " · (chưa có luật nào đang bật)" : ""),
     kq.tao.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang" },
-      h("thead", {}, h("tr", {}, ["Khách", "Chưa liên hệ", "Công việc", "Giao cho", "Luật"].map((t) => h("th", {}, t)))),
+      h("thead", {}, h("tr", {}, ["Khách", "Số ngày", "Công việc", "Giao cho", "Luật"].map((t) => h("th", {}, t)))),
       h("tbody", {}, kq.tao.map((m) => h("tr", {}, h("td", {}, h("a", { href: "#/khach/" + m.khach_id }, m.ten_khach), h("div", { class: "nho" }, m.ma_kh)),
-        h("td", {}, m.so_ngay + " ngày"), h("td", {}, m.cong_viec_id ? h("a", { href: "#/cong-viec/" + m.cong_viec_id }, m.ten_viec) : m.ten_viec),
+        h("td", {}, `${m.so_ngay} ${m.chu || "ngày"}`), h("td", {}, m.cong_viec_id ? h("a", { href: "#/cong-viec/" + m.cong_viec_id }, m.ten_viec) : m.ten_viec),
         h("td", {}, m.nguoi), h("td", {}, tenLuat(m))))))) : null,
     kq.bo_qua.length ? [h("div", { class: "tieu-de-khoi" }, "Bỏ qua"), h("div", { class: "bang-cuon" }, h("table", { class: "bang" },
       h("tbody", {}, kq.bo_qua.map((m) => h("tr", {}, h("td", {}, m.ten_khach, h("div", { class: "nho" }, m.ma_kh)), h("td", {}, m.so_ngay + " ngày"),
@@ -1726,7 +1731,7 @@ async function caiDatLuatNhac(phu) {
     vung.scrollIntoView({ behavior: "smooth", block: "start" });
     return kq;
   };
-  const dk = (l) => `${l.giai_doan_ids.length ? "MQH: " + l.giai_doan_ids.map(tenGd).join(", ") : "Mọi mối quan hệ"} · không liên hệ ≥ ${l.so_ngay} ngày`;
+  const dk = (l) => `${l.giai_doan_ids.length ? "MQH: " + l.giai_doan_ids.map(tenGd).join(", ") : "Mọi mối quan hệ"} · ${{ chua_mua_lai: "chưa mua lại", bao_gia_chua_don: "báo giá chưa thành đơn" }[l.dieu_kien] || "không liên hệ"} ≥ ${l.so_ngay} ngày`;
   const congTac = (l) => {
     const o = h("input", { type: "checkbox", checked: l.bat, disabled: !d.sua_duoc, "aria-label": "Bật luật " + l.ten });
     o.onchange = async () => {
@@ -1773,8 +1778,22 @@ async function caiDatLuatNhac(phu) {
 function formLuatNhac(l, d) {
   const moi = !l;
   l = l || { ten: "", giai_doan_ids: [], so_ngay: 30, ten_viec: "Gọi chăm sóc {{ten_khach}} ({{so_ngay}} ngày chưa liên hệ)", noi_dung: "",
-    loai_id: null, muc_do: "trung_binh", giao_cho: "phu_trach", nguoi_id: null, han_gio: 24 };
+    loai_id: null, muc_do: "trung_binh", giao_cho: "phu_trach", nguoi_id: null, han_gio: 24, dieu_kien: "khong_lien_he" };
   const dv = l.han_gio % 24 === 0 ? 24 : 1;
+  // 08/12/2026 Lượt 4E: loại điều kiện (không liên hệ / chưa mua lại / báo giá chưa thành đơn)
+  const DK_GHI = { khong_lien_he: "Tính từ \"Liên hệ lần cuối\" (trao đổi, đổi MQH, hoàn thành việc gắn khách); khách chưa liên hệ lần nào tính từ ngày tạo.",
+    chua_mua_lai: "Khách đã từng mua (đơn Đã duyệt / Hoàn thành), đơn gần nhất đặt cách đây ≥ N ngày. Mỗi lần mua gần nhất chỉ nhắc 1 lần.",
+    bao_gia_chua_don: "Khách có báo giá (chưa xoá) tạo cách đây ≥ N ngày mà chưa tạo đơn. Mỗi báo giá mới nhất quá hạn chỉ nhắc 1 lần." };
+  const oDk = h("select", { "aria-label": "Loại điều kiện" }, Object.entries(d.dieu_kien || { khong_lien_he: "Không liên hệ N ngày" }).map(([v, t]) => h("option", { value: v, selected: (l.dieu_kien || "khong_lien_he") === v }, t)));
+  const ghiDk = h("span", { class: "nho" });
+  const TEN_MAU = { khong_lien_he: "Gọi chăm sóc {{ten_khach}} ({{so_ngay}} ngày chưa liên hệ)", chua_mua_lai: "Gọi mời mua lại {{ten_khach}} ({{so_ngay}} ngày chưa mua)",
+    bao_gia_chua_don: "Chốt báo giá {{ten_khach}} ({{so_ngay}} ngày chưa thành đơn)" };
+  const veDk = () => { ghiDk.textContent = DK_GHI[oDk.value] || ""; };
+  oDk.onchange = () => {  // tên việc còn là chữ mẫu -> đổi theo điều kiện
+    if (Object.values(TEN_MAU).includes(o.ten_viec.value)) o.ten_viec.value = TEN_MAU[oDk.value];
+    veDk();
+  };
+  veDk();
   const o = {
     ten: h("input", { value: l.ten, maxlength: 200, placeholder: "Vd: Khách tiềm năng 30 ngày chưa liên hệ" }),
     so_ngay: h("input", { type: "number", min: 1, max: 3650, value: l.so_ngay, class: "o-ngay" }),
@@ -1798,7 +1817,7 @@ function formLuatNhac(l, d) {
   const luu = async (nut) => {
     nut.disabled = true;
     try {
-      const b = { ten: o.ten.value, so_ngay: +o.so_ngay.value, giai_doan_ids: [...mqh.querySelectorAll("input:checked")].map((x) => +x.value),
+      const b = { ten: o.ten.value, so_ngay: +o.so_ngay.value, dieu_kien: oDk.value, giai_doan_ids: [...mqh.querySelectorAll("input:checked")].map((x) => +x.value),
         ten_viec: o.ten_viec.value, noi_dung: o.noi_dung.value, loai_id: o.loai_id.value ? +o.loai_id.value : null, muc_do: o.muc_do.value,
         giao_cho: giao.querySelector("input:checked").value, nguoi_id: o.nguoi_id.value ? +o.nguoi_id.value : null, han_gio: Math.round(+o.han.value * +o.han_dv.value) };
       await thu(() => moi ? api("POST", "/api/luat-nhac", b) : api("PUT", "/api/luat-nhac/" + l.id, b));
@@ -1816,8 +1835,7 @@ function formLuatNhac(l, d) {
       h("section", { class: "the cot-form" }, h("h3", {}, "Khi nào"),
         nhan("Tên luật", o.ten, true),
         h("div", { class: "o-form" }, h("span", {}, "Mối quan hệ"), mqh, h("span", { class: "nho" }, "Không tích = mọi mối quan hệ.")),
-        nhan("Không liên hệ từ (ngày)", o.so_ngay, true, "Tính từ \"Liên hệ lần cuối\" (trao đổi, đổi MQH, hoàn thành việc gắn khách); khách chưa liên hệ lần nào tính từ ngày tạo."),
-        h("p", { class: "nho", style: "margin:0" }, "Điều kiện theo đơn hàng / báo giá: thêm ở Lượt 4 (khi có phần Bán hàng).")),
+        nhan("Điều kiện", oDk, true), nhan("Số ngày (N)", o.so_ngay, true), ghiDk),
       h("section", { class: "the cot-form" }, h("h3", {}, "Tạo việc gì, cho ai"),
         nhan("Tên công việc", o.ten_viec, true), h("div", { class: "o-form" }, h("span", { class: "nho" }, "Bấm để chèn biến (vào ô đang chọn):"), bien),
         nhan("Nội dung", o.noi_dung),
@@ -2892,14 +2910,19 @@ async function caiDatLuatMqh() {
   const d = await thu(() => api("GET", "/api/luat-mqh"));
   const bat = h("input", { type: "checkbox", checked: d.bat, disabled: !d.sua_duoc }), khongHa = h("input", { type: "checkbox", checked: d.khong_ha, disabled: !d.sua_duoc });
   const g = chon(dangDung(S.ch.giai_doan), d.giai_doan_id, "— Chọn mối quan hệ —"); g.disabled = !d.sua_duoc;
+  const batDd = h("input", { type: "checkbox", checked: d.don_dau_bat, disabled: !d.sua_duoc });  // 08/12/2026 Lượt 4E
+  const gDd = chon(dangDung(S.ch.giai_doan), d.don_dau_giai_doan_id, "— Chọn mối quan hệ —", undefined); gDd.disabled = !d.sua_duoc;
   return h("div", { class: "the", style: "padding:14px;display:grid;gap:10px;max-width:720px" },
     h("h3", { style: "margin:0" }, "Luật đổi mối quan hệ theo sự kiện"),
     h("p", { class: "nho", style: "margin:0" }, "Khi 1 cơ hội (ở bất kỳ chiến dịch nào) được ghi Thành công, hệ thống tự đổi mối quan hệ của khách. Trang khách ghi lại \"Đổi mối quan hệ … (luật: cơ hội thành công …)\". Mặc định tắt."),
     h("label", { class: "o-check" }, bat, h("b", {}, "Bật: cơ hội thành công → đổi mối quan hệ khách thành")), g,
     h("label", { class: "o-check" }, khongHa, "Không hạ cấp: khách đang ở mối quan hệ đứng sau (vd đã là VIP) thì giữ nguyên"),
-    h("p", { class: "nho", style: "margin:0" }, "Điều kiện \"có đơn hàng đầu tiên\" sẽ có ở Lượt 4 (phần Đơn hàng)."),
+    h("hr", { style: "border:0;border-top:1px solid #e2e8f0;margin:4px 0;width:100%" }),
+    h("label", { class: "o-check" }, batDd, h("b", {}, "Bật: khách có đơn hàng đầu tiên (đơn được duyệt) → đổi mối quan hệ thành")), gDd,
+    h("p", { class: "nho", style: "margin:0" }, "Đơn đầu tiên = khách chưa có đơn Đã duyệt / Hoàn thành nào khác (nhãn \"Đơn lần đầu\"). Ô \"Không hạ cấp\" áp dụng cho cả 2 luật."),
     d.sua_duoc ? h("div", {}, h("button", { class: "nut chinh", onclick: async () => {
-      await thu(() => api("PUT", "/api/luat-mqh", { bat: bat.checked, giai_doan_id: g.value ? +g.value : null, khong_ha: khongHa.checked })); thongBao("Đã lưu luật"); chay();
+      await thu(() => api("PUT", "/api/luat-mqh", { bat: bat.checked, giai_doan_id: g.value ? +g.value : null, khong_ha: khongHa.checked,
+        don_dau_bat: batDd.checked, don_dau_giai_doan_id: gDd.value ? +gDd.value : null })); thongBao("Đã lưu luật"); chay();
     } }, "Lưu")) : h("p", { class: "nho" }, "Nhóm quyền của bạn chỉ xem được."));
 }
 
@@ -3115,7 +3138,7 @@ async function trangFormChienDich(cd, buocDau) {
   // 07/12/2026 Lượt 3F: tự động thêm khách theo điều kiện (mặc định tắt) + Chạy thử
   const b4 = () => {
     const t = d.tu_them = d.tu_them || {};
-    t.danh_sach = t.danh_sach || {}; t.nhom = t.nhom || {};
+    t.danh_sach = t.danh_sach || {}; t.nhom = t.nhom || {}; t.don_hang = t.don_hang || {}; t.don_hang.san_pham = t.don_hang.san_pham || [];
     for (const f of ["nhom_ids", "tinh", "phu_trach_ids", "giai_doan_ids"]) t.nhom[f] = t.nhom[f] || [];
     const tichT = (o, f, ten) => { const e = h("input", { type: "checkbox", checked: !!o[f] }); e.onchange = () => { o[f] = e.checked; }; return h("label", { class: "o-check" }, e, ten); };
     const nhieu = (mang, ds, ten, nhan) => {
@@ -3131,6 +3154,24 @@ async function trangFormChienDich(cd, buocDau) {
     nNgay.oninput = () => { t.danh_sach.khong_tuong_tac_ngay = nNgay.value ? +nNgay.value : null; };
     const tinh = h("input", { value: t.nhom.tinh.join(", "), placeholder: "Vd: TP.HCM, Bình Dương" });
     tinh.oninput = () => { t.nhom.tinh = tinh.value.split(",").map((x) => x.trim()).filter(Boolean); };
+    // 08/12/2026 Lượt 4E: khối "Từ đơn hàng"
+    const dh = t.don_hang;
+    const soO = (f, ph, tienTe) => { const e = h("input", { inputmode: "numeric", value: dh[f] ?? "", placeholder: ph });
+      e.oninput = () => { const v = e.value.replace(/\D/g, ""); dh[f] = v ? +v : null; }; if (tienTe) e.onblur = () => { e.value = dh[f] != null ? dh[f].toLocaleString("vi-VN") : ""; }; return e; };
+    const ngayD = (f) => { const e = h("input", { type: "date", value: dh[f] || "" }); e.onchange = () => { dh[f] = e.value; }; return e; };
+    const vungSp = h("div", { class: "chip-ds" });
+    const veSp = () => vungSp.replaceChildren(...dh.san_pham.map((x) => h("span", { class: "chip" }, `${x.ma} — ${x.ten}`,
+      h("button", { type: "button", title: "Bỏ", onclick: () => { dh.san_pham.splice(dh.san_pham.indexOf(x), 1); veSp(); } }, "×"))));
+    veSp();
+    const timSp = h("input", { type: "search", placeholder: "Gõ mã / tên sản phẩm…", "aria-label": "Tìm sản phẩm (tự thêm khách)" }), kqSp = h("div", { class: "kq-tim" });
+    let henSp; timSp.oninput = () => { clearTimeout(henSp); henSp = setTimeout(async () => {
+      const q = timSp.value.trim(); kqSp.replaceChildren(); if (q.length < 2) return;
+      const r = await api("GET", "/api/san-pham?so_dong=8&q=" + encodeURIComponent(q)).catch(() => null);
+      const ds = (r && r.san_pham) || [];
+      kqSp.replaceChildren(...(ds.length ? ds.map((x) => h("a", { href: "#", onclick: (e) => { e.preventDefault();
+        if (!dh.san_pham.some((y) => y.id === x.id)) dh.san_pham.push({ id: x.id, ma: x.ma, ten: x.ten }); timSp.value = ""; kqSp.replaceChildren(); veSp(); } }, `${x.ma} — ${x.ten}`))
+        : [h("span", { class: "nho" }, "Không thấy sản phẩm.")]));
+    }, 350); };
     const kq = h("div", { class: "nho" });
     const lc = t.lan_cuoi;
     return h("div", { class: "form-viec" },
@@ -3146,12 +3187,17 @@ async function trangFormChienDich(cd, buocDau) {
             nhanO("Tỉnh / thành (cách nhau dấu phẩy)", tinh),
             nhanO("Người phụ trách khách", nhieu(t.nhom.phu_trach_ids, dangDung(S.ch.nguoi_dung), "+ Thêm người", tenNguoi)),
             nhanO("Mối quan hệ", nhieu(t.nhom.giai_doan_ids, dangDung(S.ch.giai_doan), "+ Thêm mối quan hệ", (id) => (timTheoId(S.ch.giai_doan, id) || {}).ten || "?")))),
-        h("p", { class: "nho", style: "margin:0" }, "Điều kiện \"không đặt hàng N ngày\" và \"đơn hàng có sản phẩm X\" sẽ có ở Lượt 4 (phần Đơn hàng)."),
+        h("div", { class: "khoi-tu-them" }, tichT(dh, "bat", h("b", {}, "Từ đơn hàng")),
+          h("p", { class: "nho", style: "margin:0" }, "Chỉ tính đơn Đã duyệt / Đã hoàn thành. Ngày đặt + giá trị + sản phẩm: khách có ít nhất 1 đơn khớp cùng lúc các điều kiện đã điền."),
+          h("div", { class: "luoi-form" }, nhanO("Không đặt hàng từ … ngày (đã từng mua)", soO("khong_dat_hang_ngay", "Vd: 60")),
+            nhanO("Ngày đặt đơn từ", ngayD("tu")), nhanO("đến", ngayD("den")),
+            nhanO("Giá trị đơn từ (đồng)", soO("gia_tri_tu", "Vd: 5.000.000", true)), nhanO("đến (đồng)", soO("gia_tri_den", "", true)),
+            h("div", { class: "o-form rong" }, h("span", {}, "Đơn có 1 trong các sản phẩm"), vungSp, h("div", {}, timSp, kqSp)))),
         h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" },
           h("button", { type: "button", class: "nut", onclick: async () => {
             const r = await thu(() => api("POST", "/api/tu-them/chay-thu", { chien_dich_id: moi ? null : cd.id, tu_them: t }));
             kq.replaceChildren(h("b", {}, `Chạy thử: sẽ thêm ${r.so} khách`), r.so > r.toi_da ? ` (mỗi lượt tối đa ${r.toi_da}, lượt sau thêm tiếp)` : "",
-              r.so_xem_duoc < r.so ? ` · bạn xem được ${r.so_xem_duoc}` : "", r.mau.length ? h("div", {}, "Vd: " + r.mau.map((x) => x.ten).join(", ")) : null);
+              r.so_xem_duoc < r.so ? ` · bạn xem được ${r.so_xem_duoc}` : "", r.mau.length ? h("div", {}, "Vd: " + r.mau.map((x) => x.ten).join(", ")) : "");
           } }, "Chạy thử (không ghi gì)"),
           !moi && cd.sua_duoc && (cd.tu_them || {}).bat ? h("button", { type: "button", class: "nut", onclick: async () => {
             const r = await thu(() => api("POST", `/api/chien-dich/${cd.id}/tu-them/chay`)); thongBao(`Đã thêm ${r.so} khách`);
@@ -3363,8 +3409,9 @@ function hopThanhCong(x) {
   return hop("Cơ hội thành công", h("div", { class: "luoi-form" },
     h("p", { class: "rong", style: "margin:0" }, h("b", {}, x.ten), h("br"), h("span", { class: "nho" }, `Bạn tốn: ${x.so_ngay} ngày · Người phụ trách: ${x.phu_trach_id ? tenNguoi(x.phu_trach_id) : "Chưa có"}`)),
     nhanO("Số tiền kiếm được (đồng)", o, false, "Bỏ trống = lấy doanh thu dự kiến."),
-    h("p", { class: "nho rong", style: "margin:0" }, "Nút \"Thành công & tạo đơn hàng\" có ở Lượt 4 (phần Đơn hàng).")),
-  [{ ten: "Thành công", lam: async () => { await thu(() => api("POST", `/api/co-hoi/${x.id}/ket-qua`, { ket_qua: "thanh_cong", so_tien: o.value.trim() || null })); thongBao("Đã ghi thành công"); return true; } }]);
+    co("don_hang", "them") ? h("p", { class: "nho rong", style: "margin:0" }, "\"Thành công & tạo đơn hàng\": mở form đơn hàng điền sẵn khách + chiến dịch + cơ hội; lưu đơn thì cơ hội thành Thành công với số tiền = tổng đơn.") : null),
+  [co("don_hang", "them") ? { ten: "Thành công & tạo đơn hàng", lop: "thuong", lam: () => { dieuHuong("#/don-hang/tu-co-hoi/" + x.id); return null; } } : null,
+    { ten: "Thành công", lam: async () => { await thu(() => api("POST", `/api/co-hoi/${x.id}/ket-qua`, { ket_qua: "thanh_cong", so_tien: o.value.trim() || null })); thongBao("Đã ghi thành công"); return true; } }].filter(Boolean));
 }
 
 function hopThatBai(x, lyDo) {
@@ -3800,9 +3847,18 @@ function dieuHuong(dc) { if (location.hash !== dc) location.hash = dc; else chay
 async function napToi() { S.toi = await api("GET", "/api/toi"); if (S.toi.cong_ty_id) await napCauHinh(); }
 async function napCauHinh() { S.ch = await api("GET", "/api/cau-hinh"); }
 
-let dangChay = 0;
+let dangChay = 0, daXong = 0, lanVe = 0, veKhiXong = 0;
+// 08/12/2026: trang cũ tải chậm (bấm chuyển trang nhanh) có thể vẽ đè trang mới đã hiện xong -> vẽ lại trang hiện tại 1 lần,
+// CHỈ khi thật sự có lần vẽ (khung) sau lúc trang mới xong (không làm mất chữ đang gõ nếu lượt cũ không vẽ gì).
+// Bắt được khi thử Edge: mỗi lần chạy hỏng 1 bước khác nhau. Lượt vẽ lại là lượt mới nhất nên không lặp vô tận.
 async function chay() {
   const luot = ++dangChay;
+  try { return await chayTrang(luot); } finally {
+    if (luot === dangChay) { daXong = luot; veKhiXong = lanVe; }
+    else if (daXong === dangChay && lanVe !== veKhiXong) chay();
+  }
+}
+async function chayTrang(luot) {
   const p = (location.hash.replace(/^#\/?/, "") || "khach").split("/");
   try {
     if (p[0] === "dang-nhap") return trangDangNhap();
@@ -3844,8 +3900,10 @@ async function chay() {
     }
     if (p[0] === "co-hoi" && p[1]) return await trangCoHoi(+p[1]);  // 07/12/2026 Lượt 3B
     if (p[0] === "co-hoi") return await trangDsCoHoi();  // 07/12/2026 Lượt 3D
-    if (p[0] === "don-hang") return p[1] === "them" ? await trangFormDonHang(null) : p[1] === "sao-chep" ? await trangFormDonHang(null, +p[2])  // 08/12/2026 Lượt 4B
-      : p[1] === "sua" ? await trangFormDonHang(+p[2]) : p[1] ? await trangChiTietDon(+p[1]) : await trangDonHang();
+    if (p[0] === "don-hang") return p[1] === "them" ? await trangFormDonHang(null, null, null, null, +p[2] || null) : p[1] === "sao-chep" ? await trangFormDonHang(null, +p[2])  // 08/12/2026 Lượt 4B
+      : p[1] === "tu-bao-gia" ? await trangFormDonHang(null, null, +p[2]) : p[1] === "tu-co-hoi" ? await trangFormDonHang(null, null, null, +p[2]) : p[1] === "sua" ? await trangFormDonHang(+p[2]) : p[1] ? await trangChiTietDon(+p[1]) : await trangDonHang();
+    if (p[0] === "bao-gia") return p[1] === "them" ? await trangFormBaoGia(null, null, +p[2] || null) : p[1] === "sao-chep" ? await trangFormBaoGia(null, +p[2])  // 08/12/2026 Lượt 4D
+      : p[1] === "sua" ? await trangFormBaoGia(+p[2]) : p[1] ? await trangChiTietBaoGia(+p[1]) : await trangBaoGia();
     if (p[0] === "san-pham") return p[1] === "them" ? await trangFormSanPham(null) : p[1] ? await trangFormSanPham(+p[1]) : await trangSanPham();  // 08/12/2026 Lượt 4A
     if (p[0] === "hanh-trinh") return await trangHanhTrinh();
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);

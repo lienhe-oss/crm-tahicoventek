@@ -255,7 +255,8 @@ def _danh_muc(s: Session, ct: int, bang, v, ten: str, bat_buoc: bool, cu=None):
     return v
 
 
-def _nguoi_thuc_hien(s: Session, nd: NguoiDangDung, v, cu) -> int:
+def _nguoi_thuc_hien(s: Session, nd: NguoiDangDung, v, cu, dong: str = "don_hang") -> int:
+    """dong = "don_hang" / "bao_gia": quyền dùng để xét chọn người khác."""
     if v in (None, ""):
         raise HTTPException(400, "Chưa chọn người thực hiện.")
     try:
@@ -267,7 +268,7 @@ def _nguoi_thuc_hien(s: Session, nd: NguoiDangDung, v, cu) -> int:
     tv = s.scalar(select(ThanhVien).where(ThanhVien.cong_ty_id == nd.cong_ty_id, ThanhVien.nguoi_dung_id == v))
     if not tv or not tv.dang_dung:
         raise HTTPException(400, "Người thực hiện không thuộc công ty hoặc đã nghỉ.")
-    if v != nd.nguoi.id and not nd.co("don_hang", Q.A) and not (nd.co("don_hang_phong_ban", Q.T) and v in _phong(s, nd)):
+    if v != nd.nguoi.id and not nd.co(dong, Q.A) and not (nd.co(dong + "_phong_ban", Q.T) and v in _phong(s, nd)):
         raise HTTPException(403, "Bạn chỉ chọn được chính mình (hoặc người trong phòng ban mình quản lý) làm người thực hiện.")
     return v
 
@@ -382,10 +383,20 @@ def tao(s: Session, nd: NguoiDangDung, d: dict) -> DonHang:
     s.flush()
     if not dung_duyet:
         from . import thanh_toan as TT
-        TT.ghi_hinh_thuc(s, dh)
+        TT.ghi_hinh_thuc(s, dh, nd)
     ghi_dong(s, dh.cong_ty_id, "don", dh.id, dong)
     _ghi_ky(s, dh, ky)
     he_thong(s, dh, nd, "Tạo đơn hàng" + ("" if dung_duyet else " (không dùng duyệt đơn — tự Đã duyệt)"))
+    if d.get("bao_gia_id") not in (None, ""):  # 4D: tạo từ báo giá
+        from . import bao_gia as BG
+        BG.gan_don(s, nd, d["bao_gia_id"], dh)
+    if d.get("co_hoi_thanh_cong") and dh.co_hoi_id:  # 4E: nút "Thành công & tạo đơn hàng" ở cơ hội
+        from . import co_hoi as CH
+        ch = CH.lay(s, nd, dh.co_hoi_id)
+        if ch.ket_qua == "thanh_cong":
+            raise HTTPException(400, "Cơ hội này đã thành công rồi — tạo đơn thường (không đánh dấu thành công lại).")
+        CH.ket_qua(s, nd, ch, {"ket_qua": "thanh_cong", "so_tien": dh.tong_cong})
+        he_thong(s, dh, nd, f"Cơ hội \"{ch.ten}\" → Thành công theo đơn này")
     k = s.get(KhachHang, dh.khach_id)
     K._he_thong(s, k, nd, f"Tạo đơn hàng {dh.ma} — {dh.tong_cong:,}đ".replace(",", "."))
     K.ghi_nhat_ky(s, nd, "don_hang", dh.id, "tao", sau=_tom_tat(dh))
@@ -427,7 +438,7 @@ def duyet(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
         raise HTTPException(403, "Cài đặt không cho người tạo / người thực hiện tự duyệt đơn của mình — nhờ người khác duyệt.")
     dh.trang_thai, dh.duyet_boi_id, dh.duyet_luc = "da_duyet", nd.nguoi.id, bay_gio()
     from . import thanh_toan as TT
-    TT.ghi_hinh_thuc(s, dh)
+    TT.ghi_hinh_thuc(s, dh, nd)
     he_thong(s, dh, nd, "Duyệt đơn hàng")
     K.ghi_nhat_ky(s, nd, "don_hang", dh.id, "duyet", truoc={"trang_thai": "cho_duyet"}, sau={"trang_thai": "da_duyet"})
     return dh
@@ -458,6 +469,12 @@ def huy(s: Session, nd: NguoiDangDung, dh: DonHang, ly_do: str) -> DonHang:
     dh.trang_thai, dh.huy_boi_id, dh.huy_luc, dh.ly_do_huy = "da_huy", nd.nguoi.id, bay_gio(), ly_do[:2000]
     he_thong(s, dh, nd, f"Hủy đơn hàng — lý do: {ly_do[:500]}")
     K.ghi_nhat_ky(s, nd, "don_hang", dh.id, "huy", truoc={"trang_thai": cu}, sau={"trang_thai": "da_huy", "ly_do_huy": dh.ly_do_huy})
+    if dh.bao_gia_id:  # 08/12/2026: báo giá về "Chưa tạo đơn", tạo đơn lại được
+        from .models import BaoGia
+        bgo = s.get(BaoGia, dh.bao_gia_id)
+        if bgo is not None and bgo.don_id == dh.id:
+            bgo.don_id = None
+            he_thong(s, bgo, nd, f"Đơn {dh.ma} tạo từ báo giá này đã bị hủy — báo giá về Chưa tạo đơn", "bao_gia")
     return dh
 
 
@@ -538,6 +555,10 @@ def dh_dict(s: Session, nd: NguoiDangDung, dh: DonHang, khach: dict | None = Non
         if dh.co_hoi_id:
             ch = s.get(CoHoi, dh.co_hoi_id)
             d["co_hoi"] = {"id": ch.id, "ten": ch.ten}
+        if dh.bao_gia_id:
+            from .models import BaoGia
+            bgo = s.get(BaoGia, dh.bao_gia_id)
+            d["bao_gia"] = {"id": bgo.id, "ma": bgo.ma, "lan": bgo.lan} if bgo else None
         if ln:
             von = sum(_tron(x.gia_mua * x.so_luong) for x in dong)
             dt = sum(x.thanh_tien - x.vat_tien for x in dong) - dh.ck_tien

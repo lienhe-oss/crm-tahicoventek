@@ -320,6 +320,23 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Lỗi bắt được bằng test: lọc phiếu thu theo hình thức đang lọc nhầm hình thức của ĐƠN -> sửa lọc theo phiếu.
   - Kiểm: `tests/test_thanh_toan_luot4c.py` + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 83–84; script Edge xoá thông báo nổi trước khi chụp ảnh tài liệu).
 
+- [x] **08/12/2026 — Lượt 4D: báo giá → VERSION 0.6.3** (Claude; commit chung với 4E ở 0.6.4). Đặc tả `DAC_TA_LUOT_4.md` mục 4D.
+  - Bảng `bao_gia` (mã BG/2026/000001, lần báo giá tự đếm theo khách, ngày hết hạn ≥ ngày tạo), `app/bao_gia.py`; dòng sản phẩm + cách tính dùng chung với đơn (`dong_ban` loai="bao_gia").
+  - 6 tab (Tất cả / Chờ duyệt / Đã duyệt / Đã tạo đơn / Chưa tạo đơn / Đã xoá), xoá mềm + khôi phục, trao đổi, nhật ký, quy trình. Hết hạn mà chưa thành đơn -> tô đỏ.
+  - Quy trình bán thêm 2 tuỳ chọn: "Dùng duyệt báo giá" (mặc định TẮT) · "Không cho sửa báo giá đã duyệt" (TẮT); "cấm tự duyệt" áp cho cả báo giá.
+  - "Tạo đơn hàng từ báo giá": chỉ báo giá Đã duyệt, cùng khách; điền sẵn form đơn. 1 báo giá chỉ 1 đơn còn hiệu lực; hủy đơn -> báo giá về Chưa tạo đơn (tránh đơn sau ghi đè liên kết đơn trước).
+  - Sửa lõi giao diện (`static/app.js` chay/chayTrang): trang cũ vẽ xong muộn không còn đè lên trang mới (bấm chuyển trang nhanh đôi khi thấy trang cũ) — đây là nguyên nhân Edge thỉnh thoảng lỗi ngẫu nhiên ở các bước cũ.
+  - Kiểm: `tests/test_bao_gia_luot4d.py` + cả bộ; Edge 2 cỡ 0 lỗi JS (ảnh 85–87).
+
+- [x] **08/12/2026 — Lượt 4E: nối bán hàng với khách / chiến dịch / luật → VERSION 0.6.4** (Claude; commit chung với 4D). Đặc tả `DAC_TA_LUOT_4.md` mục 4E.
+  - Cơ hội: nút "Thành công & tạo đơn hàng" -> form đơn điền sẵn khách + chiến dịch + cơ hội (`#/don-hang/tu-co-hoi/ID`); lưu đơn thì cơ hội Thành công, số tiền = tổng đơn (cùng 1 giao dịch: lỗi thì không lưu dở).
+  - Trang khách: tab Đơn hàng (N) · Báo giá (N) (theo phạm vi xem), nút + Thêm điền sẵn khách (`#/don-hang/them/<khách>`).
+  - Tự thêm khách vào chiến dịch: khối "Từ đơn hàng" (không đặt hàng N ngày = đã từng mua; ngày đặt / giá trị / sản phẩm khớp CÙNG 1 đơn; chỉ đơn Đã duyệt + Hoàn thành).
+  - Luật MQH thứ 2: có đơn hàng đầu tiên (nhãn Đơn lần đầu lúc duyệt) -> đổi mối quan hệ; dùng chung "không hạ cấp". Mặc định tắt.
+  - Luật nhắc chăm sóc: cột `dieu_kien` (không liên hệ — như cũ / chưa mua lại N ngày / báo giá chưa thành đơn N ngày). 2 loại mới nhắc 1 lần mỗi mốc
+    (không lặp sau khi việc xong — tránh lỗi phần mềm cũ tạo việc lặp mỗi ngày).
+  - Kiểm: `tests/test_noi_ban_hang_luot4e.py` + cả bộ; Edge 2 cỡ (ảnh 88–91). Tài liệu Lượt 2 / 3 bỏ chữ "sẽ có ở Lượt 4".
+
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.
 1. **Bộ lọc nâng cao + lưu bộ lọc + chọn cột** (~2–3 ngày). Getfly: lọc là phần dùng "Nhiều" nhất sau hồ sơ khách. Không cần

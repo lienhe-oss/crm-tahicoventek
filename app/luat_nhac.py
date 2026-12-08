@@ -1,7 +1,12 @@
 """Luật nhắc chăm sóc — 06/12/2026 Lượt 2H (KE_HOACH_DAY_DU 4.6, thay việc tự tạo việc của phần mềm cũ).
 
 Mỗi luật: KHI khách (mối quan hệ thuộc danh sách chọn — trống = mọi MQH) không liên hệ >= N ngày THÌ tạo 1 công việc (tên / nội dung
-theo mẫu có biến {{...}}) cho người phụ trách khách (hoặc 1 người cố định), hạn H giờ. Điều kiện đơn / báo giá: Lượt 4.
+theo mẫu có biến {{...}}) cho người phụ trách khách (hoặc 1 người cố định), hạn H giờ.
+08/12/2026 Lượt 4E — thêm loại điều kiện (cột dieu_kien), N = so_ngay:
+- "chua_mua_lai": khách đã có đơn (Đã duyệt / Hoàn thành) nhưng đơn gần nhất đặt cách đây >= N ngày.
+- "bao_gia_chua_don": khách có báo giá (chưa xoá) tạo cách đây >= N ngày mà chưa thành đơn.
+- 2 loại này nhắc 1 LẦN cho mỗi mốc (lần mua gần nhất / báo giá mới nhất quá N ngày): làm xong việc mà khách vẫn chưa mua thì
+  không tạo lại liên tục; khách mua đơn mới / có báo giá mới quá hạn thì nhắc tiếp.
 - Mặc định TẮT: luật mới tạo ra ở trạng thái tắt; không có luật nào bật thì không chạy gì.
 - Chống trùng: khách đang có việc nhắc (của bất kỳ luật nào) chưa xong / chưa huỷ thì KHÔNG tạo thêm (phần mềm cũ tạo lặp mỗi ngày
   -> 367 việc quá hạn ở 1 tài khoản). 1 khách khớp nhiều luật trong 1 lần chạy -> chỉ luật đầu tiên (theo thứ tự).
@@ -12,7 +17,7 @@ theo mẫu có biến {{...}}) cho người phụ trách khách (hoặc 1 ngư�
 import logging
 import os
 import re
-from datetime import timedelta
+from datetime import date, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import exists, func, select
@@ -28,7 +33,10 @@ from .models import (CHINH, CongTy, CongViec, CongViecKhach, GiaiDoan, KhachHang
 log = logging.getLogger("crm.luat_nhac")
 CHU_KY_GIAY = 600  # tự chạy mỗi 10 phút
 TOI_DA_BAO = 500
-BIEN = {"ten_khach": "Tên khách", "ma_kh": "Mã khách", "sdt": "SĐT khách", "mqh": "Mối quan hệ", "so_ngay": "Số ngày chưa liên hệ",
+DIEU_KIEN = {"khong_lien_he": "Không liên hệ N ngày", "chua_mua_lai": "Chưa mua lại N ngày (tính từ đơn gần nhất)",
+             "bao_gia_chua_don": "Báo giá chưa thành đơn N ngày"}
+CHU_DK = {"khong_lien_he": "ngày chưa liên hệ", "chua_mua_lai": "ngày chưa mua lại", "bao_gia_chua_don": "ngày báo giá chưa thành đơn"}
+BIEN = {"ten_khach": "Tên khách", "ma_kh": "Mã khách", "sdt": "SĐT khách", "mqh": "Mối quan hệ", "so_ngay": "Số ngày (chưa liên hệ / chưa mua lại / báo giá chờ)",
         "nguoi_phu_trach": "Người phụ trách"}
 GIAO = {"phu_trach": "Người phụ trách khách", "nguoi": "1 người cố định"}
 MO = ("moi", "dang_lam", "cho_xac_nhan")
@@ -55,7 +63,7 @@ def dien_mau(v: str, gt: dict) -> str:
 def _luat_dict(l: LuatNhac) -> dict:
     return {"id": l.id, "ten": l.ten, "bat": bool(l.bat), "thu_tu": l.thu_tu, "giai_doan_ids": l.giai_doan_ids or [], "so_ngay": l.so_ngay,
             "ten_viec": l.ten_viec, "noi_dung": l.noi_dung, "loai_id": l.loai_id, "muc_do": l.muc_do, "giao_cho": l.giao_cho,
-            "nguoi_id": l.nguoi_id, "han_gio": l.han_gio}
+            "nguoi_id": l.nguoi_id, "han_gio": l.han_gio, "dieu_kien": l.dieu_kien or "khong_lien_he"}
 
 
 def _lan_dict(x: LanChayNhac, ten: dict) -> dict:
@@ -67,7 +75,7 @@ def xem(s: Session, nd: NguoiDangDung) -> dict:
     nd.can("cai_dat_crm", Q.T, "Nhóm quyền của bạn không xem được Cài đặt CRM.")
     ct = nd.cong_ty_id
     ten = dict(s.execute(select(NguoiDung.id, NguoiDung.ho_ten)).all())
-    return {"luat": [_luat_dict(l) for l in _ds_luat(s, ct)], "sua_duoc": nd.co("cai_dat_crm", Q.S), "bien": BIEN, "giao": GIAO,
+    return {"luat": [_luat_dict(l) for l in _ds_luat(s, ct)], "sua_duoc": nd.co("cai_dat_crm", Q.S), "bien": BIEN, "giao": GIAO, "dieu_kien": DIEU_KIEN,
             "lan_chay": [_lan_dict(x, ten) for x in s.scalars(select(LanChayNhac).where(LanChayNhac.cong_ty_id == ct)
                                                               .order_by(LanChayNhac.luc.desc()).limit(30))]}
 
@@ -105,7 +113,10 @@ def luu(s: Session, nd: NguoiDangDung, d: dict, l: LuatNhac | None = None) -> Lu
     if gd and len(set(s.scalars(select(GiaiDoan.id).where(GiaiDoan.cong_ty_id == ct, GiaiDoan.id.in_(gd))))) != len(gd):
         raise HTTPException(400, "Mối quan hệ không hợp lệ.")
     if not 1 <= so_ngay <= 3650:
-        raise HTTPException(400, "Số ngày không liên hệ từ 1 tới 3650.")
+        raise HTTPException(400, "Số ngày từ 1 tới 3650.")
+    dkien = d.get("dieu_kien") or "khong_lien_he"
+    if dkien not in DIEU_KIEN:
+        raise HTTPException(400, "Loại điều kiện không hợp lệ.")
     if not 1 <= han <= 24 * 365:
         raise HTTPException(400, "Hạn công việc từ 1 giờ tới 1 năm.")
     ten_viec = kiem_mau(d.get("ten_viec"), "Tên công việc", 255)
@@ -129,6 +140,7 @@ def luu(s: Session, nd: NguoiDangDung, d: dict, l: LuatNhac | None = None) -> Lu
         s.add(l)
     l.ten, l.giai_doan_ids, l.so_ngay, l.han_gio, l.ten_viec, l.noi_dung = ten, gd, so_ngay, han, ten_viec, noi_dung
     l.giao_cho, l.nguoi_id, l.muc_do, l.loai_id = giao, nguoi, muc_do, loai
+    l.dieu_kien = None if dkien == "khong_lien_he" else dkien
     if "bat" in d and truoc is not None:  # luật MỚI luôn tắt; bật ở danh sách sau khi đã chạy thử
         l.bat = bool(d.get("bat"))
     l.sua_luc = bay_gio()
@@ -168,18 +180,35 @@ def tinh(s: Session, ct: int, luat: list[LuatNhac], luc=None) -> tuple[list[dict
                                CongViec.luat_nhac_id.is_not(None), CongViec.xoa_luc.is_(None), CongViec.trang_thai.in_(MO))
     da = set()
     tao, bo = [], []
+    hom_nay = luc.astimezone(CV.GIO_VN).date()
     for l in luat:
-        dk = [KhachHang.cong_ty_id == ct, KhachHang.xoa_luc.is_(None), KhachHang.trang_thai == CHINH,
-              func.coalesce(KhachHang.lien_he_cuoi, KhachHang.tao_luc) < luc - timedelta(days=l.so_ngay)]
+        loai_dk = l.dieu_kien or "khong_lien_he"
+        dk = [KhachHang.cong_ty_id == ct, KhachHang.xoa_luc.is_(None), KhachHang.trang_thai == CHINH]
+        if loai_dk == "khong_lien_he":
+            dk.append(func.coalesce(KhachHang.lien_he_cuoi, KhachHang.tao_luc) < luc - timedelta(days=l.so_ngay))
+            cot_moc = func.coalesce(KhachHang.lien_he_cuoi, KhachHang.tao_luc)
+        else:
+            cot_moc = _cot_moc(ct, loai_dk, hom_nay - timedelta(days=l.so_ngay))
+            dk.append(cot_moc.is_not(None))
+            if loai_dk == "chua_mua_lai":
+                dk.append(cot_moc <= hom_nay - timedelta(days=l.so_ngay))
         if l.giai_doan_ids:
             dk.append(KhachHang.giai_doan_id.in_(l.giai_doan_ids))
-        for k, co_viec in s.execute(select(KhachHang, dang_nhac).where(*dk).order_by(KhachHang.id)).all():
+        hang = s.execute(select(KhachHang, dang_nhac, cot_moc).where(*dk).order_by(KhachHang.id)).all()
+        da_nhac = _lan_nhac_cuoi(s, l.id, [r[0].id for r in hang]) if loai_dk != "khong_lien_he" else {}
+        for k, co_viec, moc in hang:
             if k.id in da:
                 continue
+            if loai_dk == "khong_lien_he":
+                so_ngay = (luc - CV._utc(k.lien_he_cuoi or k.tao_luc)).days
+            else:
+                moc = moc if isinstance(moc, date) else date.fromisoformat(str(moc)[:10])
+                so_ngay = (hom_nay - moc).days
+                if k.id in da_nhac and da_nhac[k.id] >= moc:
+                    continue  # mốc này đã nhắc rồi (việc đã làm xong) -> chờ mốc mới
             da.add(k.id)
-            moc = CV._utc(k.lien_he_cuoi or k.tao_luc)
-            so_ngay = (luc - moc).days
-            muc = {"luat_id": l.id, "luat": l.ten, "khach_id": k.id, "ma_kh": k.ma_kh, "ten_khach": k.ten, "so_ngay": so_ngay}
+            muc = {"luat_id": l.id, "luat": l.ten, "khach_id": k.id, "ma_kh": k.ma_kh, "ten_khach": k.ten, "so_ngay": so_ngay,
+                   "chu": CHU_DK[loai_dk]}
             if co_viec:
                 bo.append(dict(muc, ly_do="đang có việc nhắc chưa xong"))
                 continue
@@ -196,6 +225,27 @@ def tinh(s: Session, ct: int, luat: list[LuatNhac], luc=None) -> tuple[list[dict
                             noi_dung=dien_mau(l.noi_dung or "", gt), han_gio=l.han_gio, muc_do=l.muc_do, loai_id=l.loai_id,
                             giao_boi=l.tao_boi_id))
     return tao, bo
+
+
+def _cot_moc(ct: int, loai_dk: str, han: date):
+    """Mốc (ngày) theo khách: ngày đặt đơn gần nhất / ngày tạo báo giá mới nhất đã quá N ngày mà chưa thành đơn."""
+    from .models import BaoGia, DonHang
+    if loai_dk == "chua_mua_lai":
+        return (select(func.max(DonHang.ngay_dat)).where(DonHang.cong_ty_id == ct, DonHang.khach_id == KhachHang.id,
+                                                       DonHang.trang_thai.in_(("da_duyet", "hoan_thanh"))).correlate(KhachHang).scalar_subquery())
+    return (select(func.max(BaoGia.ngay_tao)).where(BaoGia.cong_ty_id == ct, BaoGia.khach_id == KhachHang.id, BaoGia.xoa_luc.is_(None),
+                                                  BaoGia.don_id.is_(None), BaoGia.ngay_tao <= han).correlate(KhachHang).scalar_subquery())
+
+
+def _lan_nhac_cuoi(s: Session, luat_id: int, khach_ids: list[int]) -> dict[int, date]:
+    """Ngày (giờ VN) luật này tạo việc nhắc gần nhất cho từng khách."""
+    if not khach_ids:
+        return {}
+    ra = {}
+    for kid, luc in s.execute(select(CongViecKhach.khach_id, func.max(CongViec.tao_luc)).join(CongViec, CongViec.id == CongViecKhach.cong_viec_id)
+                              .where(CongViec.luat_nhac_id == luat_id, CongViecKhach.khach_id.in_(khach_ids)).group_by(CongViecKhach.khach_id)):
+        ra[kid] = CV._utc(luc).astimezone(CV.GIO_VN).date()
+    return ra
 
 
 def chay(s: Session, ct: int, nd: NguoiDangDung | None = None, chay_thu: bool = True, luat_id: int | None = None, luc=None) -> dict:
@@ -232,7 +282,7 @@ def chay(s: Session, ct: int, nd: NguoiDangDung | None = None, chay_thu: bool = 
             K.ghi_nhat_ky(s, nd, "cong_viec", cv.id, "tao", sau={"ten": cv.ten, "nguoi_lam_id": cv.nguoi_lam_id, "khach": [m["khach_id"]],
                                                                   "luat_nhac_id": m["luat_id"]}, cong_ty_id=ct)
             s.add(TraoDoi(cong_ty_id=ct, khach_id=m["khach_id"], nguoi_dung_id=nd.nguoi.id if nd else None, loai="he_thong",
-                          noi_dung=f"Luật nhắc \"{m['luat']}\": {m['so_ngay']} ngày chưa liên hệ → tạo công việc {cv.ma}: {cv.ten} "
+                          noi_dung=f"Luật nhắc \"{m['luat']}\": {m['so_ngay']} {m['chu']} → tạo công việc {cv.ma}: {cv.ten} "
                                    f"cho {m['nguoi']}"))
         kq["tao"] = tao[:TOI_DA_BAO]
     if nd is None and not tao:

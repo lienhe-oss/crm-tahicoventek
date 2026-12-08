@@ -357,7 +357,7 @@ Mở chiến dịch → **⚙ Cài đặt** → bước **④ Khách hàng và m
 - Mỗi lượt thêm tối đa **500 khách**; còn thừa thì lượt sau (10 phút sau) thêm tiếp.
 - **Chạy thử (không ghi gì)**: xem trước sẽ thêm bao nhiêu khách + vài tên mẫu.
 - **Chạy ngay**: thêm luôn, không chờ 10 phút. Ô dưới cùng ghi lần chạy cuối (lúc nào, thêm mấy khách).
-- Điều kiện "không đặt hàng N ngày" và "đơn hàng có sản phẩm X" sẽ có ở Lượt 4 (phần Đơn hàng).
+- Điều kiện "không đặt hàng N ngày", "đơn hàng có sản phẩm X"…: **đã có** khối "Từ đơn hàng" — xem Hướng dẫn phần 4, mục 7.
 
 Trên điện thoại:
 
@@ -373,7 +373,7 @@ Trên điện thoại:
 - Trang khách ghi lại "Đổi mối quan hệ … (luật: cơ hội thành công …)".
 - **Không hạ cấp** (mặc định tích): khách đang ở mối quan hệ đứng sau (vd đã là VIP) thì giữ nguyên.
 - Cơ hội **thất bại** không đổi mối quan hệ. Mặc định luật **tắt**.
-- Điều kiện "có đơn hàng đầu tiên" sẽ có ở Lượt 4.
+- Luật "có đơn hàng đầu tiên": **đã có** — xem Hướng dẫn phần 4, mục 7.
 
 ## 11. ⚙ Cài đặt và quyền
 

@@ -537,6 +537,7 @@ class LuatNhac(Base):
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    dieu_kien: Mapped[str | None] = mapped_column(String(20), nullable=True)  # 08/12/2026 Lượt 4E: None = không liên hệ · chua_mua_lai · bao_gia_chua_don
 
 
 class LanChayNhac(Base):
@@ -960,3 +961,40 @@ class PhieuThu(Base):
     huy_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     huy_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
     ly_do_huy: Mapped[str] = mapped_column(Text, default="")
+
+
+class BaoGia(Base):
+    """08/12/2026 Lượt 4D: báo giá. Dòng sản phẩm ở dong_ban (loai="bao_gia"). trang_thai: cho_duyet / da_duyet; don_id = đơn đã tạo từ báo giá."""
+    __tablename__ = "bao_gia"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ma: Mapped[str] = mapped_column(String(40))
+    lan: Mapped[int] = mapped_column(Integer, default=1)  # lần báo giá cho khách
+    khach_id: Mapped[int] = mapped_column(ForeignKey("khach_hang.id"), index=True)
+    ngay_tao: Mapped[date] = mapped_column(Date)
+    ngay_het_han: Mapped[date | None] = mapped_column(Date, nullable=True)
+    nguoi_thuc_hien_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True, index=True)
+    hinh_thuc_tt_id: Mapped[int | None] = mapped_column(ForeignKey("hinh_thuc_tt.id"), nullable=True)
+    tieu_de: Mapped[str] = mapped_column(String(255), default="")
+    mo_ta: Mapped[str] = mapped_column(Text, default="")
+    chien_dich_id: Mapped[int | None] = mapped_column(ForeignKey("chien_dich.id"), nullable=True)
+    co_hoi_id: Mapped[int | None] = mapped_column(ForeignKey("co_hoi.id"), nullable=True, index=True)
+    tien_hang: Mapped[int] = mapped_column(BigInteger, default=0)
+    ck_kieu: Mapped[str] = mapped_column(String(4), default="d")
+    ck_gia_tri: Mapped[float] = mapped_column(default=0)
+    ck_tien: Mapped[int] = mapped_column(BigInteger, default=0)
+    vat: Mapped[float | None] = mapped_column(nullable=True)
+    vat_tien: Mapped[int] = mapped_column(BigInteger, default=0)
+    phi_van_chuyen: Mapped[int] = mapped_column(BigInteger, default=0)
+    phi_lap_dat: Mapped[int] = mapped_column(BigInteger, default=0)
+    tong_cong: Mapped[int] = mapped_column(BigInteger, default=0)
+    trang_thai: Mapped[str] = mapped_column(String(20), default="cho_duyet", index=True)
+    dieu_khoan: Mapped[str] = mapped_column(Text, default="")
+    ghi_chu: Mapped[str] = mapped_column(Text, default="")
+    duyet_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    duyet_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    don_id: Mapped[int | None] = mapped_column(ForeignKey("don_hang.id"), nullable=True, index=True)
+    tao_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    xoa_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -383,6 +383,9 @@ def _chi_tiet(s: Session, nd, k: KhachHang) -> dict:
         KhachHang.gioi_thieu_khach_id == k.id, *khach.dieu_kien_xem(s, nd)))
     if nd.co("don_hang"):  # 08/12/2026 Lượt 4C: số đơn / giá trị / đã thu / mua gần nhất (đơn Đã duyệt + Hoàn thành)
         d["ban_hang"] = TTOAN.so_lieu_khach(s, k.cong_ty_id, k.id)
+        d["so_don_hang"] = s.scalar(select(func.count()).select_from(DH.DonHang).where(*DH.dieu_kien_loc(s, nd, {"khach_id": k.id})))  # 4E: tab trang khách
+    if nd.co("bao_gia"):
+        d["so_bao_gia"] = s.scalar(select(func.count()).select_from(BGIA.BaoGia).where(*BGIA.dieu_kien_xem(s, nd), BGIA.BaoGia.khach_id == k.id))
     return d
 
 
@@ -1096,6 +1099,59 @@ def xem_quy_trinh_ban(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="f
 @app.put("/api/quy-trinh-ban")
 def luu_quy_trinh_ban(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return DH.luu_quy_trinh(s, nd, body)
+
+
+# ---------------- 08/12/2026 Lượt 4D: báo giá
+def _bg_day_du(s: Session, nd, bg) -> dict:
+    d = BGIA.bg_dict(s, nd, bg, DH._khach_gon(s, {bg.khach_id}).get(bg.khach_id), day_du=True)
+    d["trao_doi"] = DH.ds_trao_doi(s, bg.cong_ty_id, "bao_gia", bg.id)
+    d["nhat_ky"] = DH.nhat_ky(s, bg.cong_ty_id, "bao_gia", bg.id)
+    return d
+
+
+@app.get("/api/bao-gia")
+def ds_bao_gia(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return BGIA.danh_sach(s, nd, dict(request.query_params))
+
+
+@app.post("/api/bao-gia")
+def tao_bao_gia(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _bg_day_du(s, nd, BGIA.tao(s, nd, body))
+
+
+@app.get("/api/bao-gia/{bid}")
+def xem_bao_gia(bid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _bg_day_du(s, nd, BGIA.lay(s, nd, bid, ca_da_xoa=True))
+
+
+@app.put("/api/bao-gia/{bid}")
+def sua_bao_gia(bid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _bg_day_du(s, nd, BGIA.sua(s, nd, BGIA.lay(s, nd, bid, ca_da_xoa=True), body))
+
+
+@app.delete("/api/bao-gia/{bid}")
+def xoa_bao_gia(bid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    BGIA.xoa(s, nd, BGIA.lay(s, nd, bid))
+    return {"ok": True}
+
+
+@app.post("/api/bao-gia/{bid}/khoi-phuc")
+def khoi_phuc_bao_gia(bid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    bg = BGIA.lay(s, nd, bid, ca_da_xoa=True)
+    BGIA.khoi_phuc(s, nd, bg)
+    return _bg_day_du(s, nd, bg)
+
+
+@app.post("/api/bao-gia/{bid}/duyet")
+def duyet_bao_gia(bid: int, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return _bg_day_du(s, nd, BGIA.duyet(s, nd, BGIA.lay(s, nd, bid)))
+
+
+@app.post("/api/bao-gia/{bid}/trao-doi")
+def trao_doi_bao_gia(bid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    bg = BGIA.lay(s, nd, bid, ca_da_xoa=True)
+    DH.them_trao_doi(s, nd, bg, str(body.get("noi_dung") or ""), "bao_gia")
+    return {"trao_doi": DH.ds_trao_doi(s, bg.cong_ty_id, "bao_gia", bg.id)}
 
 
 @app.get("/api/don-hang")
