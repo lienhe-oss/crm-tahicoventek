@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_cao_khac as BCX, trang_chu as TC, thong_bao as TB, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -27,8 +27,9 @@ async def _vong_doi(_app):
     viec = asyncio.create_task(_thu_hoi_dinh_ky()) if thu_hoi.bat_tu_dong() else None
     nhac = asyncio.create_task(_nhac_dinh_ky()) if LN.bat_tu_dong() else None  # 06/12/2026 Lượt 2H
     them = asyncio.create_task(_tu_them_dinh_ky()) if TT.bat_tu_dong() else None  # 07/12/2026 Lượt 3F
+    tbao = asyncio.create_task(_thong_bao_dinh_ky()) if TB.bat_tu_dong() else None  # 08/12/2026 Lượt 5F
     yield
-    for v in (viec, nhac, them):
+    for v in (viec, nhac, them, tbao):
         if v:
             v.cancel()
 
@@ -51,6 +52,16 @@ async def _tu_them_dinh_ky():
         except Exception:
             log.exception("Tự thêm khách định kỳ lỗi")
         await asyncio.sleep(TT.CHU_KY_GIAY)
+
+
+async def _thong_bao_dinh_ky():
+    """08/12/2026 Lượt 5F: mỗi 5 phút báo việc sắp đến hạn (trước 1 giờ) / vừa quá hạn. Lỗi chỉ ghi log."""
+    while True:
+        try:
+            await asyncio.to_thread(TB.tu_chay)
+        except Exception:
+            log.exception("Quét hạn công việc cho thông báo lỗi")
+        await asyncio.sleep(TB.CHU_KY_GIAY)
 
 
 async def _thu_hoi_dinh_ky():
@@ -1240,7 +1251,10 @@ def trao_doi_don_hang(did: int, body: dict = Body(...), nd=Depends(nguoi), s: Se
 # loại -> (số liệu, danh sách sau 1 ô số, tệp Excel). Phần sau (5B–5D) thêm loại vào đây.
 BAO_CAO = {"telesales": (BC.telesales, BC.telesales_chi_tiet, BC.telesales_excel),
            "khach-hang": (BCK.bao_cao, BCK.chi_tiet, BCK.xuat),
-           "phong-ban": (BCN.phong_ban, None, BCN.phong_ban_excel), "nhan-vien": (BCN.nhan_vien, None, BCN.nhan_vien_excel)}
+           "phong-ban": (BCN.phong_ban, None, BCN.phong_ban_excel), "nhan-vien": (BCN.nhan_vien, None, BCN.nhan_vien_excel),
+           # 08/12/2026 Lượt 5D
+           "cong-viec": (BCX.cong_viec, None, BCX.cong_viec_excel), "san-pham": (BCX.san_pham, None, BCX.san_pham_excel),
+           "chien-dich": (BCX.chien_dich, None, BCX.chien_dich_excel)}
 
 
 def _bao_cao(loai: str):
@@ -1265,6 +1279,44 @@ def bao_cao_chi_tiet(loai: str, request: Request, nd=Depends(nguoi), s: Session 
 @app.get("/api/bao-cao/{loai}/xuat")
 def bao_cao_xuat(loai: str, request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return _tep_tai(_bao_cao(loai)[2](s, nd, dict(request.query_params)), f"bao_cao_{loai}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx")
+
+
+# 08/12/2026 Lượt 5F: thông báo (chuông)
+@app.get("/api/thong-bao")
+def api_thong_bao(tab: str = "tat_ca", chua_doc: bool = False, trang: int = 1, so_dong: int = 50, nd=Depends(nguoi),
+                  s: Session = Depends(phien_db, scope="function")):
+    return TB.danh_sach(s, nd, tab, chua_doc, trang, so_dong)
+
+
+@app.get("/api/thong-bao/dem")
+def api_thong_bao_dem(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return {"chua_doc": TB.so_chua_doc(s, nd)}
+
+
+@app.post("/api/thong-bao/doc")
+def api_thong_bao_doc(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return {"da_doc": TB.doc(s, nd, body.get("ids"), body.get("tab"))}
+
+
+@app.get("/api/thong-bao/cai-dat")
+def api_thong_bao_cai_dat(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TB.cai_dat(s, nd)
+
+
+@app.put("/api/thong-bao/cai-dat")
+def api_luu_thong_bao_cai_dat(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TB.luu_cai_dat(s, nd, body)
+
+
+# 08/12/2026 Lượt 5E: Trang chủ + Người bán hàng xuất sắc
+@app.get("/api/trang-chu")
+def api_trang_chu(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TC.trang_chu(s, nd)
+
+
+@app.get("/api/ban-hang/xep-hang")
+def api_xep_hang(request: Request, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return TC.xep_hang(s, nd, dict(request.query_params))
 
 
 @app.get("/api/muc-tieu")

@@ -1038,3 +1038,27 @@ class MucTieu(Base):
     so_tien: Mapped[int] = mapped_column(BigInteger, default=0)
     sua_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+
+
+# ================================================================ 08/12/2026 Lượt 5F: thông báo (chuông)
+class ThongBao(Base):
+    """1 thông báo cho 1 người. Gom: so = số đối tượng gộp (ids), dòng gộp mở danh sách (link)."""
+    __tablename__ = "thong_bao"
+    __table_args__ = (Index("ix_thong_bao_nhan", "cong_ty_id", "nguoi_nhan_id", "da_doc_luc"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    nguoi_nhan_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
+    ma_loai: Mapped[str] = mapped_column(String(30))
+    nhom: Mapped[str] = mapped_column(String(20))  # khach / cong_viec / ban_hang (tab)
+    quan_trong: Mapped[bool] = mapped_column(Boolean, default=False)
+    tieu_de: Mapped[str] = mapped_column(String(300))
+    noi_dung: Mapped[str] = mapped_column(Text, default="")
+    doi_tuong: Mapped[str] = mapped_column(String(30), default="")
+    doi_tuong_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    ids: Mapped[list] = mapped_column(JSON, default=list)
+    so: Mapped[int] = mapped_column(Integer, default=1)
+    link: Mapped[str] = mapped_column(String(200), default="")
+    tu_nguoi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
+    da_doc_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

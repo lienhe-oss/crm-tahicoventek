@@ -49,6 +49,10 @@ def ghi_nhat_ky(s: Session, nd: NguoiDangDung | None, doi_tuong: str, doi_tuong_
     s.add(NhatKy(cong_ty_id=cong_ty_id if cong_ty_id is not None else (nd.cong_ty_id if nd else None),
                  nguoi_dung_id=nd.nguoi.id if nd else None, doi_tuong=doi_tuong, doi_tuong_id=doi_tuong_id,
                  hanh_dong=hanh_dong, truoc=_json(truoc or {}), sau=_json(sau or {})))
+    # 08/12/2026 Lượt 5F: sinh thông báo chuông từ nhật ký (lỗi chỉ ghi log, không làm hỏng việc chính)
+    from . import thong_bao
+    thong_bao.an_toan(thong_bao.tu_nhat_ky, s, cong_ty_id if cong_ty_id is not None else (nd.cong_ty_id if nd else None),
+                      nd.nguoi.id if nd else None, doi_tuong, doi_tuong_id, hanh_dong, truoc or {}, sau or {})
 
 
 def _json(d: dict) -> dict:
@@ -606,6 +610,9 @@ def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, lo
         ket_qua_goi = None
     td = TraoDoi(cong_ty_id=k.cong_ty_id, khach_id=k.id, nguoi_dung_id=nd.nguoi.id, loai=loai, noi_dung=noi_dung,
                  nhac=ids or None, ket_qua_goi=ket_qua_goi)
+    if ids:  # 08/12/2026 Lượt 5F: thông báo cho người được @nhắc
+        from . import thong_bao
+        thong_bao.an_toan(thong_bao.nhac_ten, s, nd, ids, "khach", k.id, f"khách {k.ten}", noi_dung)
     s.add(td)
     k.lien_he_cuoi = bay_gio()
     k.so_tuong_tac = (k.so_tuong_tac or 0) + 1

@@ -450,3 +450,244 @@ BC_TRANG["nhan-vien"] = async function () {
   else noi = veKhachMoiNv(d);
   khung("bao_cao", "Báo cáo", tabBc("nhan-vien"), [nutKieuBc(L, KIEU_NV), loc, dongKy(d, `${d.ten} · kỳ báo cáo:`), ...noi]);
 };
+
+// ================================================================ 5D. Báo cáo Công việc · Sản phẩm · Chiến dịch
+const KIEU_CV_BC = [["tong_quan", "Tổng quan công việc"], ["trang_thai", "Theo trạng thái"], ["khoi_luong", "Theo khối lượng"]];
+const TEN_LOAI_CV = { xong: "Hoàn thành", xong_cham: "Hoàn thành chậm", cham: "Chậm tiến độ", dang_lam: "Đang thực hiện", cho_xac_nhan: "Chờ xác nhận", huy: "Huỷ" };
+function locNguoiPhong(L, d, doi) {  // ô Phòng ban + Nhân viên (theo phạm vi được xem)
+  return [h("label", { class: "o-loc-bc" }, h("span", { class: "nho" }, "Phòng ban"), chonBc(L, "phong_ban_id", "Phòng ban", d.lua_chon.phong_ban.map((x) => [x.id, x.ten]), "Tất cả", doi)),
+    h("label", { class: "o-loc-bc" }, h("span", { class: "nho" }, "Nhân viên"), chonBc(L, "nguoi_id", "Nhân viên", d.lua_chon.nguoi.map((x) => [x.id, x.ten + (x.dang_dung ? "" : " (đã nghỉ)")]), "Tất cả", doi))];
+}
+function chonNamBc(L, doi) {
+  const nam = new Date().getFullYear(), sel = h("select", { "aria-label": "Năm" }, [nam + 1, nam, nam - 1, nam - 2, nam - 3].map((y) => h("option", { value: y, selected: String(L.nam || nam) === String(y) }, "Năm " + y)));
+  sel.onchange = () => { L.nam = sel.value; doi(); };
+  return h("label", { class: "o-loc-bc" }, h("span", { class: "nho" }, "Năm"), sel);
+}
+
+BC_TRANG["cong-viec"] = async function () {
+  const L = locBc("cong_viec", { kieu: "tong_quan" });
+  const d = await thu(() => api("GET", "/api/bao-cao/cong-viec?" + qsBc(L)));
+  const doi = () => chay();
+  const loc = h("div", { class: "thanh-loc loc-bc" }, ...locNguoiPhong(L, d, doi),
+    d.kieu === "khoi_luong" ? chonNamBc(L, doi) : chonKyBc(L, "tg", "Hạn hoàn thành", doi), h("span", { style: "flex:1" }), nutTaiBc("cong-viec", L, d.tai_duoc));
+  let noi;
+  if (d.kieu === "tong_quan") {
+    const l = d.loai, mau = { xong: "var(--day-3)", xong_cham: "var(--day-6)", cham: "var(--day-2)", dang_lam: "var(--day-1)", cho_xac_nhan: "var(--day-5)", huy: "var(--day-8)" };
+    noi = [h("div", { class: "bon-so-bc" }, oSoBc("Tổng số việc", soVn(d.tong), `Chưa ai làm (Mới giao): ${soVn(d.chua_ai_lam)}`, "var(--day-1)"),
+      oSoBc("Đã hoàn thành", soVn(l.xong + l.xong_cham), `Trong đó chậm: ${soVn(l.xong_cham)}`, "var(--day-3)"),
+      oSoBc("Chậm tiến độ", soVn(l.cham), "Quá hạn, chưa xong", "var(--day-2)"), oSoBc("Đang thực hiện", soVn(l.dang_lam + l.cho_xac_nhan), `Chờ xác nhận: ${soVn(l.cho_xac_nhan)}`, "var(--day-5)")),
+      h("div", { class: "luoi-bc" }, khoiBc("Việc theo trạng thái", bdThanh(Object.keys(TEN_LOAI_CV).map((k) => ({ ten: TEN_LOAI_CV[k], gt: l[k], mau: mau[k] })), soVn)),
+        khoiBc("Việc theo mức độ", bdThanh(d.muc_do.map((x) => ({ ten: x.ten, gt: x.gt })), soVn))),
+      h("div", { style: "height:12px" }),
+      khoiBc("Theo phòng ban", d.phong_ban.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang bang-bc" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Phòng ban"), ["Số việc", "Đã xong", "% xong", "Chậm tiến độ", "Sao trung bình"].map((t) => h("th", { class: "so" }, t)))),
+        h("tbody", {}, d.phong_ban.map((x) => h("tr", {}, h("td", {}, x.ten), h("td", { class: "so" }, soVn(x.so)), h("td", { class: "so" }, soVn(x.xong)),
+          h("td", { class: "so" }, x.pt_xong.toLocaleString("vi-VN") + "%"), h("td", { class: "so" + (x.cham ? " chu-do" : "") }, soVn(x.cham)),
+          h("td", { class: "so" }, x.sao_tb === null ? "—" : "★ " + x.sao_tb.toLocaleString("vi-VN"))))))) : h("div", { class: "trong nho" }, "Không có việc."))];
+  } else if (d.kieu === "trang_thai") {
+    noi = [h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-bc" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Nhân viên"), h("th", { class: "so" }, "Tổng"), d.cot.map(([, t]) => h("th", { class: "so" }, t)))),
+      h("tbody", {}, d.dong.length ? d.dong.map((x) => h("tr", {}, h("td", {}, h("b", {}, x.ten), h("div", { class: "nho" }, x.phong)), h("td", { class: "so" }, h("b", {}, soVn(x.tong))),
+        d.cot.map(([c]) => h("td", { class: "so" + (c === "cham" && x[c] ? " chu-do" : "") }, x[c] ? soVn(x[c]) : h("span", { class: "nho" }, "0")))))
+        : h("tr", {}, h("td", { colspan: 13, class: "trong" }, "Không có việc."))),
+      d.dong.length > 1 ? h("tfoot", {}, h("tr", {}, h("td", {}, h("b", {}, "Tổng")), h("td", { class: "so" }, h("b", {}, soVn(d.dong.reduce((a, x) => a + x.tong, 0)))),
+        d.cot.map(([c]) => h("td", { class: "so" }, h("b", {}, soVn(d.dong.reduce((a, x) => a + x[c], 0))))))) : null),
+      h("p", { class: "nho", style: "padding:0 12px" }, "Mỗi việc nằm ở đúng 1 cột trạng thái (Hoàn thành chậm = xong sau hạn; Chậm tiến độ = quá hạn chưa xong). Cột sao đếm việc được chấm sao. Tổng không cộng cột sao."))];
+  } else {
+    const nhan = [...Array(12).keys()].map((i) => "T" + (i + 1));
+    noi = [khoiBc(`Số việc theo tháng (hạn hoàn thành) — năm ${d.nam}`, bdCot(nhan, [{ ten: "Số việc", gt: d.tong_thang }], soVn, 200)), h("div", { style: "height:12px" }),
+      h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-bc" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Nhân viên"), nhan.map((t) => h("th", { class: "so" }, t)), h("th", { class: "so" }, "Cả năm"))),
+        h("tbody", {}, d.dong.length ? d.dong.map((x) => h("tr", {}, h("td", {}, h("b", {}, x.ten), h("div", { class: "nho" }, x.phong)),
+          x.thang.map((v) => h("td", { class: "so" }, v ? soVn(v) : h("span", { class: "nho" }, "·"))), h("td", { class: "so" }, h("b", {}, soVn(x.tong)))))
+          : h("tr", {}, h("td", { colspan: 14, class: "trong" }, "Không có việc."))),
+        h("p", { class: "nho", style: "padding:0 12px" }, "Không tính việc huỷ.")))];
+  }
+  khung("bao_cao", "Báo cáo", tabBc("cong-viec"), [nutKieuBc(L, KIEU_CV_BC), loc, d.kieu === "khoi_luong" ? null : dongKy(d, "Việc có hạn"), ...noi]);
+};
+
+BC_TRANG["san-pham"] = async function () {
+  const L = locBc("san_pham", {});
+  const d = await thu(() => api("GET", "/api/bao-cao/san-pham?" + qsBc(L)));
+  const doi = () => chay(), lc = d.lua_chon;
+  const o = (nhan, khoa, ds) => h("label", { class: "o-loc-bc" }, h("span", { class: "nho" }, nhan), chonBc(L, khoa, nhan, ds, "Tất cả", doi));
+  const loc = h("div", { class: "thanh-loc loc-bc" }, chonKyBc(L, "tg", "Thời gian", doi),
+    o("Sản phẩm", "san_pham_id", lc.san_pham.map((x) => [x.id, `${x.ma} — ${x.ten}`])), o("Nhóm sản phẩm", "nhom_sp_id", lc.nhom_sp.map((x) => [x.id, x.ten])),
+    o("Nguồn đơn", "nguon_don_id", lc.nguon_don.map((x) => [x.id, x.ten])), o("Nguồn khách", "nguon_id", lc.nguon_khach.map((x) => [x.id, x.ten])),
+    o("Nhóm khách", "nhom_id", lc.nhom_khach.map((x) => [x.id, x.ten])), o("Phòng ban", "phong_ban_id", lc.phong_ban.map((x) => [x.id, x.ten])),
+    h("span", { style: "flex:1" }), nutTaiBc("san-pham", L, d.tai_duoc));
+  const t = d.tong;
+  const bangBd = (ten, ds) => khoiBc(ten, ds.length ? h("table", { class: "bang bang-bc" }, h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "so" }, "Kỳ này"), h("th", { class: "so" }, "Kỳ trước"), h("th", { class: "so" }, "Thay đổi"))),
+    h("tbody", {}, ds.map((x) => h("tr", {}, h("td", {}, x.ten), h("td", { class: "so" }, tienBc(x.ky_nay)), h("td", { class: "so" }, tienBc(x.ky_truoc)),
+      h("td", { class: "so" + (x.doi === null ? "" : x.doi >= 0 ? " chu-xanh" : " chu-do") }, x.doi === null ? "mới" : (x.doi > 0 ? "▲ +" : x.doi < 0 ? "▼ " : "") + x.doi.toLocaleString("vi-VN") + "%")))))
+    : h("div", { class: "trong nho" }, "Chưa có số liệu."));
+  const noi = [h("div", { class: "bon-so-bc" }, oSoBc("Doanh số", tienBc(t.doanh_so), "SL × đơn giá (trước chiết khấu)", "var(--day-1)"),
+      oSoBc("Doanh thu", tienBc(t.doanh_thu), "Thành tiền dòng (sau CK dòng, gồm VAT dòng)", "var(--day-3)"), oSoBc("Số đơn", soVn(t.so_don), `${soVn(t.so_dong)} dòng hàng`, "var(--day-5)")),
+    h("div", { class: "luoi-bc" }, khoiBc("Top 5 bán chạy (số lượng)", bdThanh(d.top_ban_chay, soVn)), khoiBc("Top 5 doanh thu", bdThanh(d.top_doanh_thu, tienBc)),
+      khoiBc("Top 5 nhóm sản phẩm (doanh thu)", bdThanh(d.top_nhom, tienBc))),
+    d.bien_dong ? [h("div", { style: "height:12px" }), h("p", { class: "nho", style: "margin:0 0 6px" }, `Biến động doanh thu so kỳ trước (${ngayVn(d.ky_truoc.tu)} – ${ngayVn(d.ky_truoc.den)}), top 3 của kỳ này:`),
+      h("div", { class: "luoi-bc" }, bangBd("Sản phẩm", d.bien_dong.san_pham), bangBd("Nhóm sản phẩm", d.bien_dong.nhom), bangBd("Tỉnh / thành của khách", d.bien_dong.tinh))] : null,
+    h("div", { style: "height:12px" }),
+    h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-bc" },
+      h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Sản phẩm"), ["Số lượng", "Số đơn", "Chiết khấu dòng", "Doanh số", "Doanh thu", "Tỷ trọng"].map((x) => h("th", { class: "so" }, x)))),
+      h("tbody", {}, d.bang.length ? d.bang.map((x, i) => h("tr", {}, h("td", { class: "nho" }, i + 1),
+        h("td", {}, x.san_pham_id ? h("a", { href: "#/san-pham/" + x.san_pham_id }, x.ten) : x.ten, h("div", { class: "nho" }, (x.ma || "Gõ tay") + (x.don_vi ? " · " + x.don_vi : ""))),
+        h("td", { class: "so" }, soVn(x.so_luong)), h("td", { class: "so" }, soVn(x.so_don)), h("td", { class: "so" }, tienBc(x.ck)), h("td", { class: "so" }, tienBc(x.doanh_so)),
+        h("td", { class: "so" }, h("b", {}, tienBc(x.doanh_thu))), h("td", { class: "so" }, x.ty_trong.toLocaleString("vi-VN") + "%")))
+        : h("tr", {}, h("td", { colspan: 8, class: "trong" }, "Không có sản phẩm bán trong kỳ."))),
+      d.bang.length > 1 ? h("tfoot", {}, h("tr", {}, h("td", {}), h("td", {}, h("b", {}, "Tổng")), h("td", {}), h("td", { class: "so" }, soVn(t.so_don)),
+        h("td", { class: "so" }, tienBc(d.bang.reduce((a, x) => a + x.ck, 0))), h("td", { class: "so" }, h("b", {}, tienBc(t.doanh_so))), h("td", { class: "so" }, h("b", {}, tienBc(t.doanh_thu))), h("td", { class: "so" }, "100%"))) : null),
+      h("p", { class: "nho", style: "padding:0 12px" }, "Chiết khấu cả đơn, phí vận chuyển / lắp đặt không chia vào từng sản phẩm. Chưa có hàng trả lại."))];
+  khung("bao_cao", "Báo cáo", tabBc("san-pham"), [loc, dongKy(d, "Đơn đặt"), ...noi.flat()]);
+};
+
+BC_TRANG["chien-dich"] = async function () {
+  const L = locBc("chien_dich", { tg: "moi_luc" });
+  const d = await thu(() => api("GET", "/api/bao-cao/chien-dich?" + qsBc(L)));
+  const doi = () => chay();
+  const loc = h("div", { class: "thanh-loc loc-bc" },
+    h("label", { class: "o-loc-bc" }, h("span", { class: "nho" }, "Chiến dịch"), (() => {
+      const s = h("select", { "aria-label": "Chiến dịch" }, d.lua_chon.chien_dich.map((x) => h("option", { value: x.id, selected: x.id === d.chien_dich_id }, `${x.ma} — ${x.ten}`)));
+      s.onchange = () => { L.chien_dich_id = s.value; chay(); }; return s; })()),
+    ...locNguoiPhong(L, d, doi), chonKyBc(L, "tg", "Thời gian tạo cơ hội", doi, "Mọi lúc"), h("span", { style: "flex:1" }), d.chien_dich_id ? nutTaiBc("chien-dich", L, d.tai_duoc) : null);
+  if (!d.chien_dich_id) return khung("bao_cao", "Báo cáo", tabBc("chien-dich"), [h("div", { class: "the trong" }, "Chưa có chiến dịch nào.")]);
+  const k = d.ket_qua;
+  const noi = [h("div", { class: "bon-so-bc" }, oSoBc("Cơ hội", soVn(d.tong_co_hoi), null, "var(--day-1)"), oSoBc("Đang mở", soVn(k.mo), null, "var(--day-5)"),
+      oSoBc("Thành công", soVn(k.thanh_cong), d.tong_co_hoi ? ptBc(k.thanh_cong, d.tong_co_hoi) + "%" : null, "var(--day-3)"),
+      oSoBc("Thất bại", soVn(k.that_bai), d.tong_co_hoi ? ptBc(k.that_bai, d.tong_co_hoi) + "%" : null, "var(--day-2)"),
+      oSoBc("Doanh thu", tienBc(d.doanh_thu), `${soVn(d.so_don)} đơn gắn chiến dịch`, "var(--day-7)")),
+    h("div", { class: "luoi-bc" }, khoiBc("Cơ hội đang mở theo bước", bdThanh(d.buoc.map((x) => ({ ten: x.ten, gt: x.so, phu: x.pt + "% cơ hội đang mở" })), soVn)),
+      khoiBc("Doanh thu theo ngày", bdDuong(d.theo_ngay.nhan, [{ ten: "Doanh thu", gt: d.theo_ngay.gt }], tienBc, 200, 0.5))),
+    h("div", { style: "height:12px" }),
+    h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-bc" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Nhân viên"), ["Doanh thu", "Số đơn", "Cơ hội nhận", "Đang mở", "Thành công", "Thất bại", "% thành công"].map((x) => h("th", { class: "so" }, x)))),
+      h("tbody", {}, d.nhan_vien.length ? d.nhan_vien.map((x) => h("tr", {}, h("td", {}, x.ten), h("td", { class: "so" }, h("b", {}, tienBc(x.doanh_thu))), h("td", { class: "so" }, soVn(x.don)),
+        h("td", { class: "so" }, soVn(x.nhan)), h("td", { class: "so" }, soVn(x.dang_mo)), h("td", { class: "so chu-xanh" }, soVn(x.thanh_cong)), h("td", { class: "so" + (x.that_bai ? " chu-do" : "") }, soVn(x.that_bai)),
+        h("td", { class: "so" }, x.nhan ? x.pt_thanh_cong.toLocaleString("vi-VN") + "%" : "—")))
+        : h("tr", {}, h("td", { colspan: 8, class: "trong" }, "Chưa có cơ hội.")))),
+      h("p", { class: "nho", style: "padding:0 12px" }, "Cơ hội tính cho người phụ trách; doanh thu = đơn Đã duyệt / Hoàn thành gắn chiến dịch, tính cho người thực hiện đơn."))];
+  khung("bao_cao", "Báo cáo", tabBc("chien-dich"), [loc, h("p", { class: "nho", style: "margin:0 0 10px" }, `${d.ma} — ${d.ten} · cơ hội tạo ${d.tu ? "từ " + ngayVn(d.tu) + " đến " + ngayVn(d.den) : "mọi lúc"}.`), ...noi]);
+};
+
+// ================================================================ 5E. Trang chủ + Người bán hàng xuất sắc
+const thangVn = (m) => m ? `tháng ${+m.slice(5)}/${m.slice(0, 4)}` : "";
+function baMocTien(ten, x, mt) {  // 3 mốc: tháng này · cao nhất năm · kỷ lục
+  return h("div", { class: "ba-moc" }, h("h3", {}, ten),
+    h("div", { class: "moc" }, h("span", { class: "nho" }, "Tháng này"), h("b", {}, tienBc(x.thang_nay)),
+      mt ? h("span", { class: "nho" + (x.thang_nay >= mt ? " chu-xanh" : "") }, `${ptBc(x.thang_nay, mt).toLocaleString("vi-VN")}% mục tiêu ${tienGon(mt)}`) : null),
+    h("div", { class: "moc" }, h("span", { class: "nho" }, "Tháng cao nhất năm"), h("b", {}, x.cao_nhat_nam ? tienBc(x.cao_nhat_nam.gt) : "—"), x.cao_nhat_nam ? h("span", { class: "nho" }, thangVn(x.cao_nhat_nam.thang)) : null),
+    h("div", { class: "moc" }, h("span", { class: "nho" }, "Kỷ lục"), h("b", {}, x.ky_luc ? tienBc(x.ky_luc.gt) : "—"), x.ky_luc ? h("span", { class: "nho" }, thangVn(x.ky_luc.thang)) : null));
+}
+
+async function trangChu() {
+  const d = await thu(() => api("GET", "/api/trang-chu"));
+  const n = d.nhanh;
+  const nut = (hien, chu, link) => hien ? h("a", { class: "nut", href: link }, chu) : null;
+  const trai = h("div", { class: "cot-tc" },
+    h("section", { class: "the the-chao" }, h("div", { class: "nho" }, new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })),
+      h("h2", {}, `${d.chao}, ${d.ten}!`)),
+    h("section", { class: "the khoi-bc" }, h("h3", {}, "Truy cập nhanh"), h("div", { class: "nhanh-tc" },
+      nut(n.tao_viec, "+ Tạo công việc", "#/cong-viec/them"), nut(n.them_khach, "+ Thêm khách hàng", "#/khach/them"),
+      nut(n.tao_don, "+ Tạo đơn hàng", "#/don-hang/them"), nut(n.muc_tieu, "◎ Mục tiêu của tôi", "#/bao-cao/muc-tieu"))));
+  const dsTc = (tieuDe, so, ds, dong, link, rong) => h("section", { class: "the khoi-bc" },
+    h("h3", {}, tieuDe, " ", h("span", { class: "dem-tc" }, soVn(so))),
+    ds.length ? h("ul", { class: "ds-tc" }, ds.map(dong)) : h("div", { class: "trong nho" }, rong),
+    so > ds.length && link ? h("a", { href: link, class: "nho" }, `Xem tất cả ${soVn(so)} →`) : link && ds.length ? h("a", { href: link, class: "nho" }, "Mở danh sách →") : null);
+  const giua = h("div", { class: "cot-tc" },
+    dsTc("Việc hôm nay và quá hạn", d.viec.so, d.viec.ds, (v) => h("li", {}, h("a", { href: "#/cong-viec/" + v.id }, v.ten),
+      h("span", { class: "nho" + (v.qua_han ? " chu-do" : "") }, (v.qua_han ? "Quá hạn · " : "Hạn ") + ngayGio(v.ket_thuc))), "#/cong-viec", "Không có việc nào hôm nay. 🎉"),
+    dsTc("Khách \"Đừng quên\"", d.dung_quen.so, d.dung_quen.ds, (k) => h("li", {}, h("a", { href: "#/khach/" + k.id }, k.ten),
+      h("span", { class: "nho" }, `${k.giai_doan ? k.giai_doan + " · " : ""}${soVn(k.so_ngay)} ngày chưa liên hệ`)),
+      null, "Không có khách quá hạn liên hệ."),
+    dsTc("Khách mới được chia (7 ngày)", d.khach_chia.so, d.khach_chia.ds, (k) => h("li", {}, h("a", { href: "#/khach/" + k.id }, k.ten),
+      h("span", { class: "nho" }, ngayGio(k.luc))), null, "Chưa có khách mới được chia."));
+  const phai = h("div", { class: "cot-tc" }, d.doanh_thu ? h("section", { class: "the khoi-bc" }, baMocTien("Doanh thu của tôi", d.doanh_thu, d.doanh_thu.muc_tieu),
+    d.doanh_thu.muc_tieu ? h("div", { class: "thanh-mt", title: "% mục tiêu tháng này" }, h("i", { style: `width:${Math.min(100, d.doanh_thu.pt)}%` })) : h("p", { class: "nho" }, "Chưa đặt mục tiêu tháng này."),
+    nut(true, "Xem xếp hạng →", "#/xep-hang")) : null);
+  khung("trang_chu", "Trang chủ", [], h("div", { class: "luoi-tc" }, trai, giua, phai));
+}
+
+async function trangXepHang() {
+  const L = locBc("xep_hang", {});
+  const d = await thu(() => api("GET", "/api/ban-hang/xep-hang?" + qsBc(L)));
+  const huy = ["🥇", "🥈", "🥉"];
+  const noi = [h("div", { class: "thanh-loc loc-bc" }, chonKyBc(L, "tg", "Thời gian", () => chay()), h("span", { class: "nho" }, `Đơn đặt ${d.tu ? "từ " + ngayVn(d.tu) + " đến " + ngayVn(d.den) : "mọi lúc"} · đơn Đã duyệt / Hoàn thành.`)),
+    h("div", { class: "luoi-bc" }, h("section", { class: "the khoi-bc" }, baMocTien("Doanh thu của tôi" + (d.toi.hang ? ` · hạng ${d.toi.hang}` : ""), d.toi)),
+      h("section", { class: "the khoi-bc" }, baMocTien("Doanh thu công ty", d.cong_ty))),
+    h("div", { class: "top-3" }, d.top.length ? d.top.map((x, i) => h("div", { class: "the o-top" }, h("span", { class: "huy" }, huy[i]), h("b", {}, x.ten),
+      h("span", { class: "tien-top" }, tienBc(x.doanh_thu)), h("span", { class: "nho" }, `${soVn(x.don)} đơn · đã thu ${tienGon(x.da_thu)}`)))
+      : h("div", { class: "the trong" }, "Chưa có đơn trong kỳ.")),
+    khoiBc("Doanh thu công ty theo ngày", bdDuong(d.theo_ngay.nhan, [{ ten: "Doanh thu", gt: d.theo_ngay.gt }], tienBc, 200)),
+    h("div", { style: "height:12px" }),
+    h("div", { class: "the bang-cuon" }, h("table", { class: "bang bang-bc" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Hạng"), h("th", {}, "Nhân viên"), ["Doanh số", "Doanh thu", "Đã thu", "Số đơn"].map((t) => h("th", { class: "so" }, t)))),
+      h("tbody", {}, d.bang.map((x) => h("tr", { class: x.id === S.toi.id ? "dong-toi" : "" }, h("td", {}, x.hang <= 3 ? huy[x.hang - 1] : x.hang), h("td", {}, x.id ? x.ten : h("i", {}, x.ten)),
+        h("td", { class: "so" }, tienBc(x.doanh_so)), h("td", { class: "so" }, h("b", {}, tienBc(x.doanh_thu))), h("td", { class: "so" }, tienBc(x.da_thu)), h("td", { class: "so" }, soVn(x.don))))),
+      d.bang.length > 1 ? h("tfoot", {}, h("tr", {}, h("td", {}), h("td", {}, h("b", {}, "Tổng")), ["doanh_so", "doanh_thu", "da_thu"].map((k) => h("td", { class: "so" }, h("b", {}, tienBc(d.tong[k])))),
+        h("td", { class: "so" }, soVn(d.tong.don)))) : null),
+      h("p", { class: "nho", style: "padding:0 12px" }, "Doanh số = SL × đơn giá (trước chiết khấu); doanh thu = tổng cộng đơn; đã thu = phiếu thu có ngày thu trong kỳ. \"Hệ thống\" = đơn không có người thực hiện."))];
+  khung("ban", "Bán hàng", tabBan("xep_hang"), noi);
+}
+
+// ================================================================ 5F. Thông báo (chuông)
+const TAB_TB = [["quan_trong", "Quan trọng"], ["khach", "Khách hàng"], ["cong_viec", "Công việc"], ["ban_hang", "Bán hàng"], ["tat_ca", "Tất cả"]];
+const TEN_NHOM_TB = { khach: "KHÁCH HÀNG", cong_viec: "CÔNG VIỆC", ban_hang: "BÁN HÀNG" };
+let demTb = null, henTb = null;
+function nutChuong() {
+  const so = h("span", { class: "so-chuong", style: demTb ? "" : "display:none" }, demTb > 99 ? "99+" : String(demTb || ""));
+  const nut = h("button", { class: "nut nut-chuong", title: "Thông báo", "aria-label": "Thông báo", onclick: () => moBangTb() }, "🔔", so);
+  const cap = (n) => { demTb = n; so.textContent = n > 99 ? "99+" : String(n); so.style.display = n ? "" : "none"; };
+  api("GET", "/api/thong-bao/dem").then((r) => cap(r.chua_doc)).catch(() => {});
+  if (!henTb) henTb = setInterval(() => { const b = document.querySelector(".nut-chuong .so-chuong"); if (!b || document.hidden) return;
+    api("GET", "/api/thong-bao/dem").then((r) => { demTb = r.chua_doc; b.textContent = r.chua_doc > 99 ? "99+" : String(r.chua_doc); b.style.display = r.chua_doc ? "" : "none"; }).catch(() => {}); }, 60000);
+  return nut;
+}
+function dongTb(x, xong) {  // 1 dòng thông báo
+  const mo = async (e) => { e.preventDefault(); if (!x.da_doc) await api("POST", "/api/thong-bao/doc", { ids: [x.id] }).catch(() => {}); if (xong) xong(); dieuHuong(x.link); };
+  return h("li", { class: "dong-tb" + (x.da_doc ? "" : " chua-doc") },
+    h("a", { href: x.link, onclick: mo },
+      h("div", {}, h("b", { class: "loai-tb" }, (TEN_NHOM_TB[x.nhom] || "") + ": "), h("span", {}, x.tieu_de), x.so > 1 && !x.tieu_de.startsWith(String(x.so)) ? h("span", { class: "nho" }, ` (${x.so} lần)`) : null),
+      x.noi_dung ? h("div", { class: "nho noi-tb" }, x.noi_dung) : null,
+      h("div", { class: "nho" }, ngayGio(x.luc) + (x.tu ? " · " + x.tu : ""))),
+    x.da_doc ? null : h("button", { class: "nut-doc", title: "Đánh dấu đã đọc", "aria-label": "Đánh dấu đã đọc", onclick: async (e) => {
+      e.stopPropagation(); await api("POST", "/api/thong-bao/doc", { ids: [x.id] }); x.da_doc = true; e.target.closest("li").classList.remove("chua-doc"); e.target.remove();
+      demTb = Math.max(0, (demTb || 1) - 1); const b = document.querySelector(".nut-chuong .so-chuong"); if (b) { b.textContent = demTb; b.style.display = demTb ? "" : "none"; } } }, "✓"));
+}
+async function moBangTb(tab) {
+  document.querySelector(".bang-tb")?.remove();
+  tab = tab || "tat_ca";
+  const d = await thu(() => api("GET", "/api/thong-bao?" + new URLSearchParams({ tab, so_dong: 30 })));
+  const dong = () => { bang.remove(); nen.remove(); };
+  const nen = h("div", { class: "nen-tb", onclick: dong });
+  const bang = h("aside", { class: "bang-tb", role: "dialog", "aria-label": "Thông báo" },
+    h("div", { class: "dau-tb" }, h("b", {}, "Thông báo"), h("span", { style: "flex:1" }),
+      h("button", { class: "nut", onclick: async () => { await api("POST", "/api/thong-bao/doc", { tab }); dong(); demTb = null; chay(); } }, "Đọc tất cả"),
+      h("button", { class: "nut", "aria-label": "Đóng", onclick: dong }, "✕")),
+    h("div", { class: "tab-tb", role: "tablist" }, TAB_TB.map(([m, t]) => h("button", { class: m === tab ? "dang" : "", role: "tab", onclick: () => { dong(); moBangTb(m); } },
+      t, d.chua_doc[m] ? h("span", { class: "dem-tc" }, d.chua_doc[m]) : null))),
+    d.ds.length ? h("ul", { class: "ds-tb" }, d.ds.map((x) => dongTb(x, dong))) : h("div", { class: "trong nho" }, "Không có thông báo."),
+    h("a", { class: "xem-het-tb", href: "#/thong-bao", onclick: dong }, "Xem danh sách thông báo →"));
+  document.body.append(nen, bang);
+}
+async function trangThongBao() {
+  const L = locBc("thong_bao", { tab: "tat_ca", chua_doc: "", trang: 1 });
+  const [d, cd] = await Promise.all([thu(() => api("GET", "/api/thong-bao?" + new URLSearchParams({ tab: L.tab, chua_doc: L.chua_doc ? "true" : "false", trang: L.trang, so_dong: 50 }))),
+    thu(() => api("GET", "/api/thong-bao/cai-dat"))]);
+  const soTrang = Math.max(1, Math.ceil(d.tong / d.so_dong));
+  const loc = h("div", { class: "thanh-loc loc-bc" },
+    h("div", { class: "chip-gd kieu-bc" }, TAB_TB.map(([m, t]) => h("button", { class: L.tab === m ? "dang" : "", onclick: () => { L.tab = m; L.trang = 1; chay(); } }, t,
+      d.chua_doc[m] ? h("span", { class: "dem-tc" }, d.chua_doc[m]) : null))),
+    h("label", { class: "o-co" }, (() => { const c = h("input", { type: "checkbox", checked: !!L.chua_doc }); c.onchange = () => { L.chua_doc = c.checked ? "1" : ""; L.trang = 1; chay(); }; return c; })(), " Chỉ chưa đọc"),
+    h("span", { style: "flex:1" }), h("button", { class: "nut", onclick: async () => { await api("POST", "/api/thong-bao/doc", { tab: L.tab }); chay(); } }, "Đọc tất cả"));
+  const caiDat = h("section", { class: "the khoi-bc" }, h("h3", {}, "Cài đặt thông báo của tôi"),
+    h("p", { class: "nho", style: "margin:0 0 8px" }, "Bỏ tích loại không muốn nhận. Thông báo đã đọc quá 90 ngày tự xoá."),
+    h("div", { class: "luoi-cd-tb" }, cd.loai.map((x) => h("label", { class: "o-co" }, h("input", { type: "checkbox", checked: x.bat, "data-ma": x.ma }), " " + x.ten))),
+    h("button", { class: "nut chinh", onclick: async (e) => {
+      const tat = [...e.target.closest("section").querySelectorAll("input[data-ma]")].filter((c) => !c.checked).map((c) => c.dataset.ma);
+      await thu(() => api("PUT", "/api/thong-bao/cai-dat", { tat })); thongBao("Đã lưu cài đặt thông báo"); } }, "Lưu cài đặt"));
+  khung("trang_chu", "Thông báo", [], [loc,
+    h("div", { class: "the" }, d.ds.length ? h("ul", { class: "ds-tb" }, d.ds.map((x) => dongTb(x))) : h("div", { class: "trong" }, "Không có thông báo."),
+      soTrang > 1 ? h("div", { class: "phan-trang", style: "padding:8px 12px" }, h("button", { class: "nut", disabled: L.trang <= 1, onclick: () => { L.trang--; chay(); } }, "‹ Trước"),
+        h("span", { class: "nho" }, ` Trang ${L.trang} / ${soTrang} `), h("button", { class: "nut", disabled: L.trang >= soTrang, onclick: () => { L.trang++; chay(); } }, "Sau ›")) : null),
+    h("div", { style: "height:12px" }), caiDat]);
+}

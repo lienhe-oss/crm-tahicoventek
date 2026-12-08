@@ -360,7 +360,7 @@ def xoa_bo_loc(s: Session, nd: NguoiDangDung, bo_loc_id: int):
 
 
 # ---------------------------------------------------------------- cài đặt riêng từng người
-KHOA_CAI_DAT = {"cot_khach": 4000}  # khoá được phép -> độ dài tối đa (chữ JSON)
+KHOA_CAI_DAT = {"cot_khach": 4000, "thong_bao_tat": 1000}  # khoá được phép -> độ dài tối đa (chữ JSON); 08/12/2026 Lượt 5F thêm thong_bao_tat
 
 
 def doc_cai_dat(s: Session, nd: NguoiDangDung, khoa: str):

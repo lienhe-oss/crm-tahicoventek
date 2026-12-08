@@ -6,11 +6,12 @@
 // ---------------------------------------------------------------- dùng chung
 const TRANG_BAN = new Set(["san_pham", "bao_gia", "don_hang"]);
 function tabBan(dang) {
-  return [["san_pham", "Sản phẩm", "#/san-pham"], ["bao_gia", "Báo giá", "#/bao-gia"], ["don_hang", "Đơn hàng", "#/don-hang"]]
+  // 08/12/2026 Lượt 5E: tab đầu "Người bán hàng xuất sắc" (ai xem được đơn hàng)
+  return (co("don_hang") ? [["xep_hang", "Người bán hàng xuất sắc", "#/xep-hang"]] : []).map(([q, t, l]) => [t, l, q === dang]).concat([["san_pham", "Sản phẩm", "#/san-pham"], ["bao_gia", "Báo giá", "#/bao-gia"], ["don_hang", "Đơn hàng", "#/don-hang"]]
     .filter(([q]) => co(q) && TRANG_BAN.has(q))
-    .map(([q, t, l]) => [t, l, q === dang]);
+    .map(([q, t, l]) => [t, l, q === dang]));
 }
-function linkBan() { return co("don_hang") ? "#/don-hang" : co("san_pham") ? "#/san-pham" : "#/sap-co/ban"; }
+function linkBan() { return co("don_hang") ? "#/xep-hang" : co("san_pham") ? "#/san-pham" : "#/sap-co/ban"; }
 const soTien = (v) => { const n = String(v ?? "").replace(/[^\d]/g, ""); return n ? +n : 0; };
 function oTien(v, them) {  // ô nhập tiền: gõ số, tự thêm dấu chấm ngăn nghìn
   const e = h("input", { inputmode: "numeric", value: v ? (+v).toLocaleString("vi-VN") : "", placeholder: "0", ...(them || {}) });

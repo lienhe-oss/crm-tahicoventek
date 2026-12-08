@@ -154,6 +154,9 @@ def them_trao_doi(s: Session, nd: NguoiDangDung, cv: CongViec, noi_dung: str, nh
     td = TraoDoiCV(cong_ty_id=cv.cong_ty_id, cong_viec_id=cv.id, nguoi_dung_id=nd.nguoi.id, loai="ghi_chu",
                    noi_dung=noi_dung, nhac=ids or None)
     s.add(td)
+    if ids:  # 08/12/2026 Lượt 5F: thông báo cho người được @nhắc
+        from . import thong_bao
+        thong_bao.an_toan(thong_bao.nhac_ten, s, nd, ids, "cong_viec", cv.id, f"việc {cv.ma}", noi_dung)
     s.flush()
     return td
 

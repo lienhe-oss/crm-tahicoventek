@@ -1,14 +1,72 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 5: BÁO CÁO, TRANG CHỦ, THÔNG BÁO
 
-> Bản 0.7.2 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.7.5 · cập nhật 08/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot5/` (dữ liệu thử). Dấu ⚙ = phần dành cho **Quản trị**.
-> Lượt 5 đang làm: đã có **Báo cáo Khách hàng**, **Phòng ban**, **Nhân viên**, **Telesales**, **Mục tiêu doanh số**, ghi **kết quả cuộc gọi**.
+> Lượt 5 đã xong: **Trang chủ**, **Thông báo (chuông)**, **Người bán hàng xuất sắc**, **Báo cáo Khách hàng**, **Phòng ban**, **Nhân viên**, **Sản phẩm**, **Chiến dịch**, **Công việc**, **Telesales**, **Mục tiêu doanh số**, ghi **kết quả cuộc gọi**.
 
 ---
 
+## 0. Trang chủ
+
+![Trang chủ](anh/luot5/may_tinh_121_trang_chu.png)
+
+Menu trái **Trang chủ** (mục đầu tiên). Sau khi đăng nhập vẫn mở **Danh sách khách** như cũ; bấm Trang chủ khi cần xem tổng quan ngày.
+- **Trái**: lời chào theo buổi + **Truy cập nhanh** (Tạo công việc · Thêm khách hàng · Tạo đơn hàng · Mục tiêu của tôi — chỉ hiện nút bạn có quyền).
+- **Giữa**:
+  - **Việc hôm nay và quá hạn**: việc bạn thực hiện, chưa xong, hạn tới hết hôm nay (quá hạn ghi đỏ, xếp trước).
+  - **Khách "Đừng quên"**: khách bạn phụ trách đã quá "số ngày đừng quên" của mối quan hệ mà chưa liên hệ lại.
+  - **Khách mới được chia (7 ngày)**: khách người khác giao cho bạn (tạo giao bạn / đổi phụ trách sang bạn / chia theo chiến dịch). Khách bạn tự tạo không tính.
+- **Phải**: **Doanh thu của tôi** — tháng này (+ % mục tiêu), tháng cao nhất năm, kỷ lục (tháng cao nhất từ trước tới nay).
+- Không có Bảng tin (công ty trao đổi qua Zalo).
+
+![Trang chủ trên điện thoại](anh/luot5/dien_thoai_121_trang_chu.png)
+
+## 0b. Người bán hàng xuất sắc
+
+![Người bán hàng xuất sắc](anh/luot5/may_tinh_120_xep_hang.png)
+
+Menu **Bán hàng** → tab đầu **Người bán hàng xuất sắc** (ai xem được Đơn hàng đều thấy, xếp hạng **cả công ty**).
+- **Doanh thu của tôi** (kèm hạng) và **Doanh thu công ty**: tháng này · tháng cao nhất năm · kỷ lục.
+- **Top 3** theo doanh thu của kỳ đang chọn (mặc định Tháng này) · biểu đồ doanh thu công ty theo ngày.
+- **Bảng xếp hạng**: Doanh số · Doanh thu · Đã thu · Số đơn; dòng của bạn tô màu. Đơn không có người thực hiện ghi **Hệ thống**.
+
+## 0c. Thông báo (chuông)
+
+![Bảng thông báo](anh/luot5/may_tinh_122_chuong.png)
+
+Nút **🔔** góc trên phải, số đỏ = số thông báo **chưa đọc** (tự cập nhật mỗi phút).
+Bấm chuông → bảng trượt bên phải:
+- Tab **Quan trọng** · **Khách hàng** · **Công việc** · **Bán hàng** · **Tất cả** (số nhỏ = chưa đọc của tab).
+- Mỗi dòng: **LOẠI: tiêu đề** · nội dung · giờ · người làm. Dòng chưa đọc nền xanh nhạt; nút **✓** = đánh dấu đã đọc.
+- **Bấm dòng** → mở đúng khách / việc / đơn (và tự thành đã đọc). **Đọc tất cả** = đọc hết tab đang xem.
+- **Xem danh sách thông báo** → trang riêng: lọc tab, **Chỉ chưa đọc**, chuyển trang, và **Cài đặt thông báo của tôi**.
+
+Khi nào có thông báo:
+
+| Loại | Ai nhận | Tab |
+|---|---|---|
+| Có người **@nhắc tên** trong trao đổi khách / việc | người được nhắc | Quan trọng + Khách / Công việc |
+| Được **giao công việc** (cả đổi người thực hiện) | người thực hiện | Công việc |
+| Việc do **luật nhắc chăm sóc** tạo | người thực hiện | Công việc |
+| Việc **sắp đến hạn** (trước 1 giờ) / **quá hạn** | người thực hiện | Công việc (quá hạn: Quan trọng) |
+| Được **giao / chia khách** · khách bị **thu hồi** | người phụ trách mới / cũ | Khách hàng (thu hồi: Quan trọng) |
+| Được **chia cơ hội** | người phụ trách cơ hội | Khách hàng |
+| Đơn / báo giá **chờ duyệt** | người có quyền **Duyệt** | Bán hàng + Quan trọng |
+| Đơn **được duyệt** / **bị huỷ** | người thực hiện đơn | Bán hàng |
+
+- **Không** gửi cho chính người làm (tự giao việc cho mình thì không có thông báo).
+- **Gom**: cùng 1 khách / việc còn chưa đọc → cập nhật dòng cũ (vd "nhắc 2 lần"), không thêm dòng.
+  Luật / thao tác hàng loạt tạo nhiều việc trong 5 phút → **1 dòng "N việc mới được giao"**, bấm mở danh sách. (Phần mềm cũ để dồn hàng chục nghìn thông báo.)
+- Đơn đã duyệt / huỷ thì thông báo "chờ duyệt" của đơn đó tự thành đã đọc với mọi người.
+- Việc quá hạn từ hơn 1 ngày trước không báo (tránh dồn khi mới bật tính năng). Mỗi việc chỉ báo sắp hạn / quá hạn 1 lần.
+- Thông báo **đã đọc quá 90 ngày** tự xoá.
+- **Cài đặt thông báo**: bỏ tích loại không muốn nhận → **Lưu cài đặt** (riêng từng người).
+
+![Danh sách + cài đặt thông báo](anh/luot5/dien_thoai_123_ds_thong_bao.png)
+
 ## 1. Menu Báo cáo
 
-Menu trái **Báo cáo** mở thanh tab ngang, mỗi tab 1 báo cáo. Ai thấy tab nào là theo **nhóm quyền** (mục 6).
+Menu trái **Báo cáo** mở thanh tab ngang, mỗi tab 1 báo cáo. Ai thấy tab nào là theo **nhóm quyền** (mục 7).
 
 ### Cách tính số (giống nhau ở mọi báo cáo)
 
@@ -118,7 +176,44 @@ Chọn **Nhân viên** (chỉ có người trong phạm vi bạn được xem; n
 
 - **Thống kê tổng hợp** · **Khách hàng tạo mới**: như phòng ban, chỉ của 1 người.
 
-## 4. Báo cáo Telesales
+## 4. Báo cáo Sản phẩm · Chiến dịch · Công việc
+
+### Sản phẩm
+
+![Báo cáo sản phẩm](anh/luot5/may_tinh_118_san_pham.png)
+
+Thanh lọc: Thời gian (ngày đặt đơn) · Sản phẩm · Nhóm sản phẩm (gồm nhóm con) · Nguồn đơn · Nguồn khách · Nhóm khách · Phòng ban · ⬇ Tải Excel.
+- **Doanh số** = số lượng × đơn giá. **Doanh thu** của sản phẩm = **thành tiền dòng** (đã trừ chiết khấu dòng, gồm VAT dòng).
+  Chiết khấu cả đơn, phí vận chuyển / lắp đặt **không chia** vào từng sản phẩm → tổng doanh thu ở đây có thể khác báo cáo Phòng ban.
+- **Top 5** bán chạy (số lượng) · doanh thu · nhóm sản phẩm.
+- **Biến động so kỳ trước** (cùng số ngày, ngay trước kỳ đang xem): top 3 sản phẩm / nhóm / tỉnh của kỳ này; kỳ trước = 0 thì ghi "mới".
+- Bảng sản phẩm bán trong kỳ: số lượng · số đơn · chiết khấu dòng · doanh số · doanh thu · tỷ trọng. Dòng gõ tay (không chọn sản phẩm có sẵn) vẫn được tính, ghi "Gõ tay".
+- Không có giá mua / lợi nhuận. Chưa có hàng trả lại (chưa có phiếu trả hàng).
+
+### Chiến dịch
+
+![Báo cáo chiến dịch](anh/luot5/dien_thoai_119_chien_dich.png)
+
+Chọn **1 chiến dịch** (mặc định chiến dịch mới nhất) · Phòng ban · Nhân viên · **Thời gian tạo cơ hội** (mặc định *Mọi lúc*, vì chiến dịch thường kéo dài).
+- Ô số: Cơ hội · Đang mở · Thành công · Thất bại · Doanh thu (đơn Đã duyệt / Hoàn thành **gắn chiến dịch**).
+- **Cơ hội đang mở theo bước** (số + % trên số đang mở) · **Doanh thu theo ngày**.
+- Bảng nhân viên: doanh thu · số đơn · cơ hội nhận · đang mở · thành công · thất bại · % thành công. Cơ hội tính cho người phụ trách; doanh thu tính cho người thực hiện đơn.
+
+### Công việc
+
+![Tổng quan công việc](anh/luot5/may_tinh_116_cong_viec.png)
+
+Thanh lọc: Phòng ban · Nhân viên · **Hạn hoàn thành** (việc có hạn trong kỳ; tính cho người thực hiện).
+- **Tổng quan**: tổng việc (+ chưa ai làm = Mới giao) · đã hoàn thành · chậm tiến độ · đang thực hiện; theo trạng thái; theo mức độ;
+  bảng phòng ban (số việc, đã xong, % xong, chậm, **sao trung bình**).
+- **Theo trạng thái**: mỗi người 1 dòng — 1 sao … 5 sao · Hoàn thành · **Hoàn thành chậm** (xong sau hạn) · **Chậm tiến độ** (quá hạn chưa xong) ·
+  Đang thực hiện · Chờ xác nhận · Huỷ. Mỗi việc nằm ở đúng 1 cột trạng thái.
+
+![Công việc theo trạng thái](anh/luot5/may_tinh_117_cong_viec_trang_thai.png)
+
+- **Theo khối lượng**: chọn **Năm** → số việc từng tháng của mỗi người (theo hạn, không tính việc huỷ).
+
+## 5. Báo cáo Telesales
 
 ![Báo cáo Telesales](anh/luot5/may_tinh_101_telesales.png)
 
@@ -158,7 +253,7 @@ Dùng để xem: với **khách mới tạo trong kỳ**, từng người đã g
 Ở hồ sơ khách → tab **Trao đổi**: chọn loại **Cuộc gọi** thì hiện thêm ô **Gọi được / Không nghe máy**. Ghi đúng ô này thì báo cáo mới tách được gọi được / gọi nhỡ.
 (Sau này nối tổng đài OmiCall thì máy tự ghi.)
 
-## 5. Mục tiêu doanh số
+## 6. Mục tiêu doanh số
 
 ![Mục tiêu doanh số](anh/luot5/may_tinh_104_muc_tieu.png)
 
@@ -171,7 +266,7 @@ Dùng để xem: với **khách mới tạo trong kỳ**, từng người đã g
 
 ![Nhân viên xem mục tiêu](anh/luot5/dien_thoai_106_nhan_vien_muc_tieu.png)
 
-## 6. ⚙ Quyền báo cáo
+## 7. ⚙ Quyền báo cáo
 
 Cài đặt → **Phân quyền** → nhóm **Thống kê KPI (Báo cáo)**:
 

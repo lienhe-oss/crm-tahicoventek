@@ -93,6 +93,7 @@ const xacNhan = (tin) => hop("Xác nhận", h("p", { style: "margin:0" }, tin), 
 
 // ---------------------------------------------------------------- biểu tượng (vẽ riêng)
 const BT = {
+  trang_chu: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10",  // 08/12/2026 Lượt 5E
   khach: "M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0zM4 21c0-4 4-6 8-6s8 2 8 6",
   marketing: "M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zm13-3a5 5 0 0 1 0 8",
   viec: "M9 11l2 2 4-4M4 5h16v14H4z",
@@ -110,6 +111,7 @@ const bieuTuong = (ten) => {
 
 // ---------------------------------------------------------------- khung trang
 const MENU = [
+  ["trang_chu", "Trang chủ", "#/trang-chu"],  // 08/12/2026 Lượt 5E: mục menu (trang mở đầu sau đăng nhập vẫn là Danh sách khách)
   ["khach", "Khách hàng", "#/khach"], ["marketing", "Marketing", "#/sap-co/marketing"], ["viec", "Công việc", "#/cong-viec"],
   ["ban", "Bán hàng", "#/sap-co/ban"], ["bao_cao", "Báo cáo", "#/sap-co/bao_cao"],
 ];
@@ -128,6 +130,7 @@ function khung(menuDang, tieuDe, tabs, noiDung) {
         h("div", { class: "phai-dau" },
           cts.length > 1 ? (() => { const s = chon(cts, S.toi.cong_ty_id); s.title = "Chọn công ty"; s.onchange = () => doiCongTy(+s.value); return s; })()
             : h("b", {}, (cts[0] || {}).ten || ""),
+          nutChuong(),  // 08/12/2026 Lượt 5F: chuông thông báo
           h("button", { class: "nut", onclick: menuNguoi, title: "Tài khoản" }, S.toi.ho_ten))),
       h("main", { class: "noi-dung" }, noiDung))));
 }
@@ -3911,7 +3914,10 @@ async function chayTrang(luot) {
     if (p[0] === "bao-gia") return p[1] === "them" ? await trangFormBaoGia(null, null, +p[2] || null) : p[1] === "sao-chep" ? await trangFormBaoGia(null, +p[2])  // 08/12/2026 Lượt 4D
       : p[1] === "sua" ? await trangFormBaoGia(+p[2]) : p[1] ? await trangChiTietBaoGia(+p[1]) : await trangBaoGia();
     if (p[0] === "san-pham") return p[1] === "them" ? await trangFormSanPham(null) : p[1] ? await trangFormSanPham(+p[1]) : await trangSanPham();  // 08/12/2026 Lượt 4A
-    if (p[0] === "bao-cao") return await trangBaoCao(p[1], p[2]);  // 08/12/2026 Lượt 5
+    if (p[0] === "bao-cao") return await trangBaoCao(p[1], p[2]);
+    if (p[0] === "trang-chu") return await trangChu();  // 08/12/2026 Lượt 5E
+    if (p[0] === "thong-bao") return await trangThongBao();  // 08/12/2026 Lượt 5F
+    if (p[0] === "xep-hang") return await trangXepHang();  // 08/12/2026 Lượt 5E  // 08/12/2026 Lượt 5
     if (p[0] === "hanh-trinh") return await trangHanhTrinh();
     if (p[0] === "cai-dat") return await trangCaiDat(p[1], p[2]);
     if (p[0] === "sap-co") return trangSapCo(p[1]);

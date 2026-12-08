@@ -37,12 +37,23 @@ def du_lieu_ban(trang):
     ds = goi(trang, "GET", "/api/khach?so_dong=50")
     ds = ds.get("khach") or ds.get("ds") or ds.get("dong") or []
     hom_nay = date.today().isoformat()
+    # 5D: sản phẩm có nhóm + 1 chiến dịch có cơ hội, đơn đầu gắn chiến dịch
+    nsp = ch["nhom_san_pham"]
+    sp1 = goi(trang, "POST", "/api/san-pham", {"ma": "L5-20L", "ten": "Dung dịch rửa xe 20L", "gia_le": 450000, "nhom_id": nsp[0]["id"]})
+    sp2 = goi(trang, "POST", "/api/san-pham", {"ma": "L5-MAY", "ten": "Máy rửa xe áp lực", "gia_le": 3500000, "nhom_id": nsp[1]["id"]})
+    cd = goi(trang, "POST", "/api/chien-dich", {"ten": "Chăm khách mua máy", "tham_gia_kieu": "nhan_vien",
+                                                "nguoi": [{"nguoi_dung_id": qt}, {"nguoi_dung_id": sale}]})
+    for i, k in enumerate(ds[:5]):
+        c = goi(trang, "POST", "/api/co-hoi", {"chien_dich_id": cd["id"], "khach_id": k["id"], "phu_trach_id": sale if i % 2 else qt, "doanh_thu": 3000000})
+        if i == 0:
+            goi(trang, "POST", f"/api/co-hoi/{c['id']}/ket-qua", {"ket_qua": "thanh_cong", "so_tien": 4000000})
     for i, k in enumerate(ds[:6]):
         nth = sale if i % 2 else qt
         d = goi(trang, "POST", "/api/don-hang", {"khach_id": k["id"], "nguon_don_id": ch["nguon_don"][i % 3]["id"],
                                                   "hinh_thuc_tt_id": ch["hinh_thuc_tt"][1]["id"], "nguoi_thuc_hien_id": nth, "ngay_dat": hom_nay,
-                                                  "dong": [{"ten": "Dung dịch rửa xe 20L", "so_luong": 2 + i, "don_gia": 450000},
-                                                           {"ten": "Máy rửa xe áp lực", "so_luong": 1, "don_gia": 3500000 + i * 500000}]})
+                                                  "chien_dich_id": cd["id"] if i < 2 else None,
+                                                  "dong": [{"san_pham_id": sp1["id"], "ten": "Dung dịch rửa xe 20L", "so_luong": 2 + i, "don_gia": 450000},
+                                                           {"san_pham_id": sp2["id"], "ten": "Máy rửa xe áp lực", "so_luong": 1, "don_gia": 3500000 + i * 500000}]})
         if d["trang_thai"] == "cho_duyet":
             d = goi(trang, "POST", f"/api/don-hang/{d['id']}/duyet")
         if i % 3 != 2:
@@ -201,12 +212,77 @@ def main():
             trang.screenshot(path=ANH / f"{ten_kho}_115_nhan_vien_cong_viec.png", full_page=True)
             trang.click(".kieu-bc button:has-text('Tổng quan nhân viên')")
             trang.wait_for_load_state("networkidle")
+
+            # 5D: Công việc
+            trang.click(".tab-dau a:has-text('Công việc')")
+            trang.wait_for_selector(".kieu-bc button.dang:has-text('Tổng quan công việc')")
+            trang.wait_for_selector("h3:has-text('Việc theo trạng thái')")
+            trang.screenshot(path=ANH / f"{ten_kho}_116_cong_viec.png", full_page=True)
+            trang.click(".kieu-bc button:has-text('Theo trạng thái')")
+            trang.wait_for_selector("table.bang-bc th:has-text('Hoàn thành chậm')")
+            trang.screenshot(path=ANH / f"{ten_kho}_117_cong_viec_trang_thai.png", full_page=True)
+            trang.click(".kieu-bc button:has-text('Theo khối lượng')")
+            trang.wait_for_selector("select[aria-label='Năm']")
+            trang.wait_for_selector("table.bang-bc th:has-text('Cả năm')")
+            trang.click(".kieu-bc button:has-text('Tổng quan công việc')")
+            trang.wait_for_load_state("networkidle")
+            # 5D: Sản phẩm
+            trang.click(".tab-dau a:has-text('Sản phẩm')")
+            trang.wait_for_selector("h3:has-text('Top 5 bán chạy')")
+            if not trang.locator("table.bang-bc tbody a:has-text('Máy rửa xe áp lực')").count():
+                loi.append(f"[{ten_kho}] báo cáo sản phẩm thiếu dòng Máy rửa xe áp lực")
+            trang.screenshot(path=ANH / f"{ten_kho}_118_san_pham.png", full_page=True)
+            # 5D: Chiến dịch
+            trang.click(".tab-dau a:has-text('Chiến dịch')")
+            trang.wait_for_selector("h3:has-text('Cơ hội đang mở theo bước')")
+            if "Chăm khách mua máy" not in trang.inner_text("select[aria-label='Chiến dịch'] option:checked"):
+                loi.append(f"[{ten_kho}] chiến dịch mặc định không phải chiến dịch mới nhất")
+            trang.screenshot(path=ANH / f"{ten_kho}_119_chien_dich.png", full_page=True)
+            # 5E: Bán hàng -> tab đầu Người bán hàng xuất sắc
+            trang.click(".menu a:has-text('Bán hàng')")
+            trang.wait_for_selector(".tab-dau a.dang:has-text('Người bán hàng xuất sắc')")
+            trang.wait_for_selector(".top-3 .o-top")
+            if trang.locator(".top-3 .o-top").count() != 2:
+                loi.append(f"[{ten_kho}] top bán hàng không đủ 2 người")
+            if not trang.locator("tr.dong-toi").count():
+                loi.append(f"[{ten_kho}] bảng xếp hạng không tô dòng của tôi")
+            trang.screenshot(path=ANH / f"{ten_kho}_120_xep_hang.png", full_page=True)
+            trang.click(".tab-dau a:has-text('Đơn hàng')")
+            trang.wait_for_selector("table.bang")
             trang.close()
 
             # Nhân viên: chỉ thấy số của mình, không sửa mục tiêu, không có nút tải
             trang = tr.new_page(**kho, locale="vi-VN")
             trang.on("pageerror", lambda e: (print(f"[{ten_kho} sale] lỗi JS: {e}"), loi.append(f"[{ten_kho} sale] lỗi JS: {e}")))
             G.dang_nhap(trang, goc, "sale1", ten_kho + "_sale")
+            # 5E: Trang chủ của nhân viên
+            trang.click(".menu a:has-text('Trang chủ')")
+            trang.wait_for_selector("h2:has-text('Sale Thử Một')")
+            trang.wait_for_selector("h3:has-text('Việc hôm nay và quá hạn')")
+            if trang.locator("h3:has-text('Việc hôm nay và quá hạn') + ul li").count() != 2:
+                loi.append(f"[{ten_kho}] trang chủ: không đúng 2 việc hôm nay của Sale")
+            if "% mục tiêu" not in trang.inner_text(".ba-moc"):
+                loi.append(f"[{ten_kho}] trang chủ: chưa hiện % mục tiêu")
+            trang.screenshot(path=ANH / f"{ten_kho}_121_trang_chu.png", full_page=True)
+            # 5F: chuông thông báo
+            so = trang.inner_text(".nut-chuong .so-chuong")
+            if not so.strip() or so.strip() == "0":
+                loi.append(f"[{ten_kho}] chuông không có số chưa đọc")
+            trang.click(".nut-chuong")
+            trang.wait_for_selector(".bang-tb .dong-tb")
+            if not trang.locator(".bang-tb .dong-tb:has-text('việc mới được giao')").count():
+                loi.append(f"[{ten_kho}] chưa gom 3 việc thành 1 dòng 'N việc mới được giao'")
+            trang.screenshot(path=ANH / f"{ten_kho}_122_chuong.png")
+            trang.click(".tab-tb button:has-text('Bán hàng')")
+            trang.wait_for_selector(".bang-tb .tab-tb button.dang:has-text('Bán hàng')")
+            trang.click(".bang-tb a.xem-het-tb")
+            trang.wait_for_selector("h3:has-text('Cài đặt thông báo của tôi')")
+            trang.locator("input[data-ma='viec_sap_han']").uncheck()
+            trang.click("button:has-text('Lưu cài đặt')")
+            trang.wait_for_selector("#thong-bao :text('Đã lưu cài đặt thông báo')")
+            trang.screenshot(path=ANH / f"{ten_kho}_123_ds_thong_bao.png", full_page=True)
+            trang.locator(".ds-tb .dong-tb a").first.click()
+            trang.wait_for_url(lambda u: "#/thong-bao" not in u)
             trang.goto(goc + "/#/bao-cao")
             trang.wait_for_selector(".tab-dau a:has-text('Telesales')")
             # 5C: báo cáo Nhân viên của sale chỉ có chính mình

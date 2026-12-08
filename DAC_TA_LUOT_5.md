@@ -77,3 +77,8 @@ Bảng tin mạng nội bộ · chat nội bộ · KPI nhiều chỉ tiêu (ch�
 3. "Lịch hẹn" ở Telesales = mọi công việc gắn khách (không riêng 1 loại việc).
 4. Mục tiêu đặt theo người; mục tiêu phòng = tổng người trong phòng (không đặt riêng cho phòng).
 5. Trang mở đầu sau đăng nhập vẫn là Danh sách khách (Trang chủ là 1 mục menu) — đổi thì báo.
+6. (5D) Doanh thu từng sản phẩm = thành tiền dòng (sau CK dòng, gồm VAT dòng); chiết khấu cả đơn + phí vận chuyển / lắp đặt không chia vào sản phẩm.
+7. (5D) Báo cáo Chiến dịch mặc định xem **Mọi lúc** (các báo cáo khác mặc định Tháng này).
+8. (5E) Bảng "Người bán hàng xuất sắc" cho **mọi người có quyền Đơn hàng** xem doanh thu cả công ty (như phần mềm cũ). Muốn giấu thì thêm quyền riêng.
+9. (5E) Menu **Bán hàng** giờ mở tab "Người bán hàng xuất sắc" trước (trước đây mở Đơn hàng).
+10. (5F) Việc quá hạn chỉ báo nếu quá hạn trong 24 giờ gần nhất (việc quá hạn lâu rồi không báo, tránh dồn hàng trăm thông báo khi mới bật).

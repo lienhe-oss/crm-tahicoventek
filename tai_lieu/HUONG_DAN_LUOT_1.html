@@ -8,7 +8,7 @@ table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{bo
 th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
 li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
 .muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
-</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-63041022">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 1: KHÁCH HÀNG</h1>
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-26301880">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 1: KHÁCH HÀNG</h1>
 <blockquote>Bản 0.3.0 · cập nhật 06/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot1/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 1 làm theo từng phần; phần nào chưa xong ghi rõ "(sắp có)".</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Thêm khách hàng</a></li><li><a href="#m-2">2. Sửa khách</a></li><li><a href="#m-3">3. ⚙ Danh mục khách (Cài đặt)</a></li><li><a href="#m-4">4. ⚙ Định nghĩa dữ liệu (Cài đặt → Định nghĩa dữ liệu)</a></li><li><a href="#m-5">5. Danh sách khách</a></li><li><a href="#m-6">6. Trang chi tiết khách</a></li><li><a href="#m-7">7. Thao tác hàng loạt, gộp khách</a></li><li><a href="#m-8">8. Hành trình khách hàng</a></li><li><a href="#m-9">9. Nhập / xuất Excel</a></li><li><a href="#m-10">10. ⚙ Luật thu hồi khách + nhắc "Sắp thu hồi"</a></li></ul></nav>
 <hr>
 <h2 id="m-1">1. Thêm khách hàng</h2>
@@ -26,7 +26,7 @@ Nút: <b>Huỷ</b> (bỏ, không lưu) · <b>Lưu và thêm KH khác</b> (lưu r
 </li><li>
 <b>Mã số thuế</b>: 10 số, chi nhánh dạng <code>0312345678-001</code>, hoặc 12 số.
 </li></ul>
-<h3 id="m-85636254">Chống trùng khách</h3>
+<h3 id="m-60952022">Chống trùng khách</h3>
 <p>Gõ <b>SĐT</b> (của khách hoặc của người liên hệ), <b>Email</b> hoặc <b>Mã số thuế</b> → nếu đã có khách khác dùng, CRM báo ngay dưới ô:</p>
 <p><img src="anh/luot1/may_tinh_3_form_trung_sdt.png" alt="Báo trùng khi gõ" title="Báo trùng khi gõ" loading="lazy"></p>
 <ul><li>
@@ -36,7 +36,7 @@ CRM <b>không cho lưu</b> khách trùng. Khách đó là khách của đồng n
 </li><li>
 Số điện thoại luôn được chuẩn hoá: <code>+84 912.345.678</code> = <code>0912345678</code>.
 </li></ul>
-<h3 id="m-13447811">Nguồn khách: "nguồn đầu tiên" không bị ghi đè</h3>
+<h3 id="m-60033548">Nguồn khách: "nguồn đầu tiên" không bị ghi đè</h3>
 <p>1 khách có thể đến từ nhiều nguồn (vd thấy TikTok rồi nhắn Fanpage). Nguồn tích <b>đầu tiên khi tạo</b> là <b>nguồn đầu tiên</b>, giữ cố định để báo cáo "khách mới theo nguồn" luôn đúng. Sau này thêm / bớt nguồn khác thoải mái; nguồn đầu tiên không bỏ được (trên form có chữ "(nguồn đầu tiên)").</p>
 <h2 id="m-2">2. Sửa khách</h2>
 <p>Trang khách → <b>Sửa thông tin</b> → cùng form 3 cột → <b>Lưu</b>. Mọi thay đổi ghi vào tab <b>Nhật ký thay đổi</b> (ai sửa, ô nào, trước → sau). Khách ở <b>Hộp chờ</b> (chưa có SĐT) vẫn sửa bằng hộp nhỏ như cũ; thêm SĐT thì thành khách chính (SĐT đã có khách → tự gộp vào khách đó).</p>
@@ -53,12 +53,12 @@ Số điện thoại luôn được chuẩn hoá: <code>+84 912.345.678</code> =
 <h2 id="m-5">5. Danh sách khách</h2>
 <p><img src="anh/luot1/may_tinh_5_danh_sach_loc.png" alt="Danh sách đang lọc" title="Danh sách đang lọc" loading="lazy"></p>
 <p><b>Thanh lọc</b> (từ trái sang): ô tìm (tên, SĐT khách hoặc người liên hệ, mã khách, mã số thuế, mã kênh) · <b>thời gian</b> · nguồn · nhóm khách · người phụ trách (chỉ hiện với người xem được khách của người khác) · <b>Của tôi</b> · <b>Bộ lọc nâng cao</b> · <b>Bộ lọc đã lưu</b> · <b>Bỏ lọc</b> (xoá mọi điều kiện) · <b>Cột</b> · <b>+ Thêm khách hàng</b>.</p>
-<h3 id="m-69378591">Lọc thời gian</h3>
+<h3 id="m-44668915">Lọc thời gian</h3>
 <p>Ô đầu chọn <b>theo ngày nào</b>: Ngày tạo / Ngày cập nhật / Liên hệ cuối. Ô sau chọn khoảng: Hôm nay · Hôm qua · Tuần này (từ thứ Hai) · Tuần trước · Tháng này · Tháng trước · Quý này · Quý trước · Năm nay · Năm trước · <b>Khoảng ngày…</b> (hiện 2 ô Từ ngày → Đến ngày, gồm cả ngày cuối). Tính theo giờ Việt Nam.</p>
 <h3 id="m-3-n-t-nhanh-u-d-y-m-i-quan-h">3 nút nhanh (đầu dãy mối quan hệ)</h3>
 <table><thead><tr><th>Nút</th><th>Hiện khách nào</th></tr></thead><tbody><tr><td><b>Mới cập nhật</b></td><td>Khách được sửa trong 7 ngày qua, mới sửa nhất lên đầu</td></tr><tr><td><b>Đừng quên</b></td><td>Quá <b>số ngày đừng quên</b> của mối quan hệ mà chưa liên hệ lại (chưa liên hệ lần nào thì tính từ ngày tạo). Số ngày do Quản trị đặt ở Cài đặt → Mối quan hệ (mục 3)</td></tr><tr><td><b>Sinh nhật</b></td><td>Sinh nhật / ngày thành lập của <b>khách hoặc người liên hệ</b> rơi vào hôm nay + 6 ngày tới</td></tr></tbody></table>
 <p>Bấm lại nút đang sáng để tắt. Nút nhanh dùng chung được với mọi lọc khác và với nút mối quan hệ.</p>
-<h3 id="m-37122436">Bộ lọc nâng cao</h3>
+<h3 id="m-56012137">Bộ lọc nâng cao</h3>
 <p>Bấm <b>Bộ lọc nâng cao</b> → mỗi dòng 1 điều kiện: <b>Trường</b> · <b>Phép so sánh</b> · <b>Giá trị</b>. <b>+ Thêm điều kiện</b> để thêm dòng, ✕ để bỏ. Cuối hộp chọn <b>Khớp: Tất cả điều kiện</b> (và) hoặc <b>Bất kỳ điều kiện nào</b> (hoặc) → <b>Áp dụng</b>.</p>
 <p><img src="anh/luot1/may_tinh_5b_loc_nang_cao.png" alt="Bộ lọc nâng cao" title="Bộ lọc nâng cao" loading="lazy"></p>
 <ul><li>
@@ -74,29 +74,29 @@ Chữ không phân biệt hoa thường ("hà nội" = "Hà Nội").
 </li><li>
 Lọc <b>không bao giờ</b> cho thấy khách ngoài quyền của bạn — chỉ thu hẹp trong số khách bạn đã được xem.
 </li></ul>
-<h3 id="m-32790593">Bộ lọc đã lưu</h3>
+<h3 id="m-2103184">Bộ lọc đã lưu</h3>
 <p>Trong hộp Bộ lọc nâng cao bấm <b>Lưu thành bộ lọc…</b> → đặt tên → tích <b>Chia sẻ cho mọi người trong công ty</b> nếu muốn cả nhóm dùng. Lưu cả ô tìm, thời gian, nguồn, nhóm, người phụ trách, mối quan hệ, nút nhanh và điều kiện nâng cao. Lần sau chọn ở ô <b>Bộ lọc đã lưu…</b> là áp lại ngay. Đang chọn bộ lọc của mình thì có nút <b>Xoá bộ lọc</b>. Người khác chỉ dùng được bộ lọc chia sẻ, không sửa / xoá được (trừ Nhóm Admin). Mỗi người tối đa 50 bộ lọc.</p>
-<h3 id="m-27479100">Chọn cột (nhớ riêng từng người)</h3>
+<h3 id="m-57747501">Chọn cột (nhớ riêng từng người)</h3>
 <p>Bấm <b>Cột</b> → tích cột muốn xem, ↑ ↓ để đổi thứ tự → <b>Lưu</b>. Có đủ ô của khách + trường riêng (độ rộng theo "Độ rộng cột" ở mục 4). Chỉ đổi cho <b>bạn</b>, người khác không bị ảnh hưởng. <b>Về mặc định</b> để quay lại cột ban đầu.</p>
 <p><img src="anh/luot1/may_tinh_5c_chon_cot.png" alt="Chọn cột" title="Chọn cột" loading="lazy"></p>
-<h3 id="m-93704831">Sắp xếp, số dòng</h3>
+<h3 id="m-84288159">Sắp xếp, số dòng</h3>
 <ul><li>
 Bấm <b>tiêu đề cột</b> (chữ đổi màu khi rê chuột) để sắp xếp tăng dần, bấm lần nữa giảm dần (↑ / ↓ cạnh tên cột). Ô trống luôn nằm cuối.
 </li><li>
 Cuối bảng chọn <b>20 / 50 / 100 / 200 / 500 / 1000 dòng</b> mỗi trang.
 </li></ul>
-<h3 id="m-37122246">Sửa nhanh trong ô</h3>
+<h3 id="m-15344842">Sửa nhanh trong ô</h3>
 <p><b>Nhấp đúp</b> vào ô (ô sửa được có viền nét đứt khi rê chuột) → sửa → <b>Enter</b> (hoặc bấm ra ngoài) để lưu, <b>Esc</b> để huỷ. Sửa được: tên, số ĐT khác, email, địa chỉ, tỉnh, quận, phường, quốc gia, mã số thuế, nhóm khách, mô hình hoạt động và trường riêng dạng chữ / số / chọn 1 / ngày. SĐT, mối quan hệ, người phụ trách vẫn đổi ở trang khách (có kiểm trùng / lý do / quyền chuyển). Mỗi lần sửa nhanh ghi vào <b>Nhật ký thay đổi</b> của khách như sửa bình thường. Không có quyền sửa khách đó thì ô không nhấp đúp được.</p>
 <p><img src="anh/luot1/may_tinh_5d_sua_nhanh.png" alt="Sửa nhanh" title="Sửa nhanh" loading="lazy"></p>
 <p>Bấm 1 lần vào dòng (không phải nhấp đúp) để mở trang khách.</p>
 <h2 id="m-6">6. Trang chi tiết khách</h2>
 <p>Bấm vào 1 khách trong danh sách. Bên trái là <b>hồ sơ</b>, bên phải là các tab <b>Trao đổi · Giới thiệu · Kênh · Nhật ký thay đổi</b>.</p>
 <p><img src="anh/luot1/may_tinh_6_chi_tiet_1c.png" alt="Trang chi tiết khách" title="Trang chi tiết khách" loading="lazy"></p>
-<h3 id="m-28152577">Cột trái (từ trên xuống)</h3>
+<h3 id="m-62186950">Cột trái (từ trên xuống)</h3>
 <table><thead><tr><th>Phần</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td>Tên, mã khách, SĐT, email</td><td>Bấm số điện thoại để gọi (trên điện thoại).</td></tr><tr><td><b>Hồ sơ đã điền …%</b></td><td>Số ô đã có thông tin / tổng số ô đang hiện. Thanh <b>đỏ</b> dưới 50%, <b>cam</b> 50–79%, <b>xanh</b> từ 80%. Dòng "Còn thiếu" ghi các ô chưa điền (rê chuột để xem đủ). Không tính Mối quan hệ, Người phụ trách (luôn có), ô Quản trị đã ẩn và trường dạng Nhãn.</td></tr><tr><td>Mối quan hệ · Người phụ trách · Người liên quan</td><td>Đổi trực tiếp tại đây (đổi người phụ trách cần quyền chuyển khách).</td></tr><tr><td><b>Liên hệ lần cuối</b></td><td>Ngày gần nhất có <b>ghi trao đổi</b> hoặc <b>đổi mối quan hệ</b>. Sau này thêm: cuộc gọi, công việc hoàn thành. Ô này quyết định khách có vào lọc "Đừng quên" hay không.</td></tr><tr><td><b>Tổng tương tác</b></td><td>Số lần ghi trao đổi (ghi chú + cuộc gọi).</td></tr><tr><td>Giá trị đơn</td><td>Sẽ có khi làm phần Báo giá / đơn hàng.</td></tr><tr><td>Người liên hệ</td><td>Danh sách người liên hệ của khách.</td></tr><tr><td><b>Thông tin chính</b></td><td>SĐT, Số ĐT khác, Email, Nguồn, Nhóm khách hàng, Mô hình hoạt động, Giới tính, Sinh nhật, Người giới thiệu.</td></tr><tr><td><b>Thông tin khác</b></td><td>Địa chỉ, Phường/Xã, Quận/Huyện, Tỉnh/TP, Quốc gia, Mã số thuế, trường riêng của công ty, Ghi chú, người tạo, ngày tạo, ngày cập nhật.</td></tr></tbody></table>
-<h3 id="m-52498518">Sửa tại chỗ</h3>
+<h3 id="m-97094455">Sửa tại chỗ</h3>
 <p><b>Nhấp đúp</b> vào giá trị (ô sửa được có viền nét đứt khi rê chuột, kể cả <b>tên khách</b> ở trên cùng) → sửa → <b>Enter</b> (hoặc bấm ra ngoài) để lưu, <b>Esc</b> để huỷ. Lưu xong trang tự cập nhật lại % hồ sơ. Mỗi lần sửa ghi vào Nhật ký thay đổi. SĐT, Nguồn, Người giới thiệu, Ghi chú, ô tích, ô chọn nhiều vẫn sửa bằng nút <b>Sửa thông tin</b> (có kiểm trùng / chọn danh sách).</p>
-<h3 id="m-5571938">Tab Trao đổi</h3>
+<h3 id="m-3579856">Tab Trao đổi</h3>
 <ul><li>
 Gõ nội dung → chọn <b>Ghi chú</b> hoặc <b>Cuộc gọi</b> → <b>Gửi</b> (hoặc Ctrl + Enter). <b>Chèn khung mẫu…</b> để dán khung ghi chép có sẵn (Quản trị sửa ở Cài đặt → Khung trao đổi mẫu).
 </li><li>
@@ -108,16 +108,16 @@ Gõ nội dung → chọn <b>Ghi chú</b> hoặc <b>Cuộc gọi</b> → <b>Gử
 </li><li>
 <b>Xem:</b> lọc theo <b>người viết</b> (hoặc "Hệ thống" = các dòng tự ghi như đổi mối quan hệ) và theo <b>loại</b> (Ghi chú / Cuộc gọi / Hệ thống).
 </li></ul>
-<h3 id="m-60084347">Tab Giới thiệu</h3>
+<h3 id="m-86336011">Tab Giới thiệu</h3>
 <p>Danh sách khách có ô <b>Người giới thiệu</b> là khách đang xem (vd: chủ tiệm giới thiệu bạn bè). Bấm 1 dòng để mở khách đó. Muốn thêm: mở khách được giới thiệu → <b>Sửa thông tin</b> → chọn <b>Người giới thiệu</b>. Khách nằm ngoài phạm vi bạn được xem chỉ hiện <b>số lượng</b>, không hiện tên.</p>
 <p><img src="anh/luot1/may_tinh_6b_gioi_thieu.png" alt="Tab Giới thiệu" title="Tab Giới thiệu" loading="lazy"></p>
 <h2 id="m-7">7. Thao tác hàng loạt, gộp khách</h2>
-<h3 id="m-53355341">Thao tác hàng loạt</h3>
+<h3 id="m-97858714">Thao tác hàng loạt</h3>
 <p>Ở danh sách khách, <b>tích ô vuông</b> đầu các dòng (ô ở tiêu đề = chọn cả trang) → thanh <b>Đã chọn N</b> hiện ở cuối bảng:</p>
 <table><thead><tr><th>Nút</th><th>Làm gì</th></tr></thead><tbody><tr><td><b>Đổi người phụ trách</b></td><td>Chọn người mới. Tích "<b>Giữ người phụ trách cũ làm người liên quan</b>" nếu người cũ vẫn cần xem khách. Chỉ hiện với nhóm có quyền chuyển khách.</td></tr><tr><td><b>Đổi mối quan hệ</b></td><td>Chọn mối quan hệ; loại bắt buộc lý do (Ngoài tệp, Không hợp lệ…) hiện ô ghi lý do.</td></tr><tr><td><b>Nhóm khách</b></td><td>Chỉ định nhóm (mỗi khách 1 nhóm, thay nhóm cũ) hoặc để trống = bỏ nhóm.</td></tr><tr><td><b>Nguồn</b></td><td>Tích nguồn → <b>Thêm vào nguồn đang có</b> hoặc <b>Thay nguồn cũ</b> (nguồn đầu tiên luôn được giữ).</td></tr><tr><td><b>Người liên quan</b></td><td>Tích người → <b>Thêm</b> / <b>Chỉ những người này</b> (bỏ người khác) / <b>Bỏ</b> những người này.</td></tr></tbody></table>
 <p>Bấm <b>Tiếp tục</b> → hộp xác nhận ghi rõ việc + "<b>Đổi N khách đã chọn?</b>" → <b>Đồng ý</b>. Khách nào bạn không có quyền sửa / chuyển thì báo lỗi riêng khách đó, các khách khác vẫn làm. Mọi thay đổi ghi vào Nhật ký thay đổi của từng khách.</p>
 <p><img src="anh/luot1/may_tinh_7_hang_loat.png" alt="Kết quả hàng loạt" title="Kết quả hàng loạt" loading="lazy"></p>
-<h3 id="m-73473620">Hoàn tác (trong 24 giờ)</h3>
+<h3 id="m-93469089">Hoàn tác (trong 24 giờ)</h3>
 <ul><li>
 Ngay sau khi làm: hộp kết quả có nút <b>↶ Hoàn tác</b>.
 </li><li>
@@ -130,7 +130,7 @@ Khách đã bị ai đó <b>sửa tiếp đúng ô đó</b> sau lần làm hàng
 Nhân viên chỉ thấy các lần mình làm; Nhóm Admin thấy của cả công ty.
 </li></ul>
 <p><img src="anh/luot1/may_tinh_7b_hang_loat_gan_day.png" alt="Thao tác hàng loạt gần đây" title="Thao tác hàng loạt gần đây" loading="lazy"></p>
-<h3 id="m-14584422">Gộp khách trùng</h3>
+<h3 id="m-443423">Gộp khách trùng</h3>
 <p>Cần quyền <b>Merge khách hàng</b>. Mở khách muốn <b>giữ lại</b> → <b>Gộp khách trùng</b>:</p>
 <ol><li>
 Gõ mã khách hoặc SĐT của hồ sơ trùng → chọn hồ sơ → <b>Tiếp: so sánh</b>.
@@ -149,7 +149,7 @@ Số khách tính trong <b>phạm vi bạn được xem</b> (nhân viên thấy 
 <b>Bấm 1 thẻ</b> → mở Danh sách khách đã lọc đúng mối quan hệ đó.
 </li></ul>
 <p><img src="anh/luot1/may_tinh_8_hanh_trinh.png" alt="Hành trình khách hàng" title="Hành trình khách hàng" loading="lazy"></p>
-<h3 id="m-78172861">⚙ Sắp xếp lại (người có quyền sửa Cài đặt CRM)</h3>
+<h3 id="m-62168611">⚙ Sắp xếp lại (người có quyền sửa Cài đặt CRM)</h3>
 <p>Bấm <b>Bật chế độ kéo thả</b>:</p>
 <ul><li>
 <b>Máy tính</b>: kéo thẻ thả sang cột khác (hoặc lên trên thẻ khác để đứng trước thẻ đó).
@@ -163,7 +163,7 @@ Sửa tên giai đoạn ngay trong ô tên; <b>✕</b> bỏ giai đoạn (thẻ 
 <p>Chỉ đổi <b>cách hiển thị</b> — không đổi mối quan hệ của khách nào. Mối quan hệ mới tạo ở Cài đặt tự vào cột <b>Chưa xếp</b>; mối quan hệ đã ẩn mà không còn khách thì không hiện thẻ.</p>
 <p><img src="anh/luot1/may_tinh_8b_hanh_trinh_sua.png" alt="Chế độ kéo thả" title="Chế độ kéo thả" loading="lazy"></p>
 <h2 id="m-9">9. Nhập / xuất Excel</h2>
-<h3 id="m-39982095">Xuất Excel (người có quyền "Download khách hàng")</h3>
+<h3 id="m-94774912">Xuất Excel (người có quyền "Download khách hàng")</h3>
 <p>Ở Danh sách khách, lọc như bình thường, chọn cột bằng nút <b>Cột</b>, rồi bấm <b>Xuất Excel</b> → hộp báo số khách + các cột sẽ tải → <b>Tải Excel</b>.</p>
 <ul><li>
 Tệp có <b>đúng các cột đang hiện</b> và <b>đúng bộ lọc đang áp</b> (tìm kiếm, thời gian, mối quan hệ, bộ lọc nâng cao…).
@@ -173,7 +173,7 @@ Chỉ có khách <b>bạn được xem</b>. Tối đa 20.000 khách mỗi lần 
 Mỗi lần tải đều <b>ghi nhật ký</b> (ai tải, bao nhiêu dòng, lọc gì).
 </li></ul>
 <p><img src="anh/luot1/dien_thoai_11_xuat_excel.png" alt="Xuất Excel" title="Xuất Excel" loading="lazy"></p>
-<h3 id="m-94311169">Nhập Excel (người có quyền "Import khách hàng") — 4 bước</h3>
+<h3 id="m-73840937">Nhập Excel (người có quyền "Import khách hàng") — 4 bước</h3>
 <p>Danh sách khách → <b>Nhập Excel</b>.</p>
 <p><b>1. Chọn tệp</b> — bấm <b>⬇ Tải tệp mẫu</b>, điền khách vào sheet đầu (dòng 1 là tên cột, giữ nguyên; sheet "Hướng dẫn" ghi cách điền từng cột). Tối đa <b>2.000 dòng, 5 MB</b>, tệp <b>.xlsx</b> (tệp .xls / .csv: mở bằng Excel rồi Lưu thành .xlsx).</p>
 <ul><li>
@@ -219,10 +219,10 @@ Mỗi lần chạy thật có thu hồi khách (và mỗi lần bấm Chạy nga
  "Thu hồi tự động / theo luật: … chưa chăm sóc — A → B". Người phụ trách cũ không còn thấy khách đó.
 </li></ul>
 <p><img src="anh/luot1/may_tinh_12b_thu_hoi_chay_thu.png" alt="Chạy thử" title="Chạy thử" loading="lazy"></p>
-<h3 id="m-53318113">Nhân viên: nhắc "Sắp thu hồi"</h3>
+<h3 id="m-55594486">Nhân viên: nhắc "Sắp thu hồi"</h3>
 <p>Khi có luật bật, danh sách khách có nút <b>Sắp thu hồi</b> (khách quá thời gian <b>nhắc</b> mà chưa chăm sóc). Nhân viên có khách sắp bị thu hồi thấy dòng vàng <b>"⚠ Bạn có N khách sắp bị thu hồi…" → Xem ngay</b>. Ghi trao đổi / đổi mối quan hệ là khách hết bị nhắc. (Thông báo chuông / tin nhắn làm ở Lượt 5.)</p>
 <p><img src="anh/luot1/may_tinh_12e_nhan_vien_sap_thu_hoi.png" alt="Nhân viên thấy khách sắp bị thu hồi" title="Nhân viên thấy khách sắp bị thu hồi" loading="lazy"></p>
-<h3 id="m-86746605">Đừng quên</h3>
+<h3 id="m-16208232">Đừng quên</h3>
 <p>Nút <b>Đừng quên</b> (mục 5) dùng "Số ngày đừng quên" của từng mối quan hệ (Cài đặt → Mối quan hệ) — chỉ để <b>nhắc chăm sóc</b>, không thu hồi. Luật thu hồi là phần riêng, có thể đặt thời gian khác.</p>
 <hr>
 <p><i>Ghi chú cho người sửa tài liệu: mỗi lần CRM đổi cách dùng, sửa đúng mục ở trên + đổi số bản / ngày ở đầu file.</i></p></body></html>

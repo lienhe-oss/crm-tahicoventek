@@ -525,11 +525,13 @@ def main():
             trang.click(".thanh-lich button:has-text('Tuần')")
             trang.wait_for_selector(".cot-gio.hom-nay .khoi-viec")
             trang.screenshot(path=ANH / f"{ten_kho}_34_lich_tuan.png", full_page=True)
-            trang.click(".cot-gio.hom-nay", position={"x": 3, "y": 20 * 44 + 6})
+            # 08/12/2026: chọn ô giờ chắc chắn trống (chạy lúc 18–21h thì việc mẫu tạo "bây giờ" nằm đè ô 20:00)
+            gio_o = 9 if 18 <= time.localtime().tm_hour <= 21 else 20
+            trang.click(".cot-gio.hom-nay", position={"x": 3, "y": gio_o * 44 + 6})
             trang.wait_for_selector(".form-viec")
             gio_bd = trang.locator(".form-viec input[type=datetime-local]").first.input_value()
-            if not gio_bd.endswith("T20:00"):
-                loi.append(f"[{ten_kho}] bấm 20:00 trên lịch tuần nhưng form điền giờ {gio_bd}")
+            if not gio_bd.endswith(f"T{gio_o:02d}:00"):
+                loi.append(f"[{ten_kho}] bấm {gio_o}:00 trên lịch tuần nhưng form điền giờ {gio_bd}")
             trang.click(".dau-form button:has-text('Huỷ')")
             trang.wait_for_selector(".thanh-lich")
             trang.click(".thanh-lich button:has-text('Danh sách')")
