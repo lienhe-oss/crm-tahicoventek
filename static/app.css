@@ -9,11 +9,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --nen: #0b1220; --the: #111a2e; --chu: #e2e8f0; --chu-phu: #94a3b8; --vien: #1f2a44;
     --chinh: #14b8a6; --chinh-dam: #0d9488; --chinh-nhat: #134e4a; --menu: #0a2f2c; --menu-chu: #99f6e4; --hang-chon: #0f2a2a;
   }
 }
+:root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --nen: #0b1220; --the: #111a2e; --chu: #e2e8f0; --chu-phu: #94a3b8; --vien: #1f2a44;
   --chinh: #14b8a6; --chinh-dam: #0d9488; --chinh-nhat: #134e4a; --menu: #0a2f2c; --menu-chu: #99f6e4; --hang-chon: #0f2a2a;
 }
@@ -716,3 +719,6 @@ tr.dong-toi td { background: color-mix(in srgb, var(--day-1) 10%, transparent); 
 .luoi-cd-tb { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 16px; margin-bottom: 10px; }
 /* 09/12/2026 Lượt 6A: Kết nối */
 .pre-noi { background: var(--nen); color: var(--chu); border: 1px solid var(--vien); padding: 8px; border-radius: 6px; font-size: 12px; max-height: 50vh; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }
+/* 09/12/2026: nút Sáng / Tối */
+.nut-giao-dien { padding: 6px 10px; line-height: 1; }
+.giao-dien-dn { position: fixed; top: 12px; right: 12px; }

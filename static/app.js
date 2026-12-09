@@ -1,6 +1,31 @@
 // CRM — giao diện JS thuần (không thư viện). Mọi chữ hiển thị đi qua textContent (chống chèn mã độc).
 "use strict";
 
+// 09/12/2026 (Duy: "làm cái nút chọn sáng/ tối"): giao diện Tự động (theo máy) / Sáng / Tối — nhớ trên từng máy (localStorage).
+const GIAO_DIEN = [["tu_dong", "🖥", "Tự động (theo máy)"], ["sang", "☀️", "Sáng"], ["toi", "🌙", "Tối"]];
+const giaoDienDang = () => { try { return localStorage.getItem("crm_giao_dien") || "tu_dong"; } catch (_) { return "tu_dong"; } };
+function apGiaoDien(ma) {
+  const r = document.documentElement;
+  if (ma === "sang") r.dataset.theme = "light"; else if (ma === "toi") r.dataset.theme = "dark"; else delete r.dataset.theme;
+}
+apGiaoDien(giaoDienDang());
+function nutGiaoDien() {
+  const nut = document.createElement("button");
+  nut.type = "button"; nut.className = "nut nut-giao-dien";
+  const ve = () => {
+    const g = GIAO_DIEN.find((x) => x[0] === giaoDienDang()) || GIAO_DIEN[0];
+    nut.textContent = g[1]; nut.title = `Giao diện: ${g[2]} — bấm để đổi`; nut.setAttribute("aria-label", nut.title);
+  };
+  nut.onclick = () => {
+    const i = GIAO_DIEN.findIndex((x) => x[0] === giaoDienDang());
+    const moi = GIAO_DIEN[(i + 1) % GIAO_DIEN.length];
+    try { localStorage.setItem("crm_giao_dien", moi[0]); } catch (_) { /* trình duyệt chặn lưu: vẫn đổi cho lần này */ }
+    apGiaoDien(moi[0]); ve(); thongBao("Giao diện: " + moi[2]);
+  };
+  ve();
+  return nut;
+}
+
 const S = { toi: null, ch: null, loc: { q: "", giai_doan_id: "", nguon_id: "", nhom_id: "", phu_trach_id: "", cua_toi: false, trang: 1, so_dong: 50, sap_xep: "moi" }, chon: new Set() };
 
 // ---------------------------------------------------------------- tiện ích
@@ -130,6 +155,7 @@ function khung(menuDang, tieuDe, tabs, noiDung) {
         h("div", { class: "phai-dau" },
           cts.length > 1 ? (() => { const s = chon(cts, S.toi.cong_ty_id); s.title = "Chọn công ty"; s.onchange = () => doiCongTy(+s.value); return s; })()
             : h("b", {}, (cts[0] || {}).ten || ""),
+          nutGiaoDien(),  // 09/12/2026: Sáng / Tối
           nutChuong(),  // 08/12/2026 Lượt 5F: chuông thông báo
           h("button", { class: "nut", onclick: menuNguoi, title: "Tài khoản" }, S.toi.ho_ten))),
       h("main", { class: "noi-dung" }, noiDung))));
@@ -155,7 +181,7 @@ function trangDangNhap() {
   if (document.querySelector("#app .dang-nhap")) return;
   const ten = h("input", { autocomplete: "username", required: true }), mk = h("input", { type: "password", autocomplete: "current-password", required: true });
   const loi = h("div", { class: "loi-o" });
-  document.getElementById("app").replaceChildren(h("div", { class: "dang-nhap" },
+  document.getElementById("app").replaceChildren(h("div", { class: "dang-nhap" }, h("div", { class: "giao-dien-dn" }, nutGiaoDien()),
     h("form", { class: "the", onsubmit: async (e) => {
       e.preventDefault(); loi.textContent = "";
       try { await api("POST", "/api/dang-nhap", { ten_dang_nhap: ten.value, mat_khau: mk.value }); await napToi(); dieuHuong("#/khach"); chay(); }

@@ -36,7 +36,32 @@ def main():
             trang.on("pageerror", lambda e: (print(f"[{ten_kho}] lỗi JS: {e}"), loi.append(f"[{ten_kho}] lỗi JS: {e}")))
             trang.on("console", lambda m: loi.append(f"[{ten_kho}] console: {m.text}") if m.type == "error" else None)
             trang.on("response", lambda r: print(f"[{ten_kho}] {r.status} {r.request.method} {r.url}") if r.status >= 400 else None)
+            # 09/12/2026: nút Sáng / Tối (Tự động -> Sáng -> Tối, nhớ sau khi tải lại)
+            trang.goto(goc + "/#/dang-nhap", wait_until="networkidle")
+            nut_gd = ".giao-dien-dn .nut-giao-dien"
+            trang.wait_for_selector(nut_gd)
+            chu_de = lambda: trang.get_attribute("html", "data-theme")  # noqa: E731
+            if chu_de() is not None:
+                loi.append(f"[{ten_kho}] mặc định phải là Tự động (không đặt data-theme)")
+            trang.click(nut_gd)
+            if chu_de() != "light":
+                loi.append(f"[{ten_kho}] bấm lần 1 chưa sang Sáng: {chu_de()}")
+            trang.click(nut_gd)
+            if chu_de() != "dark":
+                loi.append(f"[{ten_kho}] bấm lần 2 chưa sang Tối: {chu_de()}")
+            trang.reload(wait_until="networkidle")
+            trang.wait_for_selector(nut_gd)
+            if chu_de() != "dark":
+                loi.append(f"[{ten_kho}] tải lại trang mất lựa chọn Tối")
+            trang.screenshot(path=ANH / f"{ten_kho}_140_dang_nhap_toi.png")
             G.dang_nhap(trang, goc, "quantri", ten_kho)
+            if chu_de() != "dark" or not trang.locator(".dau .nut-giao-dien").count():
+                loi.append(f"[{ten_kho}] sau đăng nhập: mất Tối hoặc không có nút ở thanh trên")
+            trang.screenshot(path=ANH / f"{ten_kho}_141_khach_toi.png")
+            trang.click(".dau .nut-giao-dien")
+            if chu_de() is not None:
+                loi.append(f"[{ten_kho}] bấm lần 3 chưa về Tự động")
+            trang.click(".dau .nut-giao-dien")  # -> Sáng cho phần còn lại (ảnh tài liệu)
             trang.goto(goc + "/#/cai-dat/ket_noi")
             the_tin = ".the-noi[data-loai='chatwoot']"
             trang.wait_for_selector(the_tin)

@@ -1,6 +1,6 @@
 # HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 6: KẾT NỐI (TỔNG ĐÀI, TIN NHẮN)
 
-> Bản 0.7.7 · cập nhật 09/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
+> Bản 0.7.8 · cập nhật 09/12/2026 · Tài liệu này **sửa được**: mở bằng Notepad / VS Code, sửa chữ rồi lưu.
 > Ảnh minh hoạ trong `anh/luot6/` (dữ liệu thử). Cả phần này dành cho **Quản trị** (chỉ Nhóm Admin thấy).
 
 ---
@@ -84,3 +84,12 @@ Có 2 cổng:
 1. Chưa có tài liệu dạng dữ liệu tổng đài gửi sang, nên CRM **đọc mềm nhiều tên ô hay gặp**. Khi nối thật: gọi thử 1 cuộc → xem "Xem dữ liệu" → nếu CRM chưa đọc đúng số / máy lẻ thì báo để chỉnh (khoảng 15 phút).
 2. Gửi **ZNS / SMS / email hàng loạt** chưa làm: đó là CRM gửi ra ngoài, cần tài khoản và mẫu được duyệt (câu hỏi 10).
 3. **Bấm số để gọi** từ CRM (click-to-call) chưa làm: việc này cần CRM ra lệnh cho tổng đài.
+
+## 7. Giao diện Sáng / Tối (mọi người dùng)
+
+Nút **🖥 / ☀️ / 🌙** ở thanh trên cùng (cạnh chuông) và góc phải trang đăng nhập. Mỗi lần bấm đổi theo vòng:
+**Tự động (theo máy)** → **Sáng** → **Tối** → Tự động…
+- **Tự động**: máy / điện thoại để chế độ tối thì CRM tối, để sáng thì CRM sáng (mặc định).
+- Lựa chọn **nhớ trên từng máy / trình duyệt** (đổi máy thì chọn lại), không ảnh hưởng người khác.
+
+![Giao diện Tối](anh/luot6/may_tinh_141_khach_toi.png)
