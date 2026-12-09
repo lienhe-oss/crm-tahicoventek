@@ -27,3 +27,4 @@ secrets*
 *.log
 anh_thu/
 tmp/
+/.pg_thu/
