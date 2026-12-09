@@ -1,6 +1,7 @@
 """CRM — API + giao diện. Chạy thử laptop: CHAY.bat  (mở http://127.0.0.1:8100)."""
 import asyncio
 import logging
+import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -10,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_cao_khac as BCX, trang_chu as TC, thong_bao as TB, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT
+from . import bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_cao_khac as BCX, trang_chu as TC, thong_bao as TB, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT, cong_noi as CN
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -80,7 +81,8 @@ app = FastAPI(title="CRM", docs_url=None, redoc_url=None, openapi_url=None, life
 @app.middleware("http")
 async def _bao_ve(request: Request, call_next):
     # Chống trang lạ gửi lệnh thay người dùng (CSRF): mọi lệnh ghi phải có tiêu đề X-CRM do app.js tự gắn.
-    if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
+    # 09/12/2026 Lượt 6A: /api/noi/... = phần mềm ngoài (tổng đài, Chatwoot) gửi tới, xác thực bằng mã bí mật trong địa chỉ.
+    if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS") and not request.url.path.startswith("/api/noi/"):
         if request.headers.get("x-crm") != "1":
             return JSONResponse({"detail": "Yêu cầu không hợp lệ."}, status_code=403)
     resp = await call_next(request)
@@ -1113,6 +1115,50 @@ def luu_quy_trinh_ban(body: dict = Body(...), nd=Depends(nguoi), s: Session = De
 
 
 # ---------------- 08/12/2026 Lượt 4F: thông tin công ty / pháp nhân (mẫu in)
+# ================================================================ 09/12/2026 Lượt 6A: cổng nối sẵn (tổng đài, tin nhắn)
+TOI_DA_NHAN = 256 * 1024
+
+
+@app.post("/api/noi/{loai}/{ma}")
+async def noi_nhan(loai: str, ma: str, request: Request):
+    """Phần mềm ngoài gửi tới (webhook). Không cần đăng nhập — mã bí mật trong địa chỉ. Sai mã / cổng tắt -> 404."""
+    than = await request.body()
+    if len(than) > TOI_DA_NHAN:
+        raise HTTPException(413, "Dữ liệu quá lớn.")
+    try:
+        raw = json.loads(than or b"{}")
+    except ValueError:
+        try:
+            raw = dict((await request.form()).items())
+        except Exception:
+            raw = {"_chu": than[:4000].decode("utf-8", "replace")}
+
+    def _lam():
+        with db.phien() as s:
+            return CN.nhan(s, loai, ma, raw)
+    return await asyncio.to_thread(_lam)
+
+
+@app.get("/api/cong-noi")
+def ds_cong_noi(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CN.danh_sach(s, nd)
+
+
+@app.put("/api/cong-noi/{loai}")
+def luu_cong_noi(loai: str, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CN.luu(s, nd, loai, body)
+
+
+@app.post("/api/cong-noi/{loai}/ma-moi")
+def ma_cong_noi(loai: str, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CN.tao_ma(s, nd, loai)
+
+
+@app.post("/api/cong-noi/{loai}/thu")
+def thu_cong_noi(loai: str, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return CN.gui_thu(s, nd, loai, body)
+
+
 @app.get("/api/phap-nhan")
 def ds_phap_nhan(ca_an: bool = False, nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     return PN.ds(s, nd, ca_an)

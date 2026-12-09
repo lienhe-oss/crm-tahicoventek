@@ -46,6 +46,9 @@ LOAI = {
     "cho_duyet": ("Đơn hàng / báo giá chờ duyệt (người có quyền Duyệt)", "ban_hang", True, "đơn / báo giá chờ duyệt"),
     "don_duyet": ("Đơn hàng của tôi được duyệt", "ban_hang", False, "đơn được duyệt"),
     "don_huy": ("Đơn hàng của tôi bị huỷ", "ban_hang", True, "đơn bị huỷ"),
+    # 09/12/2026 Lượt 6A: từ cổng nối (chỉ chạy khi Quản trị bật cổng)
+    "goi_nho": ("Khách tôi phụ trách gọi tới bị nhỡ (tổng đài)", "khach", True, "cuộc gọi nhỡ"),
+    "tin_nhan": ("Khách tôi phụ trách nhắn tin (Chatwoot)", "khach", False, "khách nhắn tin"),
 }
 TAB = ("quan_trong", "khach", "cong_viec", "ban_hang", "tat_ca")
 LINK_DS = {"cong_viec": "#/cong-viec", "khach": "#/khach", "co_hoi": "#/co-hoi", "don_hang": "#/don-hang", "bao_gia": "#/bao-gia"}

@@ -68,3 +68,7 @@ Lượt 0 (quyền, phòng ban) và 1 chỗ Lượt 1:
 34. **Người dùng VENTEK**: bao nhiêu người, những ai, bộ phận nào (để tạo tài khoản thật).
 35. **Danh sách khách cũ của VENTEK** — đang chờ VENTEK gửi (Duy 09/12); nhập khi có file + được duyệt.
 (Câu "địa chỉ trang crm.tahico.vn" của chú = câu 25.)
+
+## I. Kết nối (Lượt 6A — 09/12)
+36. Tin nhắn Chatwoot từ người **chưa có trong CRM** → mặc định **tạo khách Hộp chờ** (Quản trị tắt được). Giữ?
+37. Cuộc gọi từ **số chưa có khách** → chỉ ghi nhật ký, **không tự tạo khách** (tránh khách rác từ cuộc gọi quảng cáo / gọi nhầm). Giữ?

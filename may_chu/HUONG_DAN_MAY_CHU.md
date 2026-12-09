@@ -11,6 +11,11 @@
      `crm` · `tahico.vn` · loại **HTTP** · địa chỉ **127.0.0.1:8095**.
    - **Access → Applications → Add (Self-hosted)**: `crm.tahico.vn`, chính sách **Allow** cho danh sách email được vào.
 
+3. **Chỉ khi nối tổng đài (Cài đặt → Kết nối, bản 0.7.7):** Access → Applications → thêm ứng dụng cho đường
+   `crm.tahico.vn/api/noi/*`, chính sách **Bypass**. Lý do: tổng đài ở ngoài, không đăng nhập Access được.
+   Đường này vẫn được bảo vệ bằng mã bí mật trong địa chỉ: sai mã hoặc cổng đang tắt thì CRM trả 404.
+   Chatwoot cùng máy chủ thì không cần.
+
 ## Máy chủ có gì
 | Thứ | Ở đâu |
 |---|---|

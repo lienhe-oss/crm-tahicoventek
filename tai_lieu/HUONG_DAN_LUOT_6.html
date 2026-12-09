@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 6: KẾT NỐI (TỔNG ĐÀI, TIN NHẮN)</title><style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:960px;margin:0 auto;padding:24px 18px 60px;line-height:1.6;color:#1e293b;background:#f8fafc}
+h1{color:#0f766e;border-bottom:3px solid #0f766e;padding-bottom:6px}h2{color:#0f766e;margin-top:36px;border-bottom:1px solid #cbd5e1;padding-bottom:4px}
+h3{margin-top:24px}a{color:#0f766e}code{background:#e2e8f0;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;overflow:auto}pre code{background:none;color:inherit}
+blockquote{margin:12px 0;padding:8px 14px;background:#ecfdf5;border-left:4px solid #0f766e;border-radius:4px}
+table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
+li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
+.muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-98643">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 6: KẾT NỐI (TỔNG ĐÀI, TIN NHẮN)</h1>
+<blockquote>Bản 0.7.7 · cập nhật 09/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot6/</code> (dữ liệu thử). Cả phần này dành cho <b>Quản trị</b> (chỉ Nhóm Admin thấy).</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Kết nối là gì</a></li><li><a href="#m-2">2. Cách nối (làm 1 lần)</a></li><li><a href="#m-3">3. Tổng đài — cuộc gọi</a></li><li><a href="#m-4">4. Chatwoot — tin nhắn</a></li><li><a href="#m-5">5. Gửi thử, Nhật ký nhận</a></li><li><a href="#m-6">6. Chỗ chưa chắc</a></li></ul></nav>
+<hr>
+<h2 id="m-1">1. Kết nối là gì</h2>
+<p><b>Cài đặt → Kết nối (tổng đài, tin nhắn)</b>: chỗ nối sẵn để phần mềm khác <b>tự gửi</b> dữ liệu vào CRM.</p>
+<ul><li>
+<b>CRM chỉ NHẬN</b>: không giữ mật khẩu phần mềm kia, không đăng nhập, không sửa / xoá gì bên đó.
+</li><li>
+<b>Mặc định TẮT.</b> Chưa bật thì CRM từ chối mọi dữ liệu gửi tới.
+</li></ul>
+<p>Có 2 cổng:</p>
+<table><thead><tr><th>Cổng</th><th>Phần mềm kia gửi gì</th><th>CRM làm gì</th></tr></thead><tbody><tr><td><b>Tổng đài (cuộc gọi)</b></td><td>Mỗi cuộc gọi <b>kết thúc</b>: số khách, gọi ra / vào, nghe máy / nhỡ, thời lượng, ghi âm, máy lẻ</td><td>Tìm khách theo SĐT (cả SĐT người liên hệ) → ghi trao đổi <b>Cuộc gọi</b></td></tr><tr><td><b>Chatwoot (tin nhắn)</b></td><td>Mỗi tin khách nhắn vào Fanpage / Instagram / Zalo (đã nối Chatwoot)</td><td>Tìm khách → ghi trao đổi <b>Khách nhắn tin</b> + chuông</td></tr></tbody></table>
+<p><img src="anh/luot6/may_tinh_130_ket_noi.png" alt="Trang Kết nối" title="Trang Kết nối" loading="lazy"></p>
+<h2 id="m-2">2. Cách nối (làm 1 lần)</h2>
+<ol><li>
+Bấm <b>Tạo mã</b> → hiện <b>địa chỉ nhận</b>, dạng <code>https://crm.tahico.vn/api/noi/.../&lt;mã&gt;</code>.
+<ul><li>
+Bấm <b>Chép địa chỉ</b>.
+</li><li>
+Địa chỉ <b>chỉ hiện 1 lần</b>. Quên thì bấm <b>Đổi mã</b>; địa chỉ cũ hết dùng ngay.
+</li><li>
+Ai có địa chỉ này đều gửi được dữ liệu vào CRM. <b>Không gửi địa chỉ qua nhóm chat.</b>
+</li></ul>
+</li><li>
+Dán địa chỉ vào phần mềm kia:
+<ul><li>
+<b>Tổng đài</b>: người quản trị tổng đài dán vào mục <b>gửi thông báo cuộc gọi (webhook)</b>.
+</li><li>
+<b>Chatwoot</b>: Settings → Integrations → Webhooks → Add, tích <b>Message created</b>.
+</li></ul>
+</li><li>
+Bấm <b>Bật</b>.
+</li><li>
+Gọi thử 1 cuộc, hoặc nhắn thử 1 tin, rồi mở <b>Nhật ký nhận</b> xem CRM đã nhận chưa.
+</li></ol>
+<p><img src="anh/luot6/may_tinh_131_dia_chi_nhan.png" alt="Địa chỉ nhận" title="Địa chỉ nhận" loading="lazy"></p>
+<p>⚙ <b>Máy chủ — làm 1 lần khi nối tổng đài:</b></p>
+<ul><li>
+Trang CRM nằm sau <b>Cloudflare Access</b>, phải đăng nhập email mới vào được. Tổng đài ở bên ngoài nên sẽ bị Access chặn.
+</li><li>
+Cách mở: trên trang Cloudflare, vào Access → Applications → thêm 1 ứng dụng cho đường dẫn <code>crm.tahico.vn/api/noi/*</code>, chính sách <b>Bypass</b>.
+</li><li>
+Đường này vẫn an toàn: sai mã hoặc cổng đang tắt thì CRM trả "không tìm thấy".
+</li><li>
+Chatwoot chạy <b>cùng máy chủ</b> thì dán địa chỉ nội bộ, không qua Access.
+</li></ul>
+<h2 id="m-3">3. Tổng đài — cuộc gọi</h2>
+<ul><li>
+<b>Khớp khách</b>: theo SĐT khách <b>và</b> SĐT người liên hệ; đọc được cả số dạng +84 / 84.
+</li><li>
+<b>Ghi vào trang khách</b> 1 trao đổi loại <b>Cuộc gọi</b>, ví dụ: "📞 Gọi ra · nghe máy, 2 phút 15 giây · máy lẻ 101 (tổng đài tự ghi)", kèm link ghi âm.
+<ul><li>
+Kết quả <b>Gọi được / Gọi nhỡ</b> điền sẵn, nên <b>báo cáo Telesales</b> tự có số gọi điện, không cần nhân viên ghi tay.
+</li></ul>
+</li><li>
+<b>Máy lẻ → nhân viên</b>: gán mỗi máy lẻ cho 1 người.
+<ul><li>
+Gán rồi thì cuộc gọi ghi đúng người gọi.
+</li><li>
+Chưa gán thì ghi "Hệ thống".
+</li></ul>
+</li><li>
+<b>Khách gọi vào bị nhỡ</b> → chuông <b>"Cuộc gọi nhỡ"</b> cho người phụ trách khách (tắt được trong Cài đặt thông báo).
+</li><li>
+<b>Số chưa có khách</b>: chỉ ghi ở Nhật ký nhận, <b>không tự tạo khách</b>.
+</li><li>
+<b>Không ghi 2 lần</b>:
+<ul><li>
+Cùng 1 cuộc gọi gửi lại thì bỏ qua.
+</li><li>
+Báo "đang đổ chuông" thì bỏ qua; chỉ ghi lúc cuộc gọi kết thúc.
+</li></ul>
+</li></ul>
+<h2 id="m-4">4. Chatwoot — tin nhắn</h2>
+<ul><li>
+<b>Tìm khách</b> theo thứ tự: mã Chatwoot (kênh "Chatwoot" ở tab Kênh của khách) → SĐT → email.
+<ul><li>
+Tìm thấy theo SĐT / email thì CRM tự lưu mã Chatwoot vào khách. Lần sau khớp ngay.
+</li></ul>
+</li><li>
+<b>Người nhắn chưa có trong CRM</b> → tạo khách <b>Hộp chờ</b> (tên + mã Chatwoot) để Sales bấm "Nhận khách này". Bỏ tích ô này thì chỉ ghi nhật ký.
+</li><li>
+<b>Mỗi cuộc hội thoại chỉ ghi 1 trao đổi mỗi ngày</b>, không ghi từng tin. Ví dụ: "💬 Khách nhắn tin qua Fanpage: «…»".
+<ul><li>
+Có điền <b>Địa chỉ Chatwoot</b> thì trao đổi kèm link mở thẳng cuộc hội thoại.
+</li></ul>
+</li><li>
+<b>Chuông "Khách nhắn tin"</b> cho người phụ trách khách.
+</li><li>
+<b>Bỏ qua</b>: tin nhân viên / máy trả lời, ghi chú nội bộ, các sự kiện khác (đổi trạng thái hội thoại…).
+</li></ul>
+<p><img src="anh/luot6/may_tinh_134_khach_tu_tin_nhan.png" alt="Khách Hộp chờ tạo từ tin nhắn" title="Khách Hộp chờ tạo từ tin nhắn" loading="lazy"></p>
+<h2 id="m-5">5. Gửi thử, Nhật ký nhận</h2>
+<ul><li>
+<b>Gửi thử</b>: chạy y như nhận thật nhưng <b>không ghi gì</b>. CRM báo sẽ ghi vào khách nào, hoặc vì sao không khớp.
+<ul><li>
+Đổi số trong dữ liệu mẫu thành số khách có thật để thử.
+</li><li>
+Khi đã nối thật: chép dữ liệu ở "Xem dữ liệu" của Nhật ký dán vào đây để kiểm.
+</li></ul>
+</li><li>
+<b>Nhật ký nhận</b>: mỗi lần nhận ghi lúc nhận, kết quả, khách khớp (bấm mở được) và <b>dữ liệu nguyên văn</b>. Máy giữ 500 lần gần nhất mỗi cổng.
+<ul><li>
+Kết quả là một trong: <b>Đã ghi vào khách</b> · <b>Khách mới (Hộp chờ)</b> · <b>Chưa có khách</b> · <b>Bỏ qua</b> · <b>Đã ghi trước đó</b> · <b>Lỗi</b>.
+</li></ul>
+</li><li>
+<b>Lỗi gần nhất</b> hiện màu vàng trên cổng. Khi lỗi, CRM vẫn trả "đã nhận" để phần mềm kia không gửi lại dồn dập. Gặp lỗi thì báo bộ phận Quản trị kèm "Xem dữ liệu".
+</li></ul>
+<p><img src="anh/luot6/may_tinh_133_gui_thu.png" alt="Gửi thử" title="Gửi thử" loading="lazy"> <img src="anh/luot6/dien_thoai_132_nhat_ky.png" alt="Nhật ký nhận trên điện thoại" title="Nhật ký nhận trên điện thoại" loading="lazy"></p>
+<h2 id="m-6">6. Chỗ chưa chắc</h2>
+<ol><li>
+Chưa có tài liệu dạng dữ liệu tổng đài gửi sang, nên CRM <b>đọc mềm nhiều tên ô hay gặp</b>. Khi nối thật: gọi thử 1 cuộc → xem "Xem dữ liệu" → nếu CRM chưa đọc đúng số / máy lẻ thì báo để chỉnh (khoảng 15 phút).
+</li><li>
+Gửi <b>ZNS / SMS / email hàng loạt</b> chưa làm: đó là CRM gửi ra ngoài, cần tài khoản và mẫu được duyệt (câu hỏi 10).
+</li><li>
+<b>Bấm số để gọi</b> từ CRM (click-to-call) chưa làm: việc này cần CRM ra lệnh cho tổng đài.
+</li></ol></body></html>

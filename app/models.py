@@ -286,7 +286,8 @@ class NguoiLienQuan(Base):
     nguoi_dung_id: Mapped[int] = mapped_column(ForeignKey("nguoi_dung.id"), index=True)
 
 
-KENH = ("facebook", "zalo_oa", "zalo_ca_nhan", "tiktok", "youtube", "shopee", "website", "khac")
+# 09/12/2026 Lượt 6A: + "chatwoot" (mã liên hệ Chatwoot — cổng nối tin nhắn tự gắn)
+KENH = ("facebook", "zalo_oa", "zalo_ca_nhan", "tiktok", "youtube", "shopee", "website", "chatwoot", "khac")
 
 
 class MaKenh(Base):
@@ -1062,3 +1063,38 @@ class ThongBao(Base):
     tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
     sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio, index=True)
     da_doc_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# ================================================================ 09/12/2026 Lượt 6A: cổng nối sẵn (tổng đài, tin nhắn)
+# Duy: "cứ cài vào đến lúc cần nối thì nó dễ". Mặc định TẮT; Quản trị bật + tạo mã -> dán địa chỉ nhận vào OmiCall / Chatwoot.
+LOAI_CONG_NOI = ("omicall", "chatwoot")
+
+
+class CongNoi(Base):
+    """1 cổng nhận dữ liệu từ phần mềm ngoài cho 1 công ty. CHỈ NHẬN (CRM không gọi / không ghi gì sang phần mềm đó)."""
+    __tablename__ = "cong_noi"
+    __table_args__ = (UniqueConstraint("cong_ty_id", "loai"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    loai: Mapped[str] = mapped_column(String(20))
+    bat: Mapped[bool] = mapped_column(Boolean, default=False)
+    ma_bam: Mapped[str] = mapped_column(String(64), default="", index=True)  # sha256 của mã bí mật (mã gốc chỉ hiện 1 lần)
+    cau_hinh: Mapped[dict] = mapped_column(JSON, default=dict)
+    so_lan: Mapped[int] = mapped_column(Integer, default=0)
+    nhan_cuoi_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    loi_cuoi: Mapped[str] = mapped_column(Text, default="")
+    sua_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    sua_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+
+
+class NhanNoi(Base):
+    """Nhật ký từng lần nhận (giữ GIU_DONG dòng mới nhất / cổng) — để Quản trị xem phần mềm ngoài gửi gì, khớp khách nào."""
+    __tablename__ = "nhan_noi"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_noi_id: Mapped[int] = mapped_column(ForeignKey("cong_noi.id", ondelete="CASCADE"), index=True)
+    luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    ket_qua: Mapped[str] = mapped_column(String(20))  # ghi_khach / hop_cho / khong_khop / bo_qua / trung / loi
+    ma_su_kien: Mapped[str] = mapped_column(String(200), default="", index=True)
+    khach_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tom_tat: Mapped[str] = mapped_column(String(500), default="")
+    du_lieu: Mapped[dict] = mapped_column(JSON, default=dict)

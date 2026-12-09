@@ -714,3 +714,5 @@ tr.dong-toi td { background: color-mix(in srgb, var(--day-1) 10%, transparent); 
 .xem-het-tb { display: block; padding: 12px 14px; border-top: 1px solid var(--vien); text-align: center; }
 .o-co { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 .luoi-cd-tb { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 6px 16px; margin-bottom: 10px; }
+/* 09/12/2026 Lượt 6A: Kết nối */
+.pre-noi { background: var(--nen); color: var(--chu); border: 1px solid var(--vien); padding: 8px; border-radius: 6px; font-size: 12px; max-height: 50vh; overflow: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }

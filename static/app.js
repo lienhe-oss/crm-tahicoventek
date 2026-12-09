@@ -59,7 +59,7 @@ const tenNguoi = (id) => (timTheoId(S.ch.nguoi_dung, id) || {}).ho_ten || "—";
 const tenNguon = (id) => (timTheoId(S.ch.nguon, id) || {}).ten || "—";
 const tenNhom = (id) => (timTheoId(S.ch.nhom, id) || {}).ten || "—";
 const LOAI_KHACH = { ca_nhan: "Cá nhân", tiem: "Tiệm / cửa hàng", doanh_nghiep: "Doanh nghiệp", dai_ly: "Đại lý" };
-const TEN_KENH = { facebook: "Facebook", zalo_oa: "Zalo OA", zalo_ca_nhan: "Zalo cá nhân", tiktok: "TikTok", youtube: "YouTube", shopee: "Shopee", website: "Website", khac: "Khác" };
+const TEN_KENH = { facebook: "Facebook", zalo_oa: "Zalo OA", zalo_ca_nhan: "Zalo cá nhân", tiktok: "TikTok", youtube: "YouTube", shopee: "Shopee", website: "Website", chatwoot: "Chatwoot", khac: "Khác" };
 // 05/12/2026 Lượt 0: quyền theo ô tích của nhóm quyền (máy chủ kiểm lại mọi lệnh; ở đây chỉ ẩn nút cho gọn).
 const co = (dong, cot) => !!S.toi && (S.toi.admin || ((S.toi.quyen || {})[dong] || []).includes(cot || "truy_cap"));
 const xemNhieuKhach = () => co("khach_hang", "xem_tat_ca") || co("khach_phong_ban");
@@ -2352,6 +2352,7 @@ const TAB_CD = [
   ["phap_nhan", "Thông tin công ty (mẫu in)", () => co("cai_dat_crm")],  // 08/12/2026 Lượt 4F
   ...Object.entries(DM).map(([m, [t]]) => [m, t, () => co("cai_dat_crm")]),
   ["thung_rac", "Thùng rác", () => co("xoa_han_khach")],
+  ["ket_noi", "Kết nối (tổng đài, tin nhắn)", () => !!(S.toi && S.toi.admin)],  // 09/12/2026 Lượt 6A
 ];
 const tabCaiDatDuoc = () => TAB_CD.filter((t) => t[2]());
 const tabCaiDat = (dang) => tabCaiDatDuoc().map(([m, t]) => [t, "#/cai-dat/" + m, dang === m]);
@@ -2390,6 +2391,7 @@ async function trangCaiDat(tab, phu) {
   else if (tab === "phap_nhan") nd = await caiDatPhapNhan();
   else if (tab === "quy_trinh") nd = await caiDatQuyTrinh(phu);
   else if (tab === "luat_nhac") nd = await caiDatLuatNhac(phu);
+  else if (tab === "ket_noi") nd = await caiDatKetNoi();
   else nd = caiDatDanhMuc(tab);
   khung("cai_dat", "Cài đặt", tabCaiDat(tab), nd);
 }
@@ -2914,6 +2916,84 @@ function bangKetQuaThuHoi(kq) {
 }
 
 // 07/12/2026 Lượt 3F: cơ hội thành công -> đổi mối quan hệ khách (mặc định tắt)
+// ---------- 09/12/2026 Lượt 6A: Kết nối — cổng NHẬN dữ liệu từ tổng đài / Chatwoot (mặc định tắt, chỉ Nhóm Admin)
+const KQ_NOI = { ghi_khach: ["Đã ghi vào khách", "#16a34a"], hop_cho: ["Khách mới (Hộp chờ)", "#2563eb"], khong_khop: ["Chưa có khách", "#b45309"],
+  bo_qua: ["Bỏ qua", "#64748b"], trung: ["Đã ghi trước đó", "#64748b"], loi: ["Lỗi", "#dc2626"] };
+async function caiDatKetNoi() {
+  const d = await thu(() => api("GET", "/api/cong-noi"));
+  const nhan = (x) => x ? h("span", { class: "nhan-gd", style: "background:" + x[1] }, x[0]) : null;
+  const xemDuLieu = (n) => hop("Dữ liệu nhận lúc " + ngayGio(n.luc), h("pre", { class: "pre-noi" }, JSON.stringify(n.du_lieu, null, 2)), [], "Đóng");
+  const luu = async (c, b) => { await thu(() => api("PUT", "/api/cong-noi/" + c.loai, b)); thongBao("Đã lưu"); chay(); };
+  const taoMa = async (c) => {
+    if (c.co_ma && !(await xacNhan("Tạo mã mới? Địa chỉ cũ sẽ HẾT DÙNG ngay — phải dán địa chỉ mới vào phần mềm kia."))) return;
+    const r = await thu(() => api("POST", `/api/cong-noi/${c.loai}/ma-moi`));
+    const dc = location.origin + r.duong_dan;
+    const o = h("input", { value: dc, readonly: true, style: "width:100%", "aria-label": "Địa chỉ nhận" });
+    await hop("Địa chỉ nhận — chỉ hiện 1 lần", h("div", { style: "display:grid;gap:8px" },
+      h("p", { class: "canh-bao", style: "margin:0" }, "Chép ngay và dán vào phần mềm kia. Đóng hộp này sẽ không xem lại được (quên thì tạo mã mới). Ai có địa chỉ này gửi được dữ liệu vào CRM — không gửi qua nhóm chat."),
+      o, h("button", { class: "nut chinh", onclick: async () => { o.select(); try { await navigator.clipboard.writeText(dc); } catch (_) { document.execCommand("copy"); } thongBao("Đã chép"); } }, "Chép địa chỉ")), [], "Đóng");
+    chay();
+  };
+  const guiThu = (c) => {
+    const o = h("textarea", { rows: 12, style: "width:100%;font-family:monospace;font-size:12px", "aria-label": "Dữ liệu mẫu" }, JSON.stringify(c.mau, null, 2));
+    const kq = h("div", {});
+    return hop("Gửi thử — chạy như thật nhưng KHÔNG ghi gì", h("div", { style: "display:grid;gap:8px" },
+      h("p", { class: "nho", style: "margin:0" }, "Sửa dữ liệu mẫu (vd đổi số điện thoại thành số khách có thật) hoặc dán dữ liệu thật từ nhật ký rồi bấm Chạy thử."), o, kq),
+      [{ ten: "Chạy thử", lam: async () => {
+        let b; try { b = JSON.parse(o.value); } catch (_) { thongBao("Dữ liệu không đúng dạng JSON.", true); return false; }
+        const r = await thu(() => api("POST", `/api/cong-noi/${c.loai}/thu`, b));
+        kq.replaceChildren(h("div", { class: "the", style: "padding:10px;display:grid;gap:6px" }, h("div", { class: "kq-thu" }, nhan(KQ_NOI[r.ket_qua]), " ", r.tom_tat),
+          h("details", {}, h("summary", {}, "CRM đọc được"), h("pre", { class: "pre-noi" }, JSON.stringify(r.doc_duoc, null, 2)))));
+        return false;
+      } }], "Đóng");
+  };
+  const veMayLe = (c) => {
+    const ds = Object.entries(c.cau_hinh.may_le || {}).map(([k, v]) => ({ k, v }));
+    const bang = h("div", { style: "display:grid;gap:6px" });
+    const ve = () => bang.replaceChildren(...ds.map((x, i) => {
+      const o = h("input", { value: x.k, maxlength: 40, placeholder: "Máy lẻ (vd 101)", style: "width:130px", "aria-label": "Máy lẻ", oninput: (e) => { x.k = e.target.value; } });
+      const n = chon(d.nguoi, x.v, "— Chọn nhân viên —"); n.onchange = () => { x.v = n.value; }; n.setAttribute("aria-label", "Nhân viên");
+      return h("div", { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center" }, o, n, h("button", { class: "nut", onclick: () => { ds.splice(i, 1); ve(); } }, "Bỏ"));
+    }), h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, h("button", { class: "nut", onclick: () => { ds.push({ k: "", v: "" }); ve(); } }, "+ Thêm máy lẻ"),
+      h("button", { class: "nut chinh", onclick: () => luu(c, { cau_hinh: { may_le: Object.fromEntries(ds.filter((x) => x.k.trim() && x.v).map((x) => [x.k.trim(), +x.v])) } }) }, "Lưu máy lẻ")));
+    ve();
+    return h("div", { style: "display:grid;gap:6px" }, h("b", {}, "Máy lẻ → nhân viên"), bang);
+  };
+  const veTin = (c) => {
+    const hc = h("input", { type: "checkbox", checked: c.cau_hinh.tao_hop_cho !== false });
+    const dc = h("input", { value: c.cau_hinh.dia_chi || "", placeholder: "https://chat.tahico.vn", maxlength: 200 });
+    return h("div", { style: "display:grid;gap:6px" },
+      h("label", { class: "o-check" }, hc, "Người nhắn chưa có trong CRM → tạo khách Hộp chờ"),
+      nhanO("Địa chỉ Chatwoot (để trao đổi có link mở hội thoại)", dc),
+      h("div", {}, h("button", { class: "nut chinh", onclick: () => luu(c, { cau_hinh: { tao_hop_cho: hc.checked, dia_chi: dc.value } }) }, "Lưu")));
+  };
+  const the = (c) => h("div", { class: "the the-noi", "data-loai": c.loai, style: "padding:14px;display:grid;gap:10px" },
+    h("div", { style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, h("h3", { style: "margin:0;flex:1;min-width:200px" }, c.ten),
+      nhan(c.bat ? ["Đang bật", "#16a34a"] : ["Đang tắt", "#64748b"])),
+    h("ul", { class: "nho", style: "margin:0;padding-left:18px;display:grid;gap:3px" }, c.huong_dan.map((x) => h("li", {}, x))),
+    h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
+      h("button", { class: "nut" + (c.co_ma ? "" : " chinh"), onclick: () => taoMa(c) }, c.co_ma ? "Đổi mã (tạo địa chỉ mới)" : "Tạo mã"),
+      c.co_ma ? h("button", { class: "nut" + (c.bat ? " do" : " chinh"), onclick: async () => {
+        if (c.bat && !(await xacNhan("Tắt cổng này? Dữ liệu phần mềm kia gửi tới sẽ bị từ chối cho tới khi bật lại."))) return;
+        luu(c, { bat: !c.bat });
+      } }, c.bat ? "Tắt" : "Bật") : null,
+      h("button", { class: "nut", onclick: () => guiThu(c) }, "Gửi thử")),
+    h("div", { class: "nho" }, `Đã nhận ${c.so_lan} lần` + (c.nhan_cuoi_luc ? ` · lần cuối ${ngayGio(c.nhan_cuoi_luc)}` : "") +
+      (Object.keys(c.dem).length ? " · 7 ngày: " + Object.entries(c.dem).map(([k, v]) => `${(KQ_NOI[k] || [k])[0]} ${v}`).join(", ") : "")),
+    c.loi_cuoi ? h("div", { class: "canh-bao" }, "Lỗi gần nhất: " + c.loi_cuoi) : null,
+    "may_le" in c.cau_hinh ? veMayLe(c) : veTin(c),
+    h("details", {}, h("summary", {}, `Nhật ký nhận (${c.nhat_ky.length} lần gần nhất)`),
+      c.nhat_ky.length ? h("div", { class: "bang-cuon" }, h("table", { class: "bang" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Lúc"), h("th", {}, "Kết quả"), h("th", {}, "Chi tiết"), h("th", {}, ""))),
+        h("tbody", {}, c.nhat_ky.map((n) => h("tr", {}, h("td", { style: "white-space:nowrap" }, ngayGio(n.luc)), h("td", {}, nhan(KQ_NOI[n.ket_qua] || [n.ket_qua, "#64748b"])),
+          h("td", {}, n.khach_id ? h("a", { href: "#/khach/" + n.khach_id }, n.tom_tat) : n.tom_tat),
+          h("td", {}, h("button", { class: "nut nho-nut", onclick: () => xemDuLieu(n) }, "Xem dữ liệu")))))))
+        : h("div", { class: "trong" }, "Chưa nhận lần nào.")));
+  return h("div", { style: "display:grid;gap:12px;max-width:900px" },
+    h("p", { class: "nho", style: "margin:0" }, "Chỗ nối sẵn để phần mềm khác GỬI dữ liệu vào CRM. CRM chỉ nhận — không đăng nhập, không sửa / xoá gì bên phần mềm kia. Mặc định tắt; chỉ Nhóm Admin thấy trang này."),
+    ...d.cong.map(the));
+}
+
 async function caiDatLuatMqh() {
   const d = await thu(() => api("GET", "/api/luat-mqh"));
   const bat = h("input", { type: "checkbox", checked: d.bat, disabled: !d.sua_duoc }), khongHa = h("input", { type: "checkbox", checked: d.khong_ha, disabled: !d.sua_duoc });
