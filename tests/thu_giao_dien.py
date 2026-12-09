@@ -246,7 +246,7 @@ def main():
             trang.wait_for_selector(f"select[title='Bộ lọc đã lưu'] option:has-text('Tiệm hoặc nguồn 1 {ten_kho}')", state="attached")
             trang.click("button:has-text('Bỏ lọc')")
             trang.wait_for_selector(".dong-dk", state="detached")
-            trang.click("button:has-text('Cột')")
+            trang.click("button:has-text('Tùy chỉnh')")
             trang.wait_for_selector(".ds-cot")
             for ten_cot in ("Email", "Tỉnh/TP", "Ngày cập nhật"):
                 trang.locator(".hang-cot", has_text=ten_cot).first.locator("input").check()
@@ -265,7 +265,7 @@ def main():
             if "#/khach/" in trang.url:
                 loi.append(f"[{ten_kho}] nhấp đúp sửa nhanh lại mở trang khách")
             trang.screenshot(path=ANH / f"{ten_kho}_5d_sua_nhanh.png", full_page=True)
-            trang.click("button:has-text('Cột')")
+            trang.click("button:has-text('Tùy chỉnh')")
             trang.click(".chan-hop button:has-text('Về mặc định')")
             trang.wait_for_selector("th:has-text('Tỉnh/TP')", state="detached")
             # Lượt 1D: thao tác hàng loạt (chỉ định nhóm) -> kết quả -> hoàn tác; danh sách thao tác gần đây.
@@ -990,7 +990,7 @@ def main():
             trang.evaluate("document.getElementById('thong-bao').replaceChildren()")  # thông báo nổi che ảnh tài liệu
             trang.screenshot(path=ANH / f"{ten_kho}_83_da_thanh_toan.png", full_page=True)
             trang.click(".dong-tt a:has-text('Tiệm rửa xe Minh Phát')")
-            trang.wait_for_selector("text=/Giá trị đơn \\(\\d+ đơn\\)/")
+            trang.wait_for_selector("text=/Giá trị đơn hàng \\(\\d+ đơn\\)/")
             trang.goto(goc + "/#/don-hang")
             trang.wait_for_selector("table.bang-don")
             trang.wait_for_load_state("networkidle")

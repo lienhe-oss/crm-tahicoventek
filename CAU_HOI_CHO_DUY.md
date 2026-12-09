@@ -72,3 +72,7 @@ Lượt 0 (quyền, phòng ban) và 1 chỗ Lượt 1:
 ## I. Kết nối (Lượt 6A — 09/12)
 36. Tin nhắn Chatwoot từ người **chưa có trong CRM** → mặc định **tạo khách Hộp chờ** (Quản trị tắt được). Giữ?
 37. Cuộc gọi từ **số chưa có khách** → chỉ ghi nhật ký, **không tự tạo khách** (tránh khách rác từ cuộc gọi quảng cáo / gọi nhầm). Giữ?
+
+## J. Giống phần mềm cũ (10/12)
+38. Trang chủ phần mềm cũ có ô **"Thống kê đơn hàng"** (Số đơn · Chờ duyệt · Đã duyệt · Đang xuất kho · Chưa thanh toán...). CRM đang để trang chủ theo **việc hôm nay + khách cần gọi + doanh thu của tôi**; số đơn theo trạng thái xem ở Bán hàng → Đơn hàng. Có cần thêm ô thống kê đơn lên trang chủ cho giống không?
+39. Danh sách khách: phần mềm cũ mặc định **20 khách / trang**, CRM đang **50**. Đổi về 20 cho giống?
