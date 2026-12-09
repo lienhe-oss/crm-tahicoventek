@@ -52,3 +52,19 @@ Trả lời ngắn theo số, ví dụ: `1 giữ · 2 đổi: chỉ cảnh báo 
 ## F. Chung
 24. **Kho GitHub riêng tư** để lưu code CRM (hiện chỉ trên laptop + máy chủ). Có tạo không?
 25. **Địa chỉ web CRM**: em đề xuất `crm.tahico.vn`. Đồng ý? Ai được vào (danh sách email cho Cloudflare Access)?
+
+## G. Bổ sung (09/12 — sót khi gộp lần đầu)
+Lượt 0 (quyền, phòng ban) và 1 chỗ Lượt 1:
+26. Thêm quyền riêng **"Chuyển người phụ trách"** (phần mềm cũ: ai sửa được khách là đổi được người phụ trách). Giữ quyền riêng này?
+27. Nhóm **Kế toán** mặc định **xem được tất cả khách (chỉ đọc)** như TAHICO đang làm. Giữ?
+28. **Phòng ban + nhóm quyền mặc định** đang lấy theo TAHICO. Quản trị sửa lại cho đúng VENTEK sau khi có danh sách người — đồng ý?
+29. **Mô hình hoạt động** của khách (mặc định) lấy từ "Loại khách" bản cũ. Giữ hay cho danh sách khác?
+
+## H. Câu chú cần chốt (đã ghi ở DAC_TA_CHO_CHU.md mục 7 — chưa có trả lời)
+30. Phạm vi: VENTEK chủ yếu bán sàn hay cũng lên đơn trực tiếp (Zalo / Facebook / giao hàng thu tiền)?
+31. Bảng quyền xem dữ liệu (DAC_TA_CHO_CHU.md mục 4) đồng ý không?
+32. **VENTEK và TAHICO có thấy khách của nhau không?** (đang làm: kín hoàn toàn)
+33. Có nối **MISA** không? Nếu có: VENTEK xuất hoá đơn tên công ty nào, chung hay riêng cửa hàng eShop với TAHICO?
+34. **Người dùng VENTEK**: bao nhiêu người, những ai, bộ phận nào (để tạo tài khoản thật).
+35. **Danh sách khách cũ của VENTEK** — đang chờ VENTEK gửi (Duy 09/12); nhập khi có file + được duyệt.
+(Câu "địa chỉ trang crm.tahico.vn" của chú = câu 25.)
