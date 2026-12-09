@@ -8,7 +8,7 @@ table{border-collapse:collapse;margin:12px 0;width:100%;background:#fff}th,td{bo
 th{background:#f1f5f9}img{max-width:100%;border:1px solid #cbd5e1;border-radius:8px;margin:8px 0;box-shadow:0 1px 4px #0001;display:block}
 li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:8px;padding:10px 18px;margin:16px 0}
 .muc-luc ul{margin:4px 0;padding-left:18px}.ve{font-size:.9em}hr{border:0;border-top:1px solid #cbd5e1;margin:24px 0}
-</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-82971813">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN</h1>
+</style></head><body><p class="ve"><a href="index.html">‹ Tất cả tài liệu</a></p><h1 id="m-18943632">HƯỚNG DẪN SỬ DỤNG CRM — PHẦN 4: SẢN PHẨM, BÁO GIÁ, ĐƠN HÀNG, THANH TOÁN</h1>
 <blockquote>Bản 0.6.5 · cập nhật 08/12/2026 · Tài liệu này <b>sửa được</b>: mở bằng Notepad / VS Code, sửa chữ rồi lưu.<br>Ảnh minh hoạ trong <code>anh/luot4/</code> (dữ liệu thử). Dấu ⚙ = phần dành cho <b>Quản trị</b>.<br>Lượt 4 đã đủ 6 phần: sản phẩm, đơn hàng, thu tiền, báo giá, nối với khách / chiến dịch / luật, mẫu in.</blockquote><nav class="muc-luc"><b>Mục lục</b><ul><li><a href="#m-1">1. Menu Bán hàng</a></li><li><a href="#m-2">2. Sản phẩm</a></li><li><a href="#m-3">3. Đơn hàng bán</a></li><li><a href="#m-4">4. Báo giá</a></li><li><a href="#m-5">5. ⚙ Danh mục bán hàng (Cài đặt)</a></li><li><a href="#m-6">6. ⚙ Quyền (Cài đặt → Phân quyền)</a></li><li><a href="#m-7">7. Nối bán hàng với khách, chiến dịch, luật</a></li><li><a href="#m-8">8. Mẫu in (báo giá, đơn hàng, phiếu thu, biên bản, hợp đồng)</a></li></ul></nav>
 <hr>
 <h2 id="m-1">1. Menu Bán hàng</h2>
@@ -22,7 +22,7 @@ li{margin:3px 0}.muc-luc{background:#fff;border:1px solid #cbd5e1;border-radius:
 </li></ul>
 <p>Ai thấy tab nào là theo <b>nhóm quyền</b> (mục 6).</p>
 <h2 id="m-2">2. Sản phẩm</h2>
-<h3 id="m-39197933">Danh sách sản phẩm</h3>
+<h3 id="m-95569903">Danh sách sản phẩm</h3>
 <p><img src="anh/luot4/may_tinh_78_ds_san_pham.png" alt="Danh sách sản phẩm" title="Danh sách sản phẩm" loading="lazy"></p>
 <ul><li>
 <b>Tab</b>: Tất cả · Mới (thêm trong 30 ngày) · Ngừng bán · Đã xoá. Mỗi tab có số đếm.
@@ -39,7 +39,7 @@ Bấm 1 dòng để mở / sửa sản phẩm.
 </li><li>
 Chưa có cột <b>Tồn kho</b>: VENTEK đang quản lý tồn ở sàn, sẽ nối sau.
 </li></ul>
-<h3 id="m-34396506">Thêm / sửa sản phẩm</h3>
+<h3 id="m-27121020">Thêm / sửa sản phẩm</h3>
 <p><img src="anh/luot4/may_tinh_76_form_san_pham.png" alt="Form sản phẩm" title="Form sản phẩm" loading="lazy"></p>
 <ul><li>
 <b>Mã sản phẩm\</b>* (không trùng với sản phẩm khác, không phân biệt hoa thường) · <b>Tên sản phẩm\</b>*.
@@ -60,7 +60,7 @@ Nút <b>Lưu và thêm tiếp</b> (khi thêm mới): lưu xong mở ngay form tr
 </li><li>
 <b>Xoá</b>: sản phẩm sang tab "Đã xoá", khôi phục được. Mã của sản phẩm đã xoá dùng lại được cho sản phẩm mới; khi đó muốn khôi phục sản phẩm cũ phải đổi mã sản phẩm mới trước (hệ thống báo rõ).
 </li></ul>
-<h3 id="m-26832854">Nhập / tải Excel</h3>
+<h3 id="m-14597766">Nhập / tải Excel</h3>
 <p><img src="anh/luot4/may_tinh_77_nhap_san_pham.png" alt="Nhập sản phẩm từ Excel" title="Nhập sản phẩm từ Excel" loading="lazy"></p>
 <ol><li>
 Bấm <b>Nhập Excel</b> → tải <b>tệp mẫu</b> → điền mỗi sản phẩm 1 dòng (giữ dòng tên cột).
@@ -79,7 +79,7 @@ Mã lặp 2 lần trong cùng tệp: dòng sau báo lỗi.
 <b>Tải Excel</b>: tải đúng danh sách đang lọc (cần quyền "Download sản phẩm"). Có ghi nhật ký.
 </li></ul>
 <h2 id="m-3">3. Đơn hàng bán</h2>
-<h3 id="m-54456738">Danh sách đơn hàng</h3>
+<h3 id="m-48697854">Danh sách đơn hàng</h3>
 <p><img src="anh/luot4/may_tinh_82_ds_don_hang.png" alt="Danh sách đơn hàng" title="Danh sách đơn hàng" loading="lazy"></p>
 <ul><li>
 <b>Tab</b> (có số đếm): Tất cả · Chờ duyệt · Đã duyệt · Đã hủy · Chưa thanh toán · Đã thanh toán · Đã hoàn thành.
@@ -107,7 +107,7 @@ Có ô <b>Xem tất cả</b> ở dòng "Đơn hàng bán" → mọi đơn.
 </li><li>
 Không có → đơn mình <b>thực hiện</b> hoặc mình <b>tạo</b>; có thêm quyền "Đơn hàng bán của phòng ban trực thuộc" → cả đơn của người trong phòng mình và phòng con.
 </li></ul>
-<h3 id="m-42588404">Thêm đơn hàng</h3>
+<h3 id="m-4682049">Thêm đơn hàng</h3>
 <p><img src="anh/luot4/may_tinh_80_form_don_hang.png" alt="Form đơn hàng" title="Form đơn hàng" loading="lazy"></p>
 <p>Bấm <b>+ Thêm đơn hàng</b>, điền theo thứ tự:</p>
 <ol><li>
@@ -143,7 +143,7 @@ Nhập <b>%</b> thì máy tự ra số tiền (số lẻ dồn vào kỳ cuối)
 <b>Điều khoản</b> · <b>Ghi chú</b> → bấm <b>Tạo đơn hàng</b>.
 </li></ol>
 <p>Trang khách có thêm dòng trao đổi "Tạo đơn hàng DH/… — số tiền".</p>
-<h3 id="m-70426861">Chi tiết đơn</h3>
+<h3 id="m-29855795">Chi tiết đơn</h3>
 <p><img src="anh/luot4/may_tinh_81_chi_tiet_don.png" alt="Chi tiết đơn hàng" title="Chi tiết đơn hàng" loading="lazy"></p>
 <ul><li>
 Nút (chỉ hiện nút mình được bấm):
@@ -168,7 +168,7 @@ Người có quyền <b>"Lợi nhuận ĐH"</b> thấy thêm cột <b>Giá mua</
 </li><li>
 Đơn do hệ thống tự tạo (sau này: từ web / sàn) đứng tên người tạo <b>"Hệ thống"</b>.
 </li></ul>
-<h3 id="m-61496090">Thu tiền (phiếu thu)</h3>
+<h3 id="m-242184">Thu tiền (phiếu thu)</h3>
 <p><img src="anh/luot4/may_tinh_83_da_thanh_toan.png" alt="Đơn đã thanh toán" title="Đơn đã thanh toán" loading="lazy"></p>
 <ol><li>
 Ở trang đơn bấm <b>💰 Thanh toán</b> (chỉ hiện khi đơn <b>Đã duyệt / Đã hoàn thành</b>, còn tiền phải thu, và nhóm quyền có ô <b>Thanh toán</b>
@@ -195,7 +195,7 @@ Nhãn thanh toán của đơn tự đổi: Chưa thanh toán → <b>Thanh toán 
 <b>Sửa đơn</b> khi đã thu: số đã thu giữ nguyên, tự chia lại vào kỳ mới. Không cho sửa tổng cộng xuống dưới số đã thu.
 </li></ul>
 <p><img src="anh/luot4/may_tinh_84_da_thu_trong_ky.png" alt="Tab Đã thu trong kỳ" title="Tab Đã thu trong kỳ" loading="lazy"></p>
-<h3 id="m-61105424">Đơn lần đầu / tái mua · số liệu ở trang khách</h3>
+<h3 id="m-23751998">Đơn lần đầu / tái mua · số liệu ở trang khách</h3>
 <ul><li>
 Lúc đơn thành <b>Đã duyệt</b>, hệ thống tự ghi <b>Hình thức đơn</b>: <b>Đơn lần đầu</b> (khách chưa có đơn đã duyệt nào khác) hoặc <b>Đơn tái mua</b>.
 </li><li>
@@ -204,7 +204,7 @@ Trang khách: ô <b>Giá trị đơn (N đơn)</b> = tổng giá trị các đơ
 </li></ul>
 <h2 id="m-4">4. Báo giá</h2>
 <p><img src="anh/luot4/may_tinh_87_ds_bao_gia.png" alt="Danh sách báo giá" title="Danh sách báo giá" loading="lazy"></p>
-<h3 id="m-86223450">Danh sách báo giá</h3>
+<h3 id="m-93039630">Danh sách báo giá</h3>
 <ul><li>
 Tab: <b>Tất cả · Chờ duyệt · Đã duyệt · Đã tạo đơn hàng · Chưa tạo đơn hàng · Đã xoá</b> (số bên cạnh = số báo giá).
 </li><li>
@@ -214,7 +214,7 @@ Cột <b>Hết hạn</b> tô đỏ khi báo giá đã quá ngày hết hạn mà
 </li><li>
 Không có quyền <b>Xem tất cả</b> thì chỉ thấy báo giá mình thực hiện / mình tạo (cộng báo giá của phòng mình nếu có quyền phòng ban).
 </li></ul>
-<h3 id="m-41023526">Thêm báo giá</h3>
+<h3 id="m-420127">Thêm báo giá</h3>
 <p>Bấm <b>+ Thêm báo giá</b> (hoặc <b>Sao chép</b> từ báo giá cũ). Form giống form đơn hàng (mục 3), khác ở:</p>
 <ul><li>
 <b>Lần báo giá</b>: để trống thì máy tự đếm (khách đã có 2 báo giá → báo giá mới là lần 3); sửa tay được.
@@ -228,7 +228,7 @@ Sản phẩm, chiết khấu từng dòng / cả báo giá, VAT, phí vận chuy
 Khách trong Hộp chờ (chưa có SĐT) chưa báo giá được.
 </li></ul>
 <p>Tạo xong, trang khách có dòng trao đổi "Báo giá BG/… (lần N) — số tiền".</p>
-<h3 id="m-29653432">Chi tiết báo giá</h3>
+<h3 id="m-90019336">Chi tiết báo giá</h3>
 <p><img src="anh/luot4/may_tinh_85_chi_tiet_bao_gia.png" alt="Chi tiết báo giá" title="Chi tiết báo giá" loading="lazy"></p>
 <ul><li>
 Nút: <b>Tạo đơn hàng từ báo giá</b> · <b>✓ Duyệt</b> · <b>Sửa</b> · <b>Sao chép</b> · <b>Xoá</b> (báo giá xoá nằm ở tab Đã xoá, bấm <b>Khôi phục</b> để lấy lại).
@@ -237,7 +237,7 @@ Cột phải: <b>Quy trình</b> (Tạo → Duyệt → Tạo đơn hàng) · <b>
 </li><li>
 Người có quyền "Lợi nhuận ĐH" thấy khung lợi nhuận gộp như ở đơn hàng.
 </li></ul>
-<h3 id="m-24113731">Tạo đơn hàng từ báo giá</h3>
+<h3 id="m-95986198">Tạo đơn hàng từ báo giá</h3>
 <p><img src="anh/luot4/may_tinh_86_don_tu_bao_gia.png" alt="Tạo đơn từ báo giá" title="Tạo đơn từ báo giá" loading="lazy"></p>
 <ol><li>
 Ở báo giá <b>Đã duyệt</b> bấm <b>Tạo đơn hàng từ báo giá</b> (cần quyền Thêm ở dòng "Đơn hàng bán").
@@ -251,7 +251,7 @@ Mỗi báo giá chỉ ra <b>1 đơn</b>. Hủy đơn đó (vd khách đổi ý) 
 </li><li>
 Báo giá <b>Chờ duyệt</b> chưa tạo đơn được.
 </li></ul>
-<h3 id="m-54050825">⚙ Tuỳ chọn duyệt báo giá</h3>
+<h3 id="m-71846256">⚙ Tuỳ chọn duyệt báo giá</h3>
 <p>Ở Cài đặt → <b>Quy trình duyệt (bán hàng)</b> (mục 5) có thêm 2 tuỳ chọn:</p>
 <table><thead><tr><th>Tuỳ chọn</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><b>Dùng duyệt báo giá</b></td><td>Tắt</td><td>Tắt thì báo giá tạo xong là <b>Đã duyệt</b> luôn, tạo đơn ngay được. Bật thì phải có người duyệt trước.</td></tr><tr><td><b>Không cho sửa báo giá đã duyệt</b></td><td>Tắt</td><td>Bật thì báo giá đã duyệt không sửa được (muốn đổi: tạo báo giá lần mới).</td></tr></tbody></table>
 <p>Tuỳ chọn <b>"Người tạo không được tự duyệt"</b> áp dụng cho cả báo giá.</p>
@@ -270,7 +270,7 @@ Nhóm cha không được là chính nó hoặc nhóm con của nó.
 </li><li>
 Xoá <b>nguồn đơn / hình thức thanh toán</b> đang có đơn dùng cũng chỉ <b>ẩn</b>: đơn mới không chọn được nữa, đơn cũ vẫn giữ và vẫn sửa được.
 </li></ul>
-<h3 id="m-80333743">⚙ Quy trình duyệt (bán hàng)</h3>
+<h3 id="m-81385781">⚙ Quy trình duyệt (bán hàng)</h3>
 <p><img src="anh/luot4/may_tinh_79_quy_trinh_ban.png" alt="Quy trình duyệt" title="Quy trình duyệt" loading="lazy"></p>
 <p>Cài đặt → <b>Quy trình duyệt (bán hàng)</b> (cần quyền Cài đặt CRM):</p>
 <table><thead><tr><th>Tuỳ chọn</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><b>Dùng duyệt đơn hàng</b></td><td>Bật</td><td>Tắt thì đơn tạo xong là <b>Đã duyệt</b> luôn.</td></tr><tr><td><b>Không cho sửa đơn đã duyệt</b></td><td>Tắt</td><td>Bật thì đơn đã duyệt không ai sửa được (muốn đổi: hủy, tạo đơn mới).</td></tr><tr><td><b>Người tạo không được tự duyệt</b></td><td>Tắt</td><td>Bật thì người tạo / người thực hiện không duyệt được đơn của chính mình. Phần mềm cũ có chuyện Sales tự tạo rồi tự duyệt trong 1 phút.</td></tr></tbody></table>
@@ -295,7 +295,7 @@ Xoá <b>nguồn đơn / hình thức thanh toán</b> đang có đơn dùng cũng
 <table><thead><tr><th>Nhóm</th><th>Sản phẩm</th><th>Giá mua / lợi nhuận</th></tr></thead><tbody><tr><td>Ban Giám Đốc</td><td>Đủ + tải Excel</td><td>Có</td></tr><tr><td>Sales Admin</td><td>Đủ + tải Excel</td><td><b>Không</b></td></tr><tr><td>Trưởng nhóm / Nhân viên kinh doanh</td><td>Chỉ xem</td><td>Không</td></tr><tr><td>Kế toán</td><td>Xem, thêm, sửa + tải Excel</td><td>Có</td></tr><tr><td>Kho · Kỹ thuật · Marketing · Chỉ xem</td><td>Chỉ xem</td><td>Không</td></tr></tbody></table>
 <p>Giá mua là dữ liệu nhạy cảm nên mặc định chỉ Ban Giám Đốc và Kế toán thấy.</p>
 <h2 id="m-7">7. Nối bán hàng với khách, chiến dịch, luật</h2>
-<h3 id="m-49507061">Cơ hội thành công → tạo đơn hàng</h3>
+<h3 id="m-73033565">Cơ hội thành công → tạo đơn hàng</h3>
 <p><img src="anh/luot4/may_tinh_88_don_tu_co_hoi.png" alt="Thành công &amp; tạo đơn hàng" title="Thành công &amp; tạo đơn hàng" loading="lazy"></p>
 <ol><li>
 Ở trang cơ hội bấm <b>✓ Thành công</b> (hoặc kéo thẻ sang cột Thành công).
@@ -311,14 +311,14 @@ Bấm <b>Huỷ</b> ở form đơn thì cơ hội vẫn giữ nguyên (chưa thà
 </li><li>
 Cơ hội đã thành công rồi thì không đánh dấu lại được — muốn lên thêm đơn thì tạo đơn thường.
 </li></ul>
-<h3 id="m-36277775">Trang khách: tab Đơn hàng · Báo giá</h3>
+<h3 id="m-74134175">Trang khách: tab Đơn hàng · Báo giá</h3>
 <p><img src="anh/luot4/may_tinh_89_tab_don_khach.png" alt="Tab đơn hàng ở trang khách" title="Tab đơn hàng ở trang khách" loading="lazy"></p>
 <ul><li>
 Trang khách có thêm tab <b>Đơn hàng (N)</b> và <b>Báo giá (N)</b> (ai có quyền mới thấy; chỉ đếm những đơn / báo giá mình được xem).
 </li><li>
 Nút <b>+ Thêm đơn hàng / + Thêm báo giá</b> trong tab: form mở ra đã chọn sẵn khách này.
 </li></ul>
-<h3 id="m-79842926">⚙ Tự thêm khách vào chiến dịch: khối "Từ đơn hàng"</h3>
+<h3 id="m-51380016">⚙ Tự thêm khách vào chiến dịch: khối "Từ đơn hàng"</h3>
 <p><img src="anh/luot4/may_tinh_91_tu_them_tu_don.png" alt="Khối Từ đơn hàng" title="Khối Từ đơn hàng" loading="lazy"></p>
 <p>Chiến dịch → bước <b>④ Tự động thêm khách</b> có thêm khối <b>Từ đơn hàng</b> (chỉ tính đơn <b>Đã duyệt / Đã hoàn thành</b>):</p>
 <table><thead><tr><th>Điều kiện</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td><b>Không đặt hàng từ … ngày</b></td><td>Khách <b>đã từng mua</b> nhưng N ngày nay không có đơn nào. Khách chưa mua lần nào <b>không</b> tính.</td></tr><tr><td><b>Ngày đặt đơn từ – đến</b></td><td>Có đơn đặt trong khoảng này.</td></tr><tr><td><b>Giá trị đơn từ – đến</b></td><td>Có đơn có tổng cộng trong khoảng này.</td></tr><tr><td><b>Đơn có 1 trong các sản phẩm</b></td><td>Gõ tìm sản phẩm, chọn được nhiều.</td></tr></tbody></table>
@@ -329,14 +329,14 @@ Các luật khác giữ như Lượt 3: khớp 1 trong các khối đang bật l
 </li><li>
 Ví dụ dùng: chiến dịch "Chăm khách mua lại" — bật khối Từ đơn hàng, "Không đặt hàng từ 60 ngày", sản phẩm = các loại hoá chất.
 </li></ul>
-<h3 id="m-51186278">⚙ Luật đổi mối quan hệ: có đơn hàng đầu tiên</h3>
+<h3 id="m-44436890">⚙ Luật đổi mối quan hệ: có đơn hàng đầu tiên</h3>
 <p>Cài đặt → <b>Luật đổi mối quan hệ</b> có thêm luật thứ 2: <b>khách có đơn hàng đầu tiên (đơn được duyệt) → đổi mối quan hệ thành …</b> (mặc định tắt).</p>
 <ul><li>
 "Đơn đầu tiên" = đơn có nhãn <b>Đơn lần đầu</b> (khách chưa có đơn Đã duyệt / Hoàn thành nào khác). Đơn tái mua không đổi.
 </li><li>
 Ô <b>Không hạ cấp</b> dùng chung cho cả 2 luật: khách đang ở mối quan hệ đứng sau (vd đã là VIP) thì giữ nguyên.
 </li></ul>
-<h3 id="m-86245464">⚙ Luật nhắc chăm sóc: theo đơn hàng / báo giá</h3>
+<h3 id="m-97384294">⚙ Luật nhắc chăm sóc: theo đơn hàng / báo giá</h3>
 <p><img src="anh/luot4/may_tinh_90_luat_chua_mua_lai.png" alt="Luật chưa mua lại" title="Luật chưa mua lại" loading="lazy"></p>
 <p>Form luật nhắc có thêm ô <b>Điều kiện</b>:</p>
 <table><thead><tr><th>Điều kiện</th><th>Khi nào tạo việc</th></tr></thead><tbody><tr><td><b>Không liên hệ N ngày</b></td><td>Như cũ.</td></tr><tr><td><b>Chưa mua lại N ngày</b></td><td>Khách đã từng mua, đơn gần nhất đặt cách đây ≥ N ngày.</td></tr><tr><td><b>Báo giá chưa thành đơn N ngày</b></td><td>Khách có báo giá (chưa xoá) tạo cách đây ≥ N ngày mà chưa tạo đơn.</td></tr></tbody></table>
@@ -348,7 +348,7 @@ Biến <b>{{so_ngay}}</b> = số ngày theo điều kiện (chưa liên hệ / c
 </li></ul>
 <h2 id="m-8">8. Mẫu in (báo giá, đơn hàng, phiếu thu, biên bản, hợp đồng)</h2>
 <p><img src="anh/luot4/may_tinh_93_in_hop_dong.png" alt="Mẫu in hợp đồng" title="Mẫu in hợp đồng" loading="lazy"></p>
-<h3 id="m-50102138">In / lưu PDF</h3>
+<h3 id="m-4788839">In / lưu PDF</h3>
 <ul><li>
 Trang <b>báo giá</b>: bấm <b>🖨 In</b> → mở ngay mẫu Báo giá.
 </li><li>
@@ -367,7 +367,7 @@ Mẫu in <b>không bao giờ</b> có giá mua / lợi nhuận. Số tiền tổn
 <ul><li>
 Hợp đồng là <b>mẫu chung</b> — trước khi ký hợp đồng lớn nên để bộ phận Quản trị / kế toán xem lại điều khoản (ghi vào ô Điều khoản của đơn).
 </li></ul>
-<h3 id="m-80592947">⚙ Thông tin công ty (pháp nhân)</h3>
+<h3 id="m-49774737">⚙ Thông tin công ty (pháp nhân)</h3>
 <p><img src="anh/luot4/may_tinh_92_phap_nhan.png" alt="Thông tin công ty" title="Thông tin công ty" loading="lazy"></p>
 <p>Cài đặt → <b>Thông tin công ty (mẫu in)</b> (cần quyền Sửa ở Cài đặt CRM):</p>
 <ul><li>
