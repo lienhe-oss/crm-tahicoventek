@@ -47,6 +47,9 @@ def chon_nguoi(s: Session, cd: ChienDich, khach_npt: int | None = None) -> int |
     """Người nhận cơ hội tiếp theo theo cách chia (None = không ai nhận được / chiến dịch không tự chia)."""
     if cd.cach_chia not in ("deu", "luot", "phan_tram"):
         return None
+    # 10/12/2026 (vòng kiểm thử 2): khoá dòng chiến dịch tới hết lần ghi này — 8 cơ hội tạo cùng lúc trên PostgreSQL trước đây cùng thấy "người ít nhất"
+    # nên cả 8 dồn cho 1 người (chia đều) / con trỏ lượt bị đọc trùng (chia theo lượt). Chỉ khoá khoảng ngắn.
+    s.refresh(cd, ["luot_tiep"], with_for_update={"key_share": True})  # FOR NO KEY UPDATE: không đụng khoá của khoá ngoại (tránh chết khoá khi cơ hội mới vừa thêm)
     ds = nguoi_nhan(s, cd)
     if not ds:
         return None

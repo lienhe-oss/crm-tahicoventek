@@ -84,7 +84,7 @@ def main():
     kiem(hl(tp, "khong_co", [ch[0]["id"]]).status_code == 400 and hl(tp, "xoa", []).status_code == 400, "thao tác lạ / không chọn -> 400")
 
     print("Hàng loạt: thêm công việc / sao chép / xoá")
-    r = hl(tp, "cong_viec", [ch[0]["id"], ch[3]["id"]], {"ten": "Gọi lại khách", "ket_thuc": "2026-12-10T09:00"})
+    r = hl(tp, "cong_viec", [ch[0]["id"], ch[3]["id"]], {"ten": "Gọi lại khách", "ket_thuc": (__import__("datetime").datetime.now() + __import__("datetime").timedelta(days=2)).strftime("%Y-%m-%dT09:00")})  # 10/12/2026: hạn luôn ở tương lai (trước đây cố định 10/12 -> hết hạn là test hỏng)
     kiem(r.status_code == 200 and r.json()["thanh_cong"] == 2, "thêm công việc cho 2 cơ hội")
     with db.phien() as s:
         viec = list(s.scalars(select(CongViec).where(CongViec.ten.like("Gọi lại khách%"))))

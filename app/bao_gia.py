@@ -113,6 +113,9 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: BaoGia | None) -> tuple[d
     o["ghi_chu"] = str(g("ghi_chu", "") or "")[:20000]
     cd_id, ch_id = g("chien_dich_id"), g("co_hoi_id")
     o["co_hoi_id"] = None
+    for _v in (ch_id, cd_id):  # 10/12/2026: gửi mảng / đối tượng -> trước đây lỗi 500
+        if isinstance(_v, (list, dict, bool)):
+            raise HTTPException(400, "Chiến dịch / cơ hội không hợp lệ.")
     if ch_id not in (None, ""):
         ch = s.get(CoHoi, int(ch_id))
         if not ch or ch.cong_ty_id != ct or ch.xoa_luc is not None or ch.khach_id != kid:
@@ -179,6 +182,7 @@ def sua(s: Session, nd: NguoiDangDung, bg: BaoGia, d: dict) -> BaoGia:
 
 
 def duyet(s: Session, nd: NguoiDangDung, bg: BaoGia) -> BaoGia:
+    s.refresh(bg, with_for_update=True)  # 10/12/2026: nhiều người bấm Duyệt cùng lúc -> chỉ 1 lần ghi (đỡ nhật ký lặp)
     if bg.xoa_luc is not None or bg.trang_thai != "cho_duyet":
         raise HTTPException(400, "Báo giá không ở trạng thái Chờ duyệt.")
     if not _duoc(s, nd, bg, Q.D):

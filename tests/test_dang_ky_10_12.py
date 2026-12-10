@@ -51,7 +51,14 @@ with db.phien() as s:
 khach().post("/api/dang-ky", json=mau(ho_dem="Sửa", ten="Lại"))
 with db.phien() as s:
     kt = s.scalars(select(YeuCauDangKy).where(YeuCauDangKy.ten_dang_nhap == "moi.a")).all()
-    kiem(len(kt) == 1 and kt[0].ho_dem == "Sửa", "gửi lại cùng tên: chỉ còn 1 yêu cầu (bản mới)")
+    kiem(len(kt) == 1 and kt[0].ho_dem == "Sửa", "gửi lại cùng tên từ đúng máy cũ: chỉ còn 1 yêu cầu (bản mới)")
+# 10/12/2026 vòng kiểm thử 2: người ở địa chỉ KHÁC không ghi đè được yêu cầu đang chờ (chống chiếm tên + đặt mật khẩu của kẻ lạ)
+la = TestClient(app, raise_server_exceptions=False, headers={"X-CRM": "1"}, client=("203.0.113.9", 5000))
+bao_mat._dk.clear()
+r = la.post("/api/dang-ky", json=mau(ho_dem="KẺ LẠ", ten="Chiếm", mat_khau="matkhaulalung", nhap_lai_mat_khau="matkhaulalung"))
+with db.phien() as s:
+    y = s.scalar(select(YeuCauDangKy).where(YeuCauDangKy.ten_dang_nhap == "moi.a"))
+    kiem(r.status_code == 200 and y.ho_dem == "Sửa" and bao_mat.kiem_mat_khau("matkhau123", y.mat_khau), "người ở địa chỉ khác gửi cùng tên đang chờ -> không ghi đè, mật khẩu cũ giữ nguyên (trả lời vẫn như bình thường)")
 for ten, body in (("mật khẩu ngắn", mau(mat_khau="123", nhap_lai_mat_khau="123")), ("mật khẩu là số", mau(mat_khau=12345678)), ("nhập lại không khớp", mau(nhap_lai_mat_khau="khac")),
                   ("tên đăng nhập có dấu", mau(ten_dang_nhap="Nguyễn A")), ("không chọn công ty", mau(cong_ty_id=None)), ("công ty không có", mau(cong_ty_id=999)),
                   ("công ty là chữ", mau(cong_ty_id="1")), ("thiếu họ tên", mau(ho_dem="", ten="")), ("giới tính lạ", mau(gioi_tinh="xyz"))):

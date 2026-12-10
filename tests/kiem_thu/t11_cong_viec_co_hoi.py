@@ -30,8 +30,8 @@ r = qt.post("/api/di-tuyen", json={"ten": "x", "khach": [K], "bat_dau": "2026-12
 print("== Cơ hội")
 cd = qt.post("/api/chien-dich", json={"ten": "CD"}).json()["id"]
 co = qt.post("/api/co-hoi", json={"chien_dich_id": cd, "khach_id": K, "phu_trach_id": IDS["qt"]}).json()["id"]
-for nhan, body in (("xác suất 150", {"xac_suat": 150}), ("xác suất -5", {"xac_suat": -5}), ("số tiền âm", {"so_tien": -1000}), ("số tiền 1e30", {"so_tien": 1e30}),
-                   ("số tiền thập phân", {"so_tien": 1000.5}), ("số tiền chuỗi 'abc'", {"so_tien": "abc"}), ("tên 5000 ký tự", {"ten": "x" * 5000})):
+for nhan, body in (("xác suất 150", {"xac_suat": 150}), ("xác suất -5", {"xac_suat": -5}), ("số tiền âm", {"doanh_thu": -1000}), ("số tiền 1e30", {"doanh_thu": 1e30}),
+                   ("số tiền thập phân", {"doanh_thu": 1000.5}), ("số tiền chuỗi 'abc'", {"doanh_thu": "abc"}), ("tên 5000 ký tự", {"ten": "x" * 5000})):
     show(f"cơ hội {nhan}", qt.put(f"/api/co-hoi/{co}", json=body), (400,))
 for nhan, body in (("thắng không doanh thu", {"ket_qua": "thang"}), ("thắng doanh thu âm", {"ket_qua": "thang", "doanh_thu": -5}), ("thất bại không lý do", {"ket_qua": "that_bai"}), ("kết quả lạ", {"ket_qua": "xyz"})):
     show(f"kết quả: {nhan}", qt.post(f"/api/co-hoi/{co}/ket-qua", json=body))
@@ -41,7 +41,7 @@ show("xoá chiến dịch có cơ hội", qt.delete(f"/api/chien-dich/{cd}"))
 show("cơ hội xoá rồi khôi phục chiến dịch", qt.post(f"/api/chien-dich/{cd}/khoi-phuc"))
 show("sao chép chiến dịch lấy cơ hội", qt.post(f"/api/chien-dich/{cd}/sao-chep", json={"ten": "Bản sao", "lay_co_hoi": True}))
 print("== Trộn / nhận cơ hội")
-cd2 = qt.post("/api/chien-dich", json={"ten": "CD2", "cach_chia": "tu_nhan", "nguoi": [{"nguoi_dung_id": IDS["nv1"]}, {"nguoi_dung_id": IDS["nv2"]}], "cho_giay": 0}).json()
+cd2 = qt.post("/api/chien-dich", json={"ten": "CD2", "cach_chia": "tay", "nguoi": [{"nguoi_dung_id": IDS["nv1"]}, {"nguoi_dung_id": IDS["nv2"]}], "cho_giay": 0}).json()
 print("   chiến dịch 2:", cd2.get("id"), cd2.get("cach_chia"))
 ks = [qt.post("/api/khach", json={"ten": f"KC{i}", "sdt": f"09113100{i:02d}"}).json()["id"] for i in range(4)]
 ch2 = [qt.post("/api/co-hoi", json={"chien_dich_id": cd2["id"], "khach_id": k}).json().get("id") for k in ks]

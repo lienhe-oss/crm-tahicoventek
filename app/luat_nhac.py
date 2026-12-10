@@ -115,7 +115,7 @@ def luu(s: Session, nd: NguoiDangDung, d: dict, l: LuatNhac | None = None) -> Lu
     if not 1 <= so_ngay <= 3650:
         raise HTTPException(400, "Số ngày từ 1 tới 3650.")
     dkien = d.get("dieu_kien") or "khong_lien_he"
-    if dkien not in DIEU_KIEN:
+    if not isinstance(dkien, str) or dkien not in DIEU_KIEN:  # 10/12/2026: gửi mảng / đối tượng -> trước đây lỗi 500
         raise HTTPException(400, "Loại điều kiện không hợp lệ.")
     if not 1 <= han <= 24 * 365:
         raise HTTPException(400, "Hạn công việc từ 1 giờ tới 1 năm.")
@@ -124,7 +124,7 @@ def luu(s: Session, nd: NguoiDangDung, d: dict, l: LuatNhac | None = None) -> Lu
         raise HTTPException(400, "Chưa nhập tên công việc.")
     noi_dung = kiem_mau(d.get("noi_dung"), "Nội dung", 5000)
     giao = d.get("giao_cho") or "phu_trach"
-    if giao not in GIAO:
+    if not isinstance(giao, str) or giao not in GIAO:  # 10/12/2026: như trên
         raise HTTPException(400, "Cách giao việc không hợp lệ.")
     nguoi = CV._dang_lam(s, ct, d.get("nguoi_id")) if giao == "nguoi" else None
     muc_do = d.get("muc_do") or "trung_binh"

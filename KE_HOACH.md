@@ -400,6 +400,15 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - Mã: `app/dang_ky.py`, bảng `YeuCauDangKy` (tự tạo), 5 đường dẫn `/api/dang-ky...`, `static/app.js`. Test `tests/test_dang_ky_10_12.py` (39 kiểm tra) +
     thử giao diện Edge máy tính + điện thoại `tests/thu_giao_dien_dang_ky.py` (ảnh ở `tai_lieu/anh/kiem_thu/dang_ky/`). Thử giao diện bắt được 2 lỗi và đã sửa:
     bấm "Về trang đăng nhập" từ trang đăng ký không hiện gì; danh sách chức vụ trong hộp Duyệt bị rỗng.
+- [x] **10/12/2026 bản 0.8.2 — Kiểm thử vòng 2 (Duy: "cứ tìm hết lỗi đi rồi sửa xong đẩy 1 thể")**. Kiểm: báo giá, luật thu hồi, luật nhắc, đăng ký mới, tranh nhau trên PostgreSQL.
+  - **Chia cơ hội đồng thời (lỗi thật, nặng nhất vòng này):** chiến dịch "chia đều", 8 cơ hội tạo cùng lúc → cả 8 dồn cho 1 người; "chia theo lượt" → 1 người nhận 3, người khác 1. Nay khoá dòng chiến dịch
+    trong lúc chọn người (`app/chia.py`, `FOR NO KEY UPDATE` — dùng khoá thường sẽ chết khoá với khoá ngoại). Thử lại: mỗi người đúng 2.
+  - **Đăng ký (lỗi của chính em, sửa ngay):** người ở địa chỉ khác gửi lại cùng tên đang chờ duyệt thì GHI ĐÈ cả mật khẩu → kẻ lạ chiếm tên của người thật. Nay chỉ ghi đè từ đúng địa chỉ cũ.
+    Hai Quản trị bấm Duyệt cùng lúc → lỗi 500 ở người thứ hai; nay khoá yêu cầu, chỉ 1 người thắng.
+  - **Lỗi 500 → 400:** `thu_ve` (luật thu hồi), `dieu_kien` / `giao_cho` (luật nhắc), `co_hoi_id` / `chien_dich_id` (báo giá) khi gửi mảng / đối tượng. Thêm lưới an toàn chung cho TypeError dạng "int() argument" / "unhashable".
+  - Báo giá: bấm Duyệt đồng thời khoá dòng (đỡ nhật ký lặp). Tạo đơn từ cùng 1 báo giá cùng lúc: thử 6 người → chỉ 1 đơn (đã đạt sẵn).
+  - 2 test cũ hỏng vì ngày giờ cố định (`test_cong_viec_luot2g`, `test_co_hoi_luot3e`) đã sửa: đóng băng đồng hồ / hạn việc luôn ở tương lai.
+  - Test: `tests/kiem_thu/t13_bao_gia_luat_dang_ky.py` (1.326 yêu cầu lạ, 0 lỗi 500), `t14_tranh_nhau_pg.py` (PostgreSQL, 9 kiểm tra), thêm vào `test_dang_ky_10_12.py` + `test_sua_loi_kiem_thu_10_12b.py`.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

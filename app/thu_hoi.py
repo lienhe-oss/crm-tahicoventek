@@ -135,7 +135,7 @@ def luu(s: Session, nd: NguoiDangDung, body) -> dict:
         if nhac and thu_hoi and nhac >= thu_hoi:
             raise HTTPException(400, f"'{g.ten}': thời gian nhắc phải ngắn hơn thời gian thu hồi.")
         thu_ve = x.get("thu_ve") or "cho_chia"
-        if thu_ve not in THU_VE:
+        if not isinstance(thu_ve, str) or thu_ve not in THU_VE:  # 10/12/2026: gửi mảng / đối tượng -> trước đây lỗi 500
             raise HTTPException(400, f"'{g.ten}': nơi thu về không hợp lệ.")
         nhan = None
         if thu_ve == "nguoi":

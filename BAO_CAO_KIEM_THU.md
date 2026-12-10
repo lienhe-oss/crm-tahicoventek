@@ -196,6 +196,15 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Trình duyệt khác Edge (Chrome, Safari iPhone):** chỉ chạy Edge / Playwright.
 - **Múi giờ, ngày cuối tháng / năm:** đã kiểm các hàm chung (`khoang_ngay`, `_luc_utc`) và không thấy lỗi, nhưng chưa phát lại báo cáo qua mốc 00:00 giờ Việt Nam.
 
+## VÒNG 2 (10/12/2026, sau khi sửa đợt 1 và thêm tính năng Đăng ký)
+Đã thử thêm: báo giá (mọi trường thật + dòng sản phẩm), luật thu hồi, luật nhắc, tính năng Đăng ký mới, tranh nhau trên PostgreSQL (chia cơ hội, duyệt đăng ký, báo giá → đơn), công việc / cơ hội (t11 làm lại). Bốn lỗi mới, **cả bốn đã sửa**:
+- **KT-18 (Cao) Chia cơ hội đồng thời bị dồn:** chia đều — 8 cơ hội tạo cùng lúc cả 8 về 1 người; chia theo lượt — 1 người nhận 3, người khác 1. Chỉ xảy ra trên PostgreSQL khi nhiều người cùng thêm cơ hội. ĐÃ SỬA (khoá dòng chiến dịch).
+- **KT-19 (Cao) Đăng ký: ghi đè yêu cầu đang chờ → chiếm tên:** lỗi do chính tính năng mới. ĐÃ SỬA (chỉ ghi đè từ đúng địa chỉ cũ).
+- **KT-20 (Vừa) Hai Quản trị Duyệt cùng 1 yêu cầu → lỗi 500 người thứ hai.** ĐÃ SỬA.
+- **KT-21 (Nhẹ) Lỗi 500 khi gửi mảng / đối tượng vào ô chữ:** thu_ve, dieu_kien, giao_cho, co_hoi_id, chien_dich_id. ĐÃ SỬA (+ lưới an toàn chung).
+Không phải lỗi (kịch bản ban đầu hiểu sai): doanh thu cơ hội 1000,5 được làm tròn; nhân viên không thấy cơ hội của người khác nên báo 404 khi bấm Nhận.
+**Vẫn chưa thử:** máy chủ thật / Cloudflare Access, tổng đài, phần mềm cũ, dữ liệu thật hoặc số lượng lớn, trình duyệt ngoài Edge. Không có chức năng "mẫu in" trong mã nên không có gì để thử. Thời gian chờ nhận cơ hội (cho_giay) có thể bị qua mặt nếu 1 người bấm nhận 2 cơ hội cùng đúng lúc — ảnh hưởng nhỏ, chưa sửa.
+
 ## CÂU HỎI GOM LẠI CHO DUY
 1. **Tài khoản dùng chung 2 công ty (KT-01):** có cần 1 người có mặt ở cả VENTEK lẫn TAHICO không? Nếu không → chặn hẳn, mỗi công ty tài khoản riêng (đơn giản, an toàn nhất).
 2. **Nhóm "Chỉ xem" (KT-16):** có được ghi chú / bình luận không, hay phải thật sự chỉ đọc?

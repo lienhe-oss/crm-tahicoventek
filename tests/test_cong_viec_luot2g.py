@@ -121,6 +121,10 @@ def main():
         vs[0].bat_dau = datetime(2026, 1, 5, 1, 30, tzinfo=timezone.utc)
         vs[0].ket_thuc = datetime(2026, 1, 5, 3, 0, tzinfo=timezone.utc)
         vs[1].trang_thai = "dang_lam"
+    # 10/12/2026: lịch cố định 07/12 -> 31/12 nên "việc chưa tới" đổi theo ngày chạy test; đóng băng đồng hồ ở 06/12 (ngày viết test) cho kết quả luôn như nhau
+    import app.di_tuyen as _DT
+    from datetime import datetime as _dt, timezone as _tz
+    _DT.bay_gio = lambda: _dt(2026, 12, 6, 3, 0, tzinfo=_tz.utc)
     r = nv1.post(f"/api/di-tuyen/{lid}/huy")
     kiem(r.status_code == 200 and r.json()["so_huy"] == 14, "huỷ: 14 việc chưa tới + chưa làm chuyển Huỷ (giữ việc đã qua, việc đang làm)")
     x = nv1.get(f"/api/di-tuyen/{lid}").json()

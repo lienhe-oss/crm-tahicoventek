@@ -129,5 +129,16 @@ from datetime import datetime  # noqa: E402
 cho = {h: trang_chu._chao(datetime(2026, 12, 10, h, 10)) for h in (0, 2, 3, 4, 10, 11, 13, 14, 17, 18, 23)}
 kiem(all(cho[h] == "Chào buổi tối" for h in (0, 2, 3, 18, 23)) and cho[4] == cho[10] == "Chào buổi sáng" and cho[11] == cho[13] == "Chào buổi trưa"
      and cho[14] == cho[17] == "Chào buổi chiều", "0–4h tối · 4–11h sáng · 11–14h trưa · 14–18h chiều · 18h+ tối", f"{cho}")
+print("== Vòng 2: gửi mảng / đối tượng vào ô chữ -> 400 (trước đây 500)")
+LA = [[1, "x"], {"a": 1}, [], [{}]]
+gd = qt.get("/api/thu-hoi").json()["luat"][0]["giai_doan_id"]
+BG = {"khach_id": K, "dong": [], "ngay_tao": "2026-12-10"}
+for j in LA:
+    if j:  # [] = để trống = mặc định "chờ chia lại" (đúng ý)
+        kiem(qt.put("/api/thu-hoi", json={"luat": [{"giai_doan_id": gd, "bat": True, "thu_hoi_phut": 60, "thu_ve": j}]}).status_code == 400, f"luật thu hồi: thu_ve={j!r} -> 400")
+    kiem(qt.post("/api/luat-nhac", json={"ten": "L", "dieu_kien": j, "so_ngay": 5, "ten_viec": "x"}).status_code == 400, f"luật nhắc: dieu_kien={j!r} -> 400")
+    kiem(qt.post("/api/luat-nhac", json={"ten": "L", "giao_cho": j, "so_ngay": 5, "ten_viec": "x"}).status_code == 400, f"luật nhắc: giao_cho={j!r} -> 400")
+    kiem(qt.post("/api/bao-gia", json=dict(BG, co_hoi_id=j)).status_code == 400, f"báo giá: co_hoi_id={j!r} -> 400")
+    kiem(qt.post("/api/bao-gia", json=dict(BG, chien_dich_id=j)).status_code == 400, f"báo giá: chien_dich_id={j!r} -> 400")
 tong_ket()
 sys.exit(1 if any(not ok for ok, _ in KET_QUA) else 0)

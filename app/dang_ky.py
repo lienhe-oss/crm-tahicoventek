@@ -64,6 +64,10 @@ def gui(s: Session, ip: str, d: dict) -> dict:
     cu = next((x for x in cho if x.ten_dang_nhap == ten_dn), None)
     if cu is None and len(cho) >= TOI_DA_CHO:
         return ra  # kẻ phá làm đầy danh sách chờ: bỏ qua yêu cầu mới (Quản trị dọn bớt sẽ nhận lại)
+    if cu is not None and (cu.ip or "") != ip[:64]:
+        # 10/12/2026 (vòng kiểm thử 2): tên đang chờ duyệt thì người ở địa chỉ khác KHÔNG ghi đè được (nếu không, kẻ lạ gửi lại cùng tên + mật khẩu của họ
+        # -> Quản trị duyệt nhầm, tài khoản mang tên người thật nhưng mật khẩu của kẻ lạ). Gõ sai muốn sửa: gửi lại từ đúng máy cũ, hoặc nhờ Quản trị từ chối.
+        return ra
     y = cu or YeuCauDangKy(cong_ty_id=ct.id, ten_dang_nhap=ten_dn)
     y.ho_dem, y.ten, y.gioi_tinh = ho_dem, ten, gt
     y.email, y.di_dong = CD._chuoi(d.get("email"), 200), CD._sdt_nhe(d.get("di_dong"))
@@ -87,6 +91,8 @@ def danh_sach(s: Session, nd: NguoiDangDung) -> list[dict]:
 def _lay(s: Session, nd: NguoiDangDung, yid: int) -> YeuCauDangKy:
     nd.can("quan_ly_nguoi_dung", Q.TH, "Nhóm quyền của bạn không được duyệt đăng ký.")
     y = s.get(YeuCauDangKy, yid)
+    if y:
+        s.refresh(y, with_for_update=True)  # 10/12/2026: 2 Quản trị bấm Duyệt cùng lúc -> chỉ 1 người thắng (trước đây người thứ 2 gặp lỗi 500)
     if not y or y.cong_ty_id != nd.cong_ty_id or y.trang_thai != "cho":
         raise HTTPException(404, "Không tìm thấy yêu cầu (đã được xử lý?).")
     return y

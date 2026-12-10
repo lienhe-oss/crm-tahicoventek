@@ -91,6 +91,16 @@ async def _loi_gia_tri(request: Request, exc: ValueError):
     return JSONResponse({"detail": "Lỗi máy chủ."}, status_code=500)
 
 
+@app.exception_handler(TypeError)
+async def _loi_kieu_du_lieu(request: Request, exc: TypeError):
+    """Lưới an toàn 10/12/2026: gửi mảng / đối tượng vào ô đáng lẽ là số / chữ (int([]), "x" in [..] ...) -> 400. TypeError khác = lỗi code thật: vẫn 500."""
+    m = str(exc)
+    if "int() argument must be" in m or "float() argument must be" in m or "unhashable type" in m:
+        return JSONResponse({"detail": "Giá trị gửi lên sai dạng (cần số hoặc chữ)."}, status_code=400)
+    logging.getLogger("crm").exception("Lỗi kiểu %s %s", request.method, request.url.path)
+    return JSONResponse({"detail": "Lỗi máy chủ."}, status_code=500)
+
+
 @app.exception_handler(DataError)
 @app.exception_handler(OverflowError)
 async def _loi_du_lieu_sai(request: Request, exc: Exception):
