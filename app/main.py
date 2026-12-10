@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from . import bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_cao_khac as BCX, trang_chu as TC, thong_bao as TB, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT, cong_noi as CN
+from . import dang_ky as DK, bao_cao as BC, bao_cao_khach as BCK, bao_cao_nv as BCN, bao_cao_khac as BCX, trang_chu as TC, thong_bao as TB, bao_mat, cai_dat, chia, chien_dich as CD, co_hoi as CH, co_hoi_hl as CHL, config, cong_viec as CV, cong_viec_ct as CVT, cong_viec_ds as CVD, db, du_an as DA, quy_trinh as QT, di_tuyen as DT, luat_nhac as LN, excel_khach as XL, san_pham as SP, don_hang as DH, thanh_toan as TTOAN, bao_gia as BGIA, phap_nhan as PN, hang_loat as HL, hanh_trinh, khach, loc_khach, mac_dinh, thu_hoi, tu_them as TT, cong_noi as CN
 from . import quyen as Q
 from .models import KENH, CongTy, KhachHang, NguoiDung, NguoiLienQuan, NhatKy, NhomQuyen, ThanhVien, bay_gio
 
@@ -152,6 +152,32 @@ def dang_nhap(request: Request, response: Response, body: dict = Body(...), s: S
                         max_age=config.PHIEN_GIO * 3600, path="/")
     khach.ghi_nhat_ky(s, None, "nguoi_dung", n.id, "dang_nhap", cong_ty_id=tv.cong_ty_id if tv else None)
     return {"ok": True}
+
+
+# ---- 10/12/2026: tự đăng ký (không cần đăng nhập) + Quản trị duyệt
+@app.get("/api/dang-ky/cong-ty")
+def dk_cong_ty(s: Session = Depends(phien_db, scope="function")):
+    return DK.cong_ty_cho_chon(s)
+
+
+@app.post("/api/dang-ky")
+def dk_gui(request: Request, body: dict = Body(...), s: Session = Depends(phien_db, scope="function")):
+    return DK.gui(s, bao_mat.ip_khach(request), body)
+
+
+@app.get("/api/dang-ky")
+def dk_ds(nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DK.danh_sach(s, nd)
+
+
+@app.post("/api/dang-ky/{yid}/duyet")
+def dk_duyet(yid: int, body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DK.duyet(s, nd, yid, body)
+
+
+@app.post("/api/dang-ky/{yid}/tu-choi")
+def dk_tu_choi(yid: int, body: dict = Body(default={}), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
+    return DK.tu_choi(s, nd, yid, body)
 
 
 @app.post("/api/dang-xuat")

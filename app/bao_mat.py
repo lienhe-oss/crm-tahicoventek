@@ -106,6 +106,26 @@ def noi_ghi_sai(ip: str):
     _noi_sai.setdefault(ip, []).append(time.time())
 
 
+# 10/12/2026: giới hạn gửi đăng ký — 5 lần / giờ / địa chỉ
+_dk: dict[str, list[float]] = {}
+DK_TOI_DA, DK_GIAY = 5, 3600
+
+
+def dk_bi_khoa(ip: str) -> bool:
+    gan = [t for t in _dk.get(ip, []) if time.time() - t < DK_GIAY]
+    if gan:
+        _dk[ip] = gan
+    else:
+        _dk.pop(ip, None)
+    return len(gan) >= DK_TOI_DA
+
+
+def dk_ghi(ip: str):
+    if len(_dk) > TRAN_MUC:
+        _dk.clear()
+    _dk.setdefault(ip, []).append(time.time())
+
+
 def ip_khach(request: Request) -> str:
     """Địa chỉ người dùng thật. Máy chủ chỉ nghe 127.0.0.1 sau Cloudflare Tunnel -> khi kết nối đến từ chính máy thì tin tiêu đề của Cloudflare."""
     ip = request.client.host if request.client else ""

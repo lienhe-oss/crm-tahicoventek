@@ -17,5 +17,7 @@ PHIEN_GIO = int(os.environ.get("CRM_PHIEN_GIO", "12"))
 # Cookie chỉ gửi qua https khi chạy sau Cloudflare (máy chủ đặt CRM_HTTPS=1).
 COOKIE_HTTPS = os.environ.get("CRM_HTTPS", "0") == "1"
 TEN_COOKIE = "crm_phien"
+# 10/12/2026: tự đăng ký ở trang đăng nhập (chờ Quản trị duyệt). CRM_DANG_KY=0 để tắt hẳn.
+DANG_KY_BAT = os.environ.get("CRM_DANG_KY", "1") != "0"
 
 VERSION = (GOC / "VERSION").read_text(encoding="utf-8").strip() if (GOC / "VERSION").exists() else "0.0.0"

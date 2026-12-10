@@ -1098,3 +1098,26 @@ class NhanNoi(Base):
     khach_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     tom_tat: Mapped[str] = mapped_column(String(500), default="")
     du_lieu: Mapped[dict] = mapped_column(JSON, default=dict)
+
+
+class YeuCauDangKy(Base):
+    """Yêu cầu tự đăng ký tài khoản ở trang đăng nhập (10/12/2026, Duy: "làm phần đăng ký, chọn TAHICO hay VENTEK").
+
+    CHƯA phải tài khoản: người đăng ký không đăng nhập được và không thấy dữ liệu nào cho tới khi Quản trị công ty đó duyệt
+    (chọn nhóm quyền + phòng ban). mat_khau lưu bản băm, xoá khi đã xử lý."""
+    __tablename__ = "yeu_cau_dang_ky"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cong_ty_id: Mapped[int] = mapped_column(ForeignKey("cong_ty.id"), index=True)
+    ten_dang_nhap: Mapped[str] = mapped_column(String(80))
+    ho_dem: Mapped[str] = mapped_column(String(150), default="")
+    ten: Mapped[str] = mapped_column(String(60), default="")
+    gioi_tinh: Mapped[str | None] = mapped_column(String(10), default="", nullable=True)
+    email: Mapped[str | None] = mapped_column(String(200), default="", nullable=True)
+    di_dong: Mapped[str | None] = mapped_column(String(20), default="", nullable=True)
+    mat_khau: Mapped[str] = mapped_column(String(300), default="")  # đã băm (scrypt)
+    ghi_chu: Mapped[str | None] = mapped_column(String(300), default="", nullable=True)  # người đăng ký: "em ở phòng ... " / lý do từ chối
+    ip: Mapped[str | None] = mapped_column(String(64), default="", nullable=True)
+    tao_luc: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=bay_gio)
+    trang_thai: Mapped[str] = mapped_column(String(10), default="cho", index=True)  # cho / da_duyet / tu_choi
+    xu_ly_boi_id: Mapped[int | None] = mapped_column(ForeignKey("nguoi_dung.id"), nullable=True)
+    xu_ly_luc: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

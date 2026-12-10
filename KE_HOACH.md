@@ -390,6 +390,16 @@ Thiết kế: `D:\9router + 2ndbrain\_crm\THIET_KE_CRM_V0.md`. Khảo sát Getfl
   - **Sót, không cố ý → sửa:** KT-03 (đổi / đặt lại mật khẩu đá phiên khác), KT-04 (tên giả cũng băm), KT-05, KT-06 (Secure theo X-Forwarded-Proto), KT-08 (500 → 400: `app/main.py` 3 bộ xử lý + vá `khach.py`, `cong_viec.py`, `chien_dich.py`, `san_pham.py`), KT-09 (độ dài khách theo cột CSDL, ghi chú ≤ 20.000), KT-10 (zip bomb: `excel_khach._doc_tep`), KT-11 (`app/excel_an_toan.py` dùng cho xuất sản phẩm + báo cáo), KT-12 (thêm đuôi macro / mã), KT-13 (giới hạn đoán mã cổng nối), KT-14 (lời chào), KT-15 (chữ "phần mềm cũ").
   - Địa chỉ người dùng nay lấy từ tiêu đề Cloudflare khi kết nối đến từ chính máy chủ (`bao_mat.ip_khach`) — cột "IP cuối" ở bảng người dùng cũng đúng địa chỉ thật.
   - Test mới `tests/test_sua_loi_kiem_thu_10_12b.py` (40 kiểm tra). Mã nguồn đã đưa lên GitHub riêng tư `lienhe-oss/crm-tahicoventek` (chỉ mã, không dữ liệu).
+- [x] **10/12/2026 bản 0.8.1 — Đăng ký tài khoản ở trang đăng nhập, chờ Quản trị duyệt** (Duy: "làm cái phần đăng ký được không, chọn tahico hay ventek";
+  Duy chọn cách "chờ Quản trị duyệt").
+  - Trang đăng nhập có dòng "Chưa có tài khoản? Đăng ký" → chọn công ty (VENTEK / TAHICO), điền tên đăng nhập, họ tên, mật khẩu → gửi. Người gửi
+    CHƯA vào được và chưa thấy dữ liệu nào; Quản trị công ty đã chọn thấy khung "Yêu cầu đăng ký chờ duyệt" ở Cài đặt → Người dùng, bấm Duyệt (chọn
+    phòng ban, chức vụ, nhóm quyền) hoặc Từ chối. Duyệt = mới tạo tài khoản thật. Quản trị không cấp được nhóm quyền cao hơn mình.
+  - Rút bài học từ KT-01 / KT-04: trả lời giống hệt nhau dù tên đăng nhập đã có hay chưa (không dò được tên), không nối vào tài khoản có sẵn, tối đa 5 yêu cầu / giờ / địa chỉ,
+    tối đa 200 yêu cầu chờ / công ty. Tắt hẳn bằng biến `CRM_DANG_KY=0`. Trang vẫn nằm sau Cloudflare Access trên máy chủ.
+  - Mã: `app/dang_ky.py`, bảng `YeuCauDangKy` (tự tạo), 5 đường dẫn `/api/dang-ky...`, `static/app.js`. Test `tests/test_dang_ky_10_12.py` (39 kiểm tra) +
+    thử giao diện Edge máy tính + điện thoại `tests/thu_giao_dien_dang_ky.py` (ảnh ở `tai_lieu/anh/kiem_thu/dang_ky/`). Thử giao diện bắt được 2 lỗi và đã sửa:
+    bấm "Về trang đăng nhập" từ trang đăng ký không hiện gì; danh sách chức vụ trong hộp Duyệt bị rỗng.
 
 ### Đề xuất thứ tự phần còn lại Đợt 1 (02/12, CHƯA code — chờ Duy duyệt; nên chờ cả biên bản anh Tuấn)
 Ước công sức = số ngày làm (Duy + Claude), thô; thật thường ×1,5.

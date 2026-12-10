@@ -178,17 +178,56 @@ async function menuNguoi() {
 // ---------------------------------------------------------------- đăng nhập
 function trangDangNhap() {
   // 05/12/2026: đang hiện khung đăng nhập thì không vẽ lại (vẽ lại làm mất chữ người dùng đang gõ — bắt được khi thử Edge).
-  if (document.querySelector("#app .dang-nhap")) return;
+  if (document.querySelector("#app .dang-nhap:not(.dang-ky)")) return;  // 10/12/2026: trang đăng ký cũng mang lớp dang-nhap -> từ đó bấm "Về trang đăng nhập" không hiện gì
   const ten = h("input", { autocomplete: "username", required: true }), mk = h("input", { type: "password", autocomplete: "current-password", required: true });
-  const loi = h("div", { class: "loi-o" });
+  const loi = h("div", { class: "loi-o" }), lienDangKy = h("div", { style: "text-align:center" });
   document.getElementById("app").replaceChildren(h("div", { class: "dang-nhap" }, h("div", { class: "giao-dien-dn" }, nutGiaoDien()),
     h("form", { class: "the", onsubmit: async (e) => {
       e.preventDefault(); loi.textContent = "";
       try { await api("POST", "/api/dang-nhap", { ten_dang_nhap: ten.value, mat_khau: mk.value }); await napToi(); dieuHuong("#/khach"); chay(); }
       catch (er) { loi.textContent = er.message; }
     } }, h("h1", {}, "Đăng nhập CRM"), h("label", { class: "o-form" }, "Tên đăng nhập", ten), h("label", { class: "o-form" }, "Mật khẩu", mk), loi,
-      h("button", { class: "nut chinh", type: "submit" }, "Đăng nhập"))));
+      h("button", { class: "nut chinh", type: "submit" }, "Đăng nhập"), lienDangKy)));
   ten.focus();
+  // 10/12/2026: link "Đăng ký" chỉ hiện khi máy chủ bật tính năng đăng ký
+  api("GET", "/api/dang-ky/cong-ty").then((r) => { if (r.bat) lienDangKy.replaceChildren(h("span", { class: "nho" }, "Chưa có tài khoản? "), h("a", { href: "#/dang-ky" }, "Đăng ký")); }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- đăng ký tài khoản (10/12/2026, chờ Quản trị duyệt)
+async function trangDangKy() {
+  if (document.querySelector("#app .dang-ky")) return;
+  let ds;
+  try { ds = await api("GET", "/api/dang-ky/cong-ty"); } catch (_) { ds = { bat: false, cong_ty: [] }; }
+  const khung = (nd) => document.getElementById("app").replaceChildren(h("div", { class: "dang-nhap dang-ky" }, h("div", { class: "giao-dien-dn" }, nutGiaoDien()), nd));
+  if (!ds.bat) return khung(h("div", { class: "the", style: "padding:24px;max-width:360px" }, h("h1", {}, "Đăng ký"), h("p", {}, "Hiện chưa mở đăng ký. Nhờ Quản trị tạo tài khoản cho bạn."), h("a", { href: "#/dang-nhap" }, "← Về trang đăng nhập")));
+  const o = {
+    cong_ty_id: h("select", { required: true }, h("option", { value: "" }, "— Chọn công ty —"), ds.cong_ty.map((c) => h("option", { value: c.id }, c.ten))),
+    ten_dang_nhap: h("input", { autocomplete: "username", required: true, placeholder: "chữ thường không dấu, vd: nguyenvana" }),
+    ho_dem: h("input", { required: true, placeholder: "vd: Nguyễn Văn" }), ten: h("input", { required: true, placeholder: "vd: A" }),
+    gioi_tinh: h("select", {}, h("option", { value: "" }, "— Chọn —"), Object.entries(GIOI_TINH).map(([v, t]) => h("option", { value: v }, t))),
+    email: h("input", { type: "email", autocomplete: "email" }), di_dong: h("input", { inputmode: "tel", autocomplete: "tel" }),
+    mat_khau: h("input", { type: "password", autocomplete: "new-password", required: true, placeholder: "Ít nhất 8 ký tự" }),
+    nhap_lai_mat_khau: h("input", { type: "password", autocomplete: "new-password", required: true }),
+    ghi_chu: h("input", { maxlength: 300, placeholder: "vd: Em làm phòng kinh doanh, báo anh Nam" }),
+  };
+  const loi = h("div", { class: "loi-o" });
+  const nhan = (t, e, bb) => h("label", { class: "o-form" }, h("span", { class: bb ? "bat-buoc" : "" }, t), e);
+  khung(h("form", { class: "the", style: "width:min(420px,100%)", onsubmit: async (e) => {
+    e.preventDefault(); loi.textContent = "";
+    if (o.mat_khau.value !== o.nhap_lai_mat_khau.value) { loi.textContent = "Nhập lại mật khẩu không khớp."; return; }
+    const d = {}; for (const [f, el] of Object.entries(o)) d[f] = f === "cong_ty_id" ? (el.value ? +el.value : null) : el.value;
+    try {
+      const r = await api("POST", "/api/dang-ky", d);
+      khung(h("div", { class: "the", style: "padding:24px;max-width:420px;display:grid;gap:12px" }, h("h1", {}, "Đã gửi yêu cầu"), h("p", { style: "margin:0" }, r.thong_diep),
+        h("a", { href: "#/dang-nhap" }, "← Về trang đăng nhập")));
+    } catch (er) { loi.textContent = er.message; }
+  } }, h("h1", {}, "Đăng ký tài khoản"),
+    h("p", { class: "nho", style: "margin:0" }, "Sau khi gửi, Quản trị công ty bạn chọn sẽ duyệt. Chưa duyệt thì chưa đăng nhập được."),
+    nhan("Công ty", o.cong_ty_id, true), nhan("Tên đăng nhập", o.ten_dang_nhap, true), nhan("Họ đệm", o.ho_dem, true), nhan("Tên", o.ten, true), nhan("Giới tính", o.gioi_tinh),
+    nhan("Email", o.email), nhan("Di động", o.di_dong), nhan("Mật khẩu", o.mat_khau, true), nhan("Nhập lại mật khẩu", o.nhap_lai_mat_khau, true),
+    nhan("Ghi chú cho Quản trị (không bắt buộc)", o.ghi_chu), loi, h("button", { class: "nut chinh", type: "submit" }, "Gửi đăng ký"),
+    h("a", { href: "#/dang-nhap", style: "text-align:center" }, "← Về trang đăng nhập")));
+  o.cong_ty_id.focus();
 }
 
 // ---------------------------------------------------------------- danh sách khách
@@ -2509,11 +2548,51 @@ function caiDatNguoi() {
   sTT.onchange = () => { L.trang_thai = sTT.value; ve(); };
   const tim = h("input", { type: "search", placeholder: "Tìm tên, tên đăng nhập, email…", value: L.q }); tim.oninput = () => { L.q = tim.value; ve(); };
   ve();
-  return [h("div", { class: "thanh-loc" }, tim, sPhong, sTT, h("div", { style: "flex:1" }),
+  return [co("quan_ly_nguoi_dung", "them") ? khungDangKyCho() : null, h("div", { class: "thanh-loc" }, tim, sPhong, sTT, h("div", { style: "flex:1" }),
     co("quan_ly_nguoi_dung", "them") ? h("button", { class: "nut chinh", onclick: () => formNguoi() }, "+ Thêm mới") : null),
   h("div", { class: "the bang-cuon" }, h("table", { class: "bang" }, h("thead", {}, h("tr", {},
     ["#", "Tên đăng nhập", "Họ và tên", "Email", "Phòng ban", "Chức vụ", "Máy lẻ", "Mã tiếp thị liên kết", "Nhóm quyền", "Lần đăng nhập cuối"].map((t) => h("th", {}, t)))), tbody)),
   h("p", { class: "nho" }, "Người đã có tài khoản ở công ty khác: chỉ cần gõ đúng tên đăng nhập + phòng ban / chức vụ / nhóm quyền, giữ mật khẩu cũ.")];
+}
+
+// 10/12/2026: yêu cầu tự đăng ký chờ duyệt (người lạ điền ở trang đăng nhập; chưa vào được CRM tới khi Quản trị duyệt)
+function khungDangKyCho() {
+  const kh = h("div", { class: "the", style: "display:none;margin-bottom:12px;padding:12px" });
+  const ve = async () => {
+    let ds = [];
+    try { ds = await api("GET", "/api/dang-ky"); } catch (_) { return; }
+    if (!ds.length) { kh.style.display = "none"; return; }
+    kh.style.display = "";
+    kh.replaceChildren(h("b", {}, `Yêu cầu đăng ký chờ duyệt (${ds.length})`),
+      h("div", { class: "nho", style: "margin:4px 0 8px" }, "Những người này tự đăng ký ở trang đăng nhập, chưa vào được CRM. Duyệt = tạo tài khoản với nhóm quyền / phòng ban bạn chọn."),
+      h("div", { class: "bang-cuon" }, h("table", { class: "bang" }, h("tbody", {}, ds.map((y) => h("tr", {},
+        h("td", {}, h("b", {}, y.ho_ten), h("div", { class: "nho" }, y.ten_dang_nhap)), h("td", {}, [y.email, y.di_dong].filter(Boolean).join(" · ") || "—"),
+        h("td", { class: "nho" }, y.ghi_chu || ""), h("td", { class: "nho" }, ngayGio(y.tao_luc)),
+        h("td", {}, h("button", { class: "nut chinh", onclick: () => formDuyetDangKy(y, ve) }, "Duyệt…"), " ",
+          h("button", { class: "nut", onclick: async () => {
+            if (!(await xacNhan(`Từ chối đăng ký của ${y.ho_ten} (${y.ten_dang_nhap})?`))) return;
+            await thu(() => api("POST", `/api/dang-ky/${y.id}/tu-choi`, {})); thongBao("Đã từ chối"); ve();
+          } }, "Từ chối"))))))));
+  };
+  ve();
+  return kh;
+}
+
+async function formDuyetDangKy(y, lamMoi) {
+  const o = { bo_phan_id: chonCay(S.ch.bo_phan, "", "— Chọn phòng ban —"), chuc_vu: h("select"), nhom_quyen_id: chonCay(S.ch.nhom_quyen || [], "", "— Chọn nhóm quyền —"), may_le: h("input") };
+  const veChucVu = () => {
+    const b = timTheoId(S.ch.bo_phan, +o.bo_phan_id.value), ds = [...((b && b.chuc_vu) || [])];
+    o.chuc_vu.replaceChildren(h("option", { value: "" }, ds.length ? "— Chọn chức vụ —" : "Phòng này chưa có chức vụ"), ...ds.map((c) => h("option", { value: c }, c)));  // 10/12/2026: phải trải mảng, không thì chức vụ thành chữ lạ
+  };
+  o.bo_phan_id.onchange = veChucVu; veChucVu();
+  const nhan = (t, e, rong) => h("label", { class: rong ? "rong" : "" }, h("span", { class: t === "Máy lẻ (tổng đài)" ? "" : "bat-buoc" }, t), e);
+  await hop(`Duyệt đăng ký: ${y.ho_ten}`, h("div", { class: "luoi-form" },
+    h("div", { class: "nho rong" }, `Tên đăng nhập: ${y.ten_dang_nhap}` + (y.email ? ` · ${y.email}` : "") + (y.di_dong ? ` · ${y.di_dong}` : "") + (y.ghi_chu ? ` · "${y.ghi_chu}"` : "")),
+    nhan("Phòng ban", o.bo_phan_id), nhan("Chức vụ", o.chuc_vu), nhan("Nhóm quyền", o.nhom_quyen_id, true), nhan("Máy lẻ (tổng đài)", o.may_le)),
+    [{ ten: "Duyệt, tạo tài khoản", lam: async () => {
+      const d = { bo_phan_id: o.bo_phan_id.value ? +o.bo_phan_id.value : null, chuc_vu: o.chuc_vu.value, nhom_quyen_id: o.nhom_quyen_id.value ? +o.nhom_quyen_id.value : null, may_le: o.may_le.value };
+      await thu(() => api("POST", `/api/dang-ky/${y.id}/duyet`, d)); thongBao("Đã duyệt — người này đăng nhập được rồi"); await napCauHinh(); chay();
+    } }]);
 }
 
 async function formNguoi(u) {
@@ -3979,6 +4058,7 @@ async function chayTrang(luot) {
   const p = (location.hash.replace(/^#\/?/, "") || "khach").split("/");
   try {
     if (p[0] === "dang-nhap") return trangDangNhap();
+    if (p[0] === "dang-ky") return await trangDangKy();
     if (!S.toi) { try { await napToi(); } catch (_) { return; } }
     if (luot !== dangChay) return;
     if (!S.toi.cong_ty_id) { document.getElementById("app").replaceChildren(h("div", { class: "trong" }, "Tài khoản chưa được thêm vào công ty nào. Nhờ Quản trị thêm.")); return; }
