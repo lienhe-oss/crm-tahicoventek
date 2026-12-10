@@ -10,7 +10,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from . import quyen as Q
-from .bao_mat import NguoiDangDung, bam_mat_khau, kiem_do_manh
+from .bao_mat import NguoiDangDung, bam_mat_khau, huy_phien_cua, kiem_do_manh
 from . import khach as K
 from .khach import _he_thong, ghi_nhat_ky
 from .models import (DonHang, DonViTinh, HinhThucTT, NguonDon, NhomSanPham, SanPham, ThuongHieu, XuatXu)
@@ -551,6 +551,7 @@ def luu_nguoi_dung(s: Session, nd: NguoiDangDung, du_lieu: dict, nguoi_id: int |
         if "nhap_lai_mat_khau" in du_lieu and du_lieu["nhap_lai_mat_khau"] != du_lieu["mat_khau"]:
             raise HTTPException(400, "Nhập lại mật khẩu không khớp.")
         n.mat_khau = bam_mat_khau(du_lieu["mat_khau"])
+        huy_phien_cua(s, n.id, nd.phien.id if (la_minh and nd.phien) else None)  # KT-03: đặt lại mật khẩu thì đá phiên đang mở
     ghi_nhat_ky(s, nd, "nguoi_dung", n.id, "sua", truoc=truoc,
                 sau={"nhom_quyen_id": tv.nhom_quyen_id, "bo_phan_id": tv.bo_phan_id, "chuc_vu": tv.chuc_vu,
                      "dang_dung": tv.dang_dung, "doi_mat_khau": bool(du_lieu.get("mat_khau"))})

@@ -61,7 +61,7 @@ DONG = [
     ("muc_tieu", "Mục tiêu doanh số", 1, [T, S], "Truy cập = xem mục tiêu; Chỉnh sửa = đặt mục tiêu từng người theo tháng"),
 ]
 O_CUA_DONG = {ma: cot for ma, _, _, cot, _ in DONG}
-# Ô "nặng": tên nhóm có chữ "chỉ xem" mà tích các ô này -> cảnh báo đỏ (lỗi thấy ở Getfly TAHICO, xem bù A1).
+# Ô "nặng": tên nhóm có chữ "chỉ xem" mà tích các ô này -> cảnh báo đỏ (lỗi thấy ở phần mềm cũ của TAHICO, xem bù A1).
 O_GHI = {TH, S, X, D, TT}
 DONG_QUAN_LY = {"quan_ly_phong_ban", "quan_ly_nguoi_dung", "quan_ly_quyen", "cai_dat_crm", "xoa_han_khach",
                 "merge_khach", "chuyen_phu_trach", "download_khach", "import_khach", "loi_nhuan_don", "download_don_hang",
@@ -98,7 +98,7 @@ def canh_bao(ten: str, q: dict) -> str:
         return ""
     ten_dong = {m: t for m, t, *_ in DONG}
     return ("Tên nhóm là \"chỉ xem\" nhưng đang có quyền ghi / quản lý: " + ", ".join(ten_dong[m] for m in nang)
-            + ". Kiểm lại (Getfly TAHICO từng có nhóm \"Chỉ xem\" mà quyền rộng).")
+            + ". Kiểm lại (phần mềm cũ từng có nhóm \"Chỉ xem\" mà quyền rộng).")
 
 
 def _q(*cap) -> dict:
@@ -137,7 +137,7 @@ NHOM_MAC_DINH = [
      _q(("khach_hang", "T Th S"), ("cong_viec", "T Th S"), ("du_an", "T"), ("chien_dich", "T"), ("co_hoi", "T Th S"),
         ("san_pham", "T"), ("bao_gia", "T Th S X"), ("don_hang", "T Th S"),
         ("bao_cao_nhan_vien", "T"), ("bao_cao_cong_viec", "T"), ("bao_cao_telesales", "T"), ("muc_tieu", "T"))),
-    ("Kế toán", None, "Xem tất cả khách (chỉ đọc) như Getfly TAHICO.", False,
+    ("Kế toán", None, "Xem tất cả khách (chỉ đọc) như phần mềm cũ.", False,
      _q(("khach_hang", "T A"), ("bao_cao_khach", "T A"), ("bao_cao_nhan_vien", "T A"), ("bao_cao_san_pham", "T A"), ("download_bao_cao", "T"), ("muc_tieu", "T"), ("cong_viec", "T Th S"), ("du_an", "T"),
         ("chien_dich", "T A"), ("co_hoi", "T A"),
         ("san_pham", "T Th S"), ("download_san_pham", "T"), ("bao_gia", "T A"), ("don_hang", "T S D TT A"), ("download_don_hang", "T"),
@@ -146,10 +146,10 @@ NHOM_MAC_DINH = [
                                                                                 ("san_pham", "T"), ("don_hang", "T A"))),
     ("Kỹ thuật", None, "Xem tất cả khách (chỉ đọc) để đi lắp / sửa.", False, _q(("khach_hang", "T A"), ("cong_viec", "T Th S"), ("du_an", "T"),
                                                                               ("san_pham", "T"), ("don_hang", "T A"))),
-    ("Marketing", None, "Chưa vào khách (Getfly TAHICO: nhóm truyền thông không có quyền khách).", False, _q(("cong_viec", "T Th S"), ("du_an", "T Th S"),
+    ("Marketing", None, "Chưa vào khách (như phần mềm cũ: nhóm truyền thông không có quyền khách).", False, _q(("cong_viec", "T Th S"), ("du_an", "T Th S"),
                                                                                              ("chien_dich", "T Th S X"), ("co_hoi", "T Th S"),
                                                                                              ("san_pham", "T"))),
-    ("Chỉ xem", None, "Chỉ xem, không thêm / sửa / xoá gì.", False, _q(("khach_hang", "T A"), ("cong_viec", "T A"), ("du_an", "T"),
+    ("Chỉ xem", None, "Chỉ xem; được ghi chú / bình luận, không thêm / sửa / xoá dữ liệu khác.", False, _q(("khach_hang", "T A"), ("cong_viec", "T A"), ("du_an", "T"),
                                                                      ("chien_dich", "T A"), ("co_hoi", "T A"),
                                                                      ("san_pham", "T"), ("bao_gia", "T A"), ("don_hang", "T A"))),
 ]

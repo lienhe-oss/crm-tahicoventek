@@ -136,6 +136,8 @@ def _nguoi_trong_cong_ty(s: Session, nguoi_id: int, cong_ty_id: int):
 def kiem_truong_rieng(s: Session, cong_ty_id: int, gia_tri: dict, bat_buoc: bool) -> dict:
     truong = {t.ma: t for t in s.scalars(select(TruongRieng).where(TruongRieng.cong_ty_id == cong_ty_id,
                                                                    TruongRieng.an.is_(False)))}
+    if gia_tri and not isinstance(gia_tri, dict):  # KT-08: số / danh sách làm lỗi 500
+        raise HTTPException(400, "Trường riêng không hợp lệ.")
     ra = {}
     for ma, v in (gia_tri or {}).items():
         t = truong.get(ma)
@@ -268,7 +270,11 @@ def _kiem_o_moi(s: Session, ct: int, d: dict, khach_id: int | None = None):
 def _ds_nguon(s: Session, ct: int, du_lieu: dict) -> list[int] | None:
     """Danh sách nguồn gửi lên (nguon_ids, hoặc nguon_id kiểu cũ). None = không gửi."""
     if "nguon_ids" in du_lieu:
-        ids = [int(x) for x in (du_lieu.get("nguon_ids") or []) if x]
+        goc = du_lieu.get("nguon_ids") or []
+        if not isinstance(goc, list) or any(isinstance(x, bool) or not isinstance(x, (int, str)) or not str(x).strip().lstrip("-").isdigit()
+                                            for x in goc if x):  # KT-08: sai kiểu -> 400 thay vì lỗi 500
+            raise HTTPException(400, "Nguồn khách không hợp lệ.")
+        ids = [int(x) for x in goc if x]
     elif "nguon_id" in du_lieu:
         ids = [int(du_lieu["nguon_id"])] if du_lieu.get("nguon_id") else []
     else:
@@ -300,6 +306,8 @@ def _dat_nguon(s: Session, k: KhachHang, ids: list[int]):
 
 def _chuan_lien_he(s: Session, ds) -> list[dict]:
     ra = []
+    if ds and not isinstance(ds, list):  # KT-08
+        raise HTTPException(400, "Danh sách người liên hệ không hợp lệ.")
     for i, x in enumerate(ds or []):
         if not isinstance(x, dict):
             raise HTTPException(400, "Người liên hệ không hợp lệ.")
@@ -382,10 +390,32 @@ def _kiem_bat_buoc_he_thong(s: Session, k: KhachHang):
 
 
 # ---------------------------------------------------------------- tạo / sửa
+def kiem_kieu_do_dai(d: dict):
+    """10/12/2026 (kiểm thử KT-08, KT-09): ô chữ phải là chữ và không dài quá cột trong CSDL (tên 250, địa chỉ 400, email 200...).
+    Trước đây tên 200.000 ký tự / ghi chú 3 MB được nhận (SQLite không giới hạn; PostgreSQL thì báo lỗi 500), tên = -1 làm lỗi 500."""
+    for f in TRUONG_SUA_DUOC + ("sdt_phu", "phu_trach_id", "giai_doan_id"):
+        v = d.get(f)
+        if v is None or f in ("sdt", "gioi_thieu_khach_id"):
+            continue
+        if f.endswith("_id"):  # mã số: số nguyên (hoặc chữ số), không phải danh sách / từ điển / đúng-sai
+            if isinstance(v, (list, dict, bool)):
+                raise HTTPException(400, f"Ô \"{f}\" không hợp lệ.")
+            continue
+        if not isinstance(v, str):
+            raise HTTPException(400, f"Ô \"{f}\" phải là chữ.")
+        col = KhachHang.__table__.columns.get(f)
+        toi_da = getattr(col.type, "length", None) if col is not None else None
+        if f == "ghi_chu":
+            toi_da = 20000
+        if toi_da and len(v.strip()) > toi_da:
+            raise HTTPException(400, f"Ô \"{f}\" tối đa {toi_da} ký tự (đang {len(v.strip())}).")
+
+
 def tao_khach(s: Session, nd: NguoiDangDung, du_lieu: dict, nhan: str = "") -> KhachHang:
     """nhan: ghi thêm vào dòng trao đổi "Tạo mới khách hàng" (vd " — nhập từ Excel", 06/12/2026 Lượt 1F)."""
     ct = nd.cong_ty_id
     nd.can("khach_hang", Q.TH, "Nhóm quyền của bạn không được thêm khách.")
+    kiem_kieu_do_dai(du_lieu)
     ten = (du_lieu.get("ten") or "").strip()
     if not ten:
         raise HTTPException(400, "Chưa nhập tên khách.")
@@ -456,6 +486,7 @@ def sua_khach(s: Session, nd: NguoiDangDung, k: KhachHang, du_lieu: dict) -> Kha
     can_sua(s, nd, k)
     truoc = _tom_tat_day_du(s, k)
     moi = {f: du_lieu[f] for f in TRUONG_SUA_DUOC if f in du_lieu and f != "nguon_id"}
+    kiem_kieu_do_dai(du_lieu)
     _kiem_o_moi(s, k.cong_ty_id, moi, k.id)
     nguon = _ds_nguon(s, k.cong_ty_id, du_lieu)
     lien_he = _chuan_lien_he(s, du_lieu["lien_he"]) if "lien_he" in du_lieu else None
@@ -584,9 +615,13 @@ def them_trao_doi(s: Session, nd: NguoiDangDung, k: KhachHang, noi_dung: str, lo
     # Ai thấy khách thì ghi trao đổi được (kể cả người liên quan).
     if loai not in ("ghi_chu", "cuoc_goi"):
         raise HTTPException(400, "Loại trao đổi không hợp lệ.")
+    if not isinstance(noi_dung, (str, type(None))):
+        raise HTTPException(400, "Nội dung phải là chữ.")
     noi_dung = (noi_dung or "").strip()
     if not noi_dung:
         raise HTTPException(400, "Nội dung trống.")
+    if len(noi_dung) > 20000:  # KT-09 (khớp giới hạn nội dung việc / cơ hội)
+        raise HTTPException(400, "Nội dung tối đa 20.000 ký tự.")
     # 05/12/2026 Lượt 1C: @nhắc tên — chỉ người trong công ty; thông báo cho người được nhắc làm ở Lượt 5.
     ids = []
     for x in (nhac or [])[:20]:

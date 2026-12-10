@@ -2,7 +2,7 @@
 
 - Mật khẩu băm bằng scrypt (thư viện chuẩn Python, không cần cài thêm).
 - Mã phiên ngẫu nhiên nằm trong cookie HttpOnly; cơ sở dữ liệu chỉ giữ bản băm sha256 (lộ CSDL cũng không dùng được phiên).
-- Chặn đoán mật khẩu: sai 5 lần / 15 phút -> khoá tên đăng nhập đó 15 phút.
+- Chặn đoán mật khẩu: sai 5 lần / 15 phút -> khoá cặp (tên đăng nhập + địa chỉ) đó 15 phút (+ trần rộng theo tên / theo địa chỉ).
 """
 import base64
 import hashlib
@@ -37,28 +37,98 @@ def kiem_mat_khau(mk: str, da_bam: str) -> bool:
         return False
 
 
-def kiem_do_manh(mk: str):
+def kiem_do_manh(mk):
+    if not isinstance(mk, str):  # 10/12/2026 (KT-05): số / danh sách làm máy chủ lỗi 500
+        raise HTTPException(400, "Mật khẩu không hợp lệ.")
     if len(mk) < 8:
         raise HTTPException(400, "Mật khẩu phải có ít nhất 8 ký tự.")
 
 
 # ---- Chặn đoán mật khẩu (giữ trong bộ nhớ; khởi động lại thì xoá — chấp nhận được) ----
+# 10/12/2026 (kiểm thử KT-02): trước chỉ khoá theo TÊN -> ai gõ sai 5 lần tên "qt" là Quản trị bị khoá 15 phút (từ chối dịch vụ), và
+# mỗi tên bịa tạo 1 mục không bao giờ dọn. Nay: 5 lần sai / 15 phút khoá CẶP (tên + địa chỉ) — người khác đoán sai không làm
+# chủ tài khoản bị khoá; kèm 2 trần rộng hơn chống đoán rải nhiều địa chỉ: 30 lần / tên và 30 lần / địa chỉ. Mục cũ được dọn.
 _sai: dict[str, list[float]] = {}
 SAI_TOI_DA, KHOA_GIAY = 5, 15 * 60
+SAI_TOI_DA_TEN, SAI_TOI_DA_IP, TRAN_MUC = 30, 30, 20000
 
 
-def bi_khoa(ten: str) -> bool:
-    gan = [t for t in _sai.get(ten.lower(), []) if time.time() - t < KHOA_GIAY]
-    _sai[ten.lower()] = gan
-    return len(gan) >= SAI_TOI_DA
+def _khoa(ten: str, ip: str) -> tuple[tuple[str, int], ...]:
+    ten = ten.lower()[:200]
+    return ((f"n:{ten}|{ip}", SAI_TOI_DA), (f"t:{ten}", SAI_TOI_DA_TEN), (f"i:{ip}", SAI_TOI_DA_IP))
 
 
-def ghi_sai(ten: str):
-    _sai.setdefault(ten.lower(), []).append(time.time())
+def _gan(khoa: str) -> list[float]:
+    gan = [t for t in _sai.get(khoa, []) if time.time() - t < KHOA_GIAY]
+    if gan:
+        _sai[khoa] = gan
+    else:
+        _sai.pop(khoa, None)
+    return gan
 
 
-def xoa_sai(ten: str):
-    _sai.pop(ten.lower(), None)
+def bi_khoa(ten: str, ip: str = "") -> bool:
+    return any(len(_gan(k)) >= toi_da for k, toi_da in _khoa(ten, ip))
+
+
+def ghi_sai(ten: str, ip: str = ""):
+    if len(_sai) > TRAN_MUC:  # dọn mục hết hạn; vẫn quá nhiều (bị dội tên bịa) thì xoá hết — chỉ mất bộ đếm, không hại ai
+        for k in list(_sai):
+            _gan(k)
+        if len(_sai) > TRAN_MUC:
+            _sai.clear()
+    for k, _ in _khoa(ten, ip):
+        _sai.setdefault(k, []).append(time.time())
+
+
+def xoa_sai(ten: str, ip: str = ""):
+    _sai.pop(_khoa(ten, ip)[0][0], None)
+
+
+# 10/12/2026 (KT-13): cổng nối /api/noi/... không đăng nhập -> đoán sai mã quá 20 lần / 15 phút từ 1 địa chỉ thì tạm từ chối địa chỉ đó
+# (mã đúng của tổng đài / Chatwoot vẫn vào được từ địa chỉ khác; mã đúng không bị tính là sai).
+_noi_sai: dict[str, list[float]] = {}
+NOI_SAI_TOI_DA = 20
+
+
+def noi_bi_khoa(ip: str) -> bool:
+    gan = [t for t in _noi_sai.get(ip, []) if time.time() - t < KHOA_GIAY]
+    if gan:
+        _noi_sai[ip] = gan
+    else:
+        _noi_sai.pop(ip, None)
+    return len(gan) >= NOI_SAI_TOI_DA
+
+
+def noi_ghi_sai(ip: str):
+    if len(_noi_sai) > TRAN_MUC:
+        _noi_sai.clear()
+    _noi_sai.setdefault(ip, []).append(time.time())
+
+
+def ip_khach(request: Request) -> str:
+    """Địa chỉ người dùng thật. Máy chủ chỉ nghe 127.0.0.1 sau Cloudflare Tunnel -> khi kết nối đến từ chính máy thì tin tiêu đề của Cloudflare."""
+    ip = request.client.host if request.client else ""
+    if ip in ("127.0.0.1", "::1", ""):
+        ip = (request.headers.get("cf-connecting-ip") or request.headers.get("x-forwarded-for", "").split(",")[0] or ip).strip()
+    return ip[:64]
+
+
+_GIA: list[str] = []
+
+
+def bam_gia() -> str:
+    """Bản băm giả để tên đăng nhập không có thật cũng tốn thời gian băm như tên có thật (KT-04: không dò được tên qua thời gian trả lời)."""
+    if not _GIA:
+        _GIA.append(bam_mat_khau(secrets.token_urlsafe(12)))
+    return _GIA[0]
+
+
+def huy_phien_cua(s: Session, nguoi_id: int, giu_id: int | None = None):
+    """10/12/2026 (KT-03): đổi / đặt lại mật khẩu thì đá mọi phiên đang mở của người đó (trừ phiên giu_id = chính phiên đang đổi)."""
+    for p in s.scalars(select(PhienDangNhap).where(PhienDangNhap.nguoi_dung_id == nguoi_id)):
+        if p.id != giu_id:
+            s.delete(p)
 
 
 def _bam_phien(ma: str) -> str:

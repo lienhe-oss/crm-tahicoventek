@@ -10,6 +10,7 @@ dòng lỗi, trùng khách cũ, trùng trong tệp) -> nhập thật -> kết qu
 Xuất: quyền "Download khách hàng"; đúng cột đang hiện + bộ lọc đang áp (cùng điều kiện với danh sách); ghi nhật ký ai xuất bao nhiêu dòng.
 """
 import io
+import zipfile
 import re
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
@@ -28,6 +29,8 @@ from .bao_mat import NguoiDangDung
 from .models import GiaiDoan, KhachHang, MoHinhKhach, NguoiDung, NguonKhach, NhomKhach, ThanhVien, TruongRieng
 
 TOI_DA_DONG = 2000
+TOI_DA_GIAI_NEN = 40 * 1024 * 1024  # tổng cỡ các phần trong tệp .xlsx sau khi giải nén
+TOI_DA_DONG_QUET = 50000  # kể cả dòng trống
 TOI_DA_BYTE = 5 * 1024 * 1024
 TOI_DA_COT = 80
 XEM_TRUOC = 20
@@ -170,6 +173,17 @@ def _doc_tep(noi_dung: bytes, ten_tep: str = "") -> tuple[list[str], list[tuple[
         raise HTTPException(400, "Tệp quá 5 MB — chia nhỏ tệp rồi nhập từng phần.")
     if ten_tep and not ten_tep.lower().endswith((".xlsx", ".xlsm")):
         raise HTTPException(400, "Chỉ nhận tệp Excel .xlsx (tệp .xls / .csv: mở bằng Excel rồi Lưu thành .xlsx).")
+    # 10/12/2026 (kiểm thử KT-10): giới hạn 5 MB chỉ tính tệp ĐÃ NÉN — tệp 419 KB giải nén ~134 MB làm máy chủ bận 18–30 giây.
+    # Kiểm tổng cỡ sau giải nén (tệp thật 2000 dòng chỉ vài MB) trước khi đọc.
+    try:
+        with zipfile.ZipFile(io.BytesIO(noi_dung)) as z:
+            ds_tep = z.infolist()
+            if len(ds_tep) > 300 or sum(i.file_size for i in ds_tep) > TOI_DA_GIAI_NEN:
+                raise HTTPException(400, "Tệp Excel quá lớn khi mở ra (hoặc nhiều dòng trống) — lưu lại bằng Excel với đúng dữ liệu cần nhập rồi thử lại.")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(400, "Không đọc được tệp — cần tệp Excel .xlsx (dùng tệp mẫu).")
     try:
         wb = load_workbook(io.BytesIO(noi_dung), read_only=True, data_only=True)
     except Exception:
@@ -183,6 +197,8 @@ def _doc_tep(noi_dung: bytes, ten_tep: str = "") -> tuple[list[str], list[tuple[
         tieu_de = [str(v).strip() if v is not None else "" for v in tieu_de]
         ds = []
         for i, r in enumerate(dong, 2):
+            if i > TOI_DA_DONG_QUET:
+                raise HTTPException(400, "Tệp có quá nhiều dòng trống — xoá bớt dòng trống rồi thử lại.")
             r = list(r or [])
             if not any(v not in (None, "") and str(v).strip() for v in r):
                 continue

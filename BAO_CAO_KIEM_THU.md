@@ -4,7 +4,7 @@ Người kiểm: phiên tester (Claude). Chỉ tìm và báo lỗi, **không s�
 CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm cũ, tổng đài. Test chứng minh nằm ở `tests/kiem_thu/`
 (chạy: `set PYTHONIOENCODING=utf-8` rồi `.venv\Scripts\python tests\kiem_thu\<tên>.py`).
 
-> Trạng thái: **ĐÃ XONG đợt kiểm thử này** (10/12/2026). Tổng cộng **17 lỗi**: 1 Nghiêm trọng · 1 Cao · 5 Vừa · 10 Nhẹ. Xem "Bảng tổng" và "Chưa thử được" ở cuối.
+> Trạng thái: **ĐÃ XONG kiểm thử và ĐÃ SỬA** (10/12/2026). 17 lỗi tìm thấy: 15 đã sửa, KT-16 không phải lỗi (Duy chốt), KT-17 (sao lưu ra ngoài máy) chưa làm. Mục "ĐÃ SỬA" nằm ngay dưới tiêu đề từng lỗi; xem "Bảng tổng" và "Chưa thử được" ở cuối.
 > Mức độ gợi ý sửa trước: KT-01 → KT-07 → KT-02/KT-03 → KT-10 → KT-11.
 
 ---
@@ -23,6 +23,7 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Bằng chứng:** `tests/kiem_thu/t2_cong_ty_quyen_admin.py` mục A (in "đã vào TAHICO với tư cách …: Nhóm Admin").
 
 ### KT-02 — VỪA — Ai cũng khoá được tài khoản Quản trị chỉ bằng đoán sai mật khẩu 5 lần
+- **ĐÃ SỬA 10/12/2026** (phiên trước CỐ Ý khoá theo tên, ghi trong mã "chấp nhận được"; nhưng không tính đến chuyện kẻ lạ khoá được Quản trị). Nay khoá theo cặp (tên + địa chỉ thật, lấy từ Cloudflare) 5 lần / 15 phút, kèm trần rộng 30 lần theo tên và 30 lần theo địa chỉ để vẫn chặn đoán rải; mục cũ được dọn, có trần bộ nhớ. Chưa làm nút "mở khoá" cho Quản trị. Địa chỉ cuối lúc đăng nhập (cột "IP cuối") cũng nay là địa chỉ thật chứ không phải 127.0.0.1.
 - **Chỗ:** `POST /api/dang-nhap` (`app/bao_mat.py`: khoá theo **tên đăng nhập**, không theo máy / địa chỉ).
 - **Cách làm lại:** gọi đăng nhập tên `qt` với mật khẩu sai 5 lần → mật khẩu đúng cũng bị trả 429 trong 15 phút.
 - **Thấy được:** người ngoài (hoặc nhân viên nghịch) làm Quản trị / Giám đốc không vào được suốt giờ làm; lặp lại được mãi. Cloudflare Access ở trước giảm nguy cơ nhưng người trong công ty vẫn làm được.
@@ -31,6 +32,7 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Bằng chứng:** `t1_xac_thuc.py` mục "Sai mật khẩu nhiều lần".
 
 ### KT-03 — VỪA — Đổi mật khẩu / đặt lại mật khẩu không đăng xuất các phiên đang mở
+- **ĐÃ SỬA 10/12/2026:** đổi mật khẩu → đá mọi phiên khác (giữ phiên đang đổi); Quản trị đặt lại mật khẩu cho người khác → đá hết phiên của người đó.
 - **Chỗ:** `POST /api/doi-mat-khau`, `PUT /api/nguoi-dung/{id}` (đổi `mat_khau`), `app/main.py`.
 - **Cách làm lại:** đăng nhập cùng 1 tài khoản ở 2 trình duyệt A, B; ở A đổi mật khẩu → B vẫn dùng bình thường (phiên sống tới 12 giờ).
 - **Thấy được:** nếu mật khẩu / cookie bị lộ (máy dùng chung, nhân viên nghỉ việc đã lưu mật khẩu), đổi mật khẩu **không** đá được kẻ đang vào. Quản trị đặt lại mật khẩu cho người bị nghi lộ cũng không cắt phiên của họ.
@@ -38,18 +40,21 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Bằng chứng:** `t1_xac_thuc.py` mục "Đổi mật khẩu có huỷ phiên cũ không".
 
 ### KT-04 — VỪA — Dò được tên đăng nhập nào có thật qua thời gian trả lời
+- **ĐÃ SỬA 10/12/2026:** tên không có thật cũng băm 1 mật khẩu giả → thời gian trả lời như nhau.
 - **Chỗ:** `POST /api/dang-nhap`.
 - **Thấy được:** tên **có thật** trả lời chậm (~60 ms, vì băm mật khẩu) so với tên **không có** (~6 ms): chênh ~10 lần → liệt kê được nhân viên (kết hợp KT-02 để khoá hàng loạt).
 - **Đúng phải là:** tên không có cũng băm mật khẩu giả để thời gian như nhau.
 - **Bằng chứng:** `t1_xac_thuc.py` mục "Thời gian phản hồi".
 
 ### KT-05 — NHẸ — Đổi mật khẩu bằng giá trị không phải chữ làm máy chủ lỗi 500
+- **ĐÃ SỬA 10/12/2026:** mật khẩu không phải chữ → 400 "Mật khẩu không hợp lệ" (cả đổi mật khẩu lẫn Quản trị đặt mật khẩu).
 - **Chỗ:** `POST /api/doi-mat-khau` (`app/main.py` dòng 170: kiểm bằng `str(...)` nhưng băm bằng giá trị gốc).
 - **Cách làm lại:** gửi `{"mat_khau_cu":"…","mat_khau_moi":12345678}` (số) → `500 Internal Server Error` (trace lỗi trong nhật ký máy chủ).
 - **Đúng phải là:** trả 400 "Mật khẩu không hợp lệ". Tương tự nên rà các chỗ nhận `body: dict` rồi dùng thẳng giá trị.
 - **Bằng chứng:** `t1_xac_thuc.py` dòng cuối.
 
 ### KT-06 — NHẸ (cấu hình) — Cookie đăng nhập chỉ có cờ Secure khi máy chủ đặt `CRM_HTTPS=1`
+- **ĐÃ SỬA 10/12/2026:** cookie có cờ Secure cả khi máy chủ nhận tiêu đề `X-Forwarded-Proto: https` (Cloudflare), không còn chỉ phụ thuộc `CRM_HTTPS=1`. Chạy http trên máy cá nhân vẫn đăng nhập được.
 - **Chỗ:** `app/config.py`. Mặc định **không** có Secure. Script `may_chu/cai.sh` có đặt `CRM_HTTPS 1` nên máy chủ thật ổn; chỉ nhắc: nếu `.env` bị dựng lại mà thiếu dòng này thì cookie đi được qua http. Không phải lỗi hiện tại.
 
 ### KT-07 — CAO — Nhiều người bấm "Thu tiền" cùng lúc → thu thừa (8 phiếu 1.000.000đ trên đơn 1.000.000đ); "Duyệt" cũng chạy nhiều lần
@@ -65,6 +70,7 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Bằng chứng:** `set KT_PG=1` rồi `python tests\kiem_thu\t12_dua_pg.py` (cần PostgreSQL tạm cổng 55432). `t8` mục F (không có Barrier) vẫn đạt vì các lệnh lệch nhau vài ms.
 
 ### KT-08 — NHẸ — Dữ liệu sai kiểu / số quá lớn làm máy chủ báo lỗi 500 (nhiều chỗ)
+- **ĐÃ SỬA 10/12/2026:** số quá lớn / số sai chữ ở tham số → 400 (3 bộ xử lý lỗi dữ liệu chung ở `app/main.py`); sắp xếp sản phẩm lạ → mặc định; xoá giờ kết thúc việc → +1 giờ như lúc tạo; khách (`ten`, ô chữ, `nguon_ids`, `lien_he`, `truong_rieng`, các ô mã số), việc `loai_id`, chiến dịch `cach_chia` sai kiểu → 400. Chạy lại `t6` (8 loại dữ liệu × từng ô × 16 giá trị lạ, đọc + ghi): lỗi 500 lệnh đọc 70 → 0; lệnh ghi 152 → 0. Lưu ý: `t6` chỉ thử các ô trong mẫu của nó, các API / ô khác chưa thử nên vẫn có thể còn chỗ 500 hiếm.
 - **Chỗ:** nhiều API. Chạy `t6_fuzz_500.py`: gửi 1.887 yêu cầu lạ → **152 lỗi 500** ở lệnh ghi (+ **70** lệnh đọc). Ví dụ cụ thể, tự thử lại được:
   - `PUT /api/cong-viec/{id}` với `{"ket_thuc": null}` hoặc `""` → 500 (xoá giờ kết thúc khi sửa việc).
   - `GET /api/san-pham?sap_xep=abc` (bất kỳ giá trị lạ) → 500 (`app/san_pham.py` dòng ~248, tra từ điển bằng `.get()` ra rỗng).
@@ -75,12 +81,14 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Bằng chứng:** `t5_nhap_xuat_xau.py` (mục sắp xếp), `t6_fuzz_500.py` (liệt kê toàn bộ).
 
 ### KT-09 — NHẸ — Không giới hạn độ dài tên khách / ghi chú
+- **ĐÃ SỬA 10/12/2026:** khách: mỗi ô chữ tối đa đúng độ dài cột trong CSDL (tên 250, địa chỉ 400, email 200…), ghi chú / trao đổi tối đa 20.000 ký tự (khớp việc / cơ hội). Mô hình dữ liệu đã khai tên 250 → 200.000 ký tự là sót, không phải chủ đích.
 - **Chỗ:** `POST /api/khach`, ghi chú / trao đổi. Tên khách **200.000 ký tự** và ghi chú **3 MB** đều được nhận (tên việc thì đã giới hạn 255 — đúng; khách thì thiếu).
 - **Thấy được:** 1 nhân viên (hoặc lỗi nhập Excel) làm danh sách khách / xuất Excel / trang chi tiết rất nặng, ảnh hưởng mọi người cùng dùng.
 - **Đúng phải là:** giới hạn như tên việc (ví dụ tên ≤ 255, ghi chú ≤ 20.000 ký tự).
 - **Bằng chứng:** `t5_nhap_xuat_xau.py`.
 
 ### KT-10 — VỪA — Tệp Excel nén cao ("zip bomb") làm máy chủ bận 18–30 giây
+- **ĐÃ SỬA 10/12/2026:** kiểm tổng cỡ sau giải nén (≤ 40 MB, ≤ 300 phần) và số dòng quét (≤ 50.000 kể cả dòng trống) trước khi đọc; zip bomb bị từ chối trong < 5 giây.
 - **Chỗ:** `POST /api/khach/nhap` (Nhập Excel; chỉ Quản trị).
 - **Cách làm lại:** tệp .xlsx nặng 419 KB, giải nén ra ~134 MB → máy chủ xử lý **18 giây** (trên máy thử; ~30 giây ở lần đo khác) rồi mới báo "quá 2000 dòng". Trong lúc đó 1 tiến trình web bị chiếm, ngốn CPU / RAM. Gửi liên tục vài tệp có thể treo cả CRM (máy chủ chạy ít tiến trình).
 - **Thấy được:** chỉ Quản trị có quyền nhập nên rủi ro do tài khoản Quản trị bị chiếm hoặc người dùng tin nhầm tệp lạ; vẫn nên chặn.
@@ -88,40 +96,47 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Bằng chứng:** `t7_tep_nhap_excel_cong_noi.py` mục B. (XXE, zip hỏng, tệp rác đều bị chặn đúng.)
 
 ### KT-11 — VỪA — Xuất Excel Sản phẩm không khử công thức ("CSV / Excel injection")
+- **ĐÃ SỬA 10/12/2026:** xuất sản phẩm và mọi báo cáo Excel dùng chung hàm khử công thức (`app/excel_an_toan.py`), như xuất khách đã làm.
 - **Chỗ:** `GET /api/san-pham/xuat` (`app/san_pham.py`). Xuất khách thì đã khử (`excel_khach.py` dòng ~632) nhưng xuất sản phẩm **thì không**.
 - **Cách làm lại:** người có quyền Sửa sản phẩm đặt tên / mô tả sản phẩm là `=cmd|' /C calc'!A0` hoặc `=HYPERLINK("http://…")`; Kế toán / Quản trị tải Excel sản phẩm → ô A2 là **công thức thật** (Excel hỏi có chạy không, hoặc gửi dữ liệu ra ngoài tuỳ cấu hình).
 - **Đúng phải là:** thêm dấu `'` hoặc khoảng trắng trước mọi ô bắt đầu bằng `= + - @` (như xuất khách).
 - **Bằng chứng:** `t5_nhap_xuat_xau.py` dòng "xuất sản phẩm: không có ô công thức … [('San pham', 'A2', '=cmd')]".
 
 ### KT-12 — NHẸ — Tệp đính kèm công việc nhận cả tệp có macro (.xlsm, .docm) và .jsp
+- **ĐÃ SỬA 10/12/2026:** chặn thêm .xlsm .xlsb .docm .pptm … .jsp .asp .chm …; chặn cả `a.exe::$DATA` và `a.exe.`. Giữ .pdf .xlsx .docx như cũ.
 - **Chỗ:** `POST /api/cong-viec/{id}/tep` (`app/cong_viec_ct.py`: danh sách cấm `DUOI_CAM`). `.exe`, `.html`, `.svg` bị chặn đúng; nhưng `a.xlsm`, `a.docm`, `a.jsp` được nhận, và `a.exe::$DATA` lọt qua (tên lưu thành `a.exe_$DATA`).
 - **Thấy được:** nhân viên có thể gửi tệp Excel / Word chứa macro cho đồng nghiệp ("nhấn Bật nội dung"). Tải về luôn là `attachment` + `octet-stream`, nên trình duyệt không chạy được; tên tệp `../../etc/passwd` được rút còn `passwd`, không ghi ra ngoài thư mục dữ liệu (đã kiểm).
 - **Đúng phải là:** thêm `xlsm, xlsb, docm, pptm, jsp, jar, ps1, vbs, js, ...` vào danh sách cấm hoặc đổi sang danh sách cho phép.
 - **Bằng chứng:** `t7_tep_nhap_excel_cong_noi.py` mục A.
 
 ### KT-13 — NHẸ — Cổng nối tổng đài `/api/noi/…` không giới hạn số lần đoán mã
+- **ĐÃ SỬA 10/12/2026:** quá 20 lần sai mã / 15 phút từ 1 địa chỉ → 429 (mã đúng không bị tính).
 - **Chỗ:** `/api/noi/{mã bí mật}/…` (không cần đăng nhập, không có CSRF).
 - **Thấy được:** 300 lần đoán sai liên tiếp trong 1,9 giây, tất cả trả 404 — không chậm lại, không khoá, không ghi nhật ký. Mã dài ngẫu nhiên thì đoán gần như không ra; chỉ nhắc cho đủ lớp bảo vệ (đặc biệt khi đường này để **Bypass** Cloudflare Access theo hướng dẫn cài).
 - **Đúng phải là:** giới hạn tốc độ theo địa chỉ + ghi nhật ký khi sai mã nhiều; độ dài mã tối thiểu 32 ký tự (chưa kiểm độ dài thực tế).
 - **Bằng chứng:** `t7_tep_nhap_excel_cong_noi.py` mục C. (Các dòng "LỖI /api/noi/../etc" trong lần chạy là **báo nhầm của kịch bản**: đường dẫn lạ bị chặn đúng bằng 403.)
 
 ### KT-14 — NHẸ — Lời chào sai giờ: 0h–4h sáng hiện "Chào buổi trưa"
+- **ĐÃ SỬA 10/12/2026:** 0–4h tối · 4–11h sáng · 11–14h trưa · 14–18h chiều · từ 18h tối.
 - **Chỗ:** Trang chủ (`app/trang_chu.py` hàm `_chao`): `4 ≤ giờ < 11` là sáng, rồi `giờ < 14` là **trưa** → các giờ 0, 1, 2, 3 rơi vào "trưa". Thấy trực tiếp trên ảnh chụp lúc 02:10.
 - **Đúng phải là:** 0–4h là "Chào buổi tối" / "Khuya rồi" (chỉ thông điệp, không ảnh hưởng dữ liệu).
 
 ### KT-15 — NHẸ — Chữ hiển thị cho nhân viên VENTEK có tên "Getfly TAHICO"
+- **ĐÃ SỬA 10/12/2026:** mô tả nhóm quyền mặc định và cảnh báo nay ghi "như phần mềm cũ". Nhóm đã tạo sẵn trong CSDL máy chủ giữ mô tả cũ (Quản trị sửa được ở Cài đặt → Phân quyền).
 - **Chỗ:** Cài đặt → Phân quyền: mô tả nhóm mặc định ("… như Getfly TAHICO", "Chưa vào khách (Getfly TAHICO: nhóm truyền thông…)") và cảnh báo nhóm "Chỉ xem" (`app/quyen.py` dòng 101, 140, 149). `/api/cau-hinh` của Quản trị VENTEK trả những chữ này.
 - **Vì sao là lỗi:** luật dự án — chữ nhân viên đọc phải nói **"phần mềm cũ"**, không ghi tên phần mềm / công ty khác; còn lộ tên công ty kia cho người VENTEK. (Không lộ dữ liệu TAHICO nào, chỉ là chữ.)
 - **Đúng phải là:** viết "như phần mềm cũ" / bỏ tên công ty.
 - **Bằng chứng:** `t10_tham_chieu_cheo.py` (dòng cuối "cấu hình VENTEK không chứa tên … TAHICO").
 
 ### KT-16 — NHẸ — Nhóm "Chỉ xem" vẫn ghi được ghi chú vào khách và bình luận vào việc
+- **KHÔNG PHẢI LỖI — Duy chốt 10/12/2026 ("uk"):** nhóm "Chỉ xem" được ghi chú / bình luận. Chỉ sửa chữ mô tả nhóm cho khớp: "Chỉ xem; được ghi chú / bình luận, không thêm / sửa / xoá dữ liệu khác."
 - **Chỗ:** `POST /api/khach/{id}/trao-doi`, `POST /api/cong-viec/{id}/trao-doi`.
 - **Cách làm lại:** đăng nhập người nhóm "Chỉ xem" (mô tả nhóm: "Chỉ xem, không thêm / sửa / xoá gì") → ghi chú khách trả 200 (tạo bản ghi), bình luận việc 200. Đổi giai đoạn / đổi trạng thái việc thì bị chặn đúng (403).
 - **Có thể là chủ đích** (ghi chú không phải sửa khách) — xem câu hỏi cho Duy. Nếu đúng ý "chỉ xem" thì phải chặn, hoặc đổi chữ mô tả nhóm cho khớp.
 - **Bằng chứng:** chạy đoạn thử trong phiên kiểm thử (khung `khung.py` + nhóm "Chỉ xem").
 
 ### KT-17 — NHẸ (cấu hình, chỉ đọc mã — chưa thử trên máy chủ) — Sao lưu chỉ nằm cùng máy chủ, chưa có bằng chứng khôi phục thử
+- **CHƯA LÀM (cần Duy chọn nơi lưu):** Duy trả lời "đưa lên GitHub" — đã đưa MÃ NGUỒN lên `crm-tahicoventek` (riêng tư). Bản sao lưu DỮ LIỆU khách ra ngoài máy vẫn chưa có: không nên để lên GitHub; cần ổ rời hoặc kho đám mây mã hoá.
 - **Chỗ:** `may_chu/sao_luu.sh`, `may_chu/HUONG_DAN_MAY_CHU.md`. Sao lưu 02:30 mỗi đêm (7 ngày / 4 tuần / 6 tháng) + chụp btrfs thư mục `/srv/kho/apps` sang ổ mirror; có đọc lại bản dump để kiểm. Tốt.
 - **Nhắc:** tất cả vẫn trong **cùng 1 máy** (cháy / mất máy / lệnh xoá nhầm ổ → mất cả CSDL lẫn bản sao). Chưa có ghi nhận đã **khôi phục thử** (pg_restore sang CSDL phụ) và đo thời gian. Bộ đếm khoá đăng nhập (KT-02) và các giả định "1 tiến trình" cũng sẽ sai nếu sau này chạy nhiều tiến trình.
 - **Đúng phải là:** thêm 1 bản chép ra ngoài máy (đám mây mã hoá hoặc ổ rời) + tập khôi phục 1 lần / quý.
@@ -187,3 +202,10 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 3. **Kiểm tra trùng SĐT / email** hiện cho nhân viên thấy "khách này đã có, mã KH/…, người phụ trách là SA" kể cả khách của người khác. Có chủ đích (chống trùng, như phần mềm cũ) hay chỉ nên báo "đã có khách" không kèm tên người?
 4. **Kế toán / Chỉ xem thấy SĐT cơ hội của mọi người** (do ô "Xem tất cả") — đúng ý không?
 5. **Sao lưu ra ngoài máy (KT-17):** có muốn thêm 1 bản đám mây / ổ rời không?
+
+## TRẢ LỜI CỦA DUY (10/12/2026)
+1. Tài khoản dùng chung 2 công ty (KT-01): em hiểu "tài khoản Quản trị" là hỏi lỗi áp dụng cho ai — áp dụng mọi tài khoản có ở công ty kia. Giữ tính năng 1 người 2 công ty; đã chặn đổi mật khẩu / thông tin của người đó.
+2. "Chỉ xem" được ghi chú → không sửa quyền (KT-16).
+3. Kiểm tra trùng SĐT/email hiện mã khách + người phụ trách → giữ nguyên (chủ đích).
+4. Kế toán / Chỉ xem thấy SĐT cơ hội do ô "Xem tất cả" → giữ nguyên (chủ đích).
+5. Sao lưu: mã nguồn lên GitHub riêng tư (xong); dữ liệu khách ra ngoài máy → chưa quyết nơi lưu.

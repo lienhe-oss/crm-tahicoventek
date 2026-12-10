@@ -77,6 +77,27 @@ async def _thu_hoi_dinh_ky():
 
 app = FastAPI(title="CRM", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_vong_doi)
 
+# 10/12/2026 (kiểm thử KT-08): số quá lớn (ví dụ mã nhóm 99999999999999999999) làm CSDL báo lỗi -> trước đây trả 500; nay 400 dễ hiểu.
+# Chỉ gom đúng 2 loại lỗi "dữ liệu gửi lên sai / quá lớn"; lỗi khác (lỗi code thật) vẫn là 500 + ghi nhật ký để còn thấy.
+from sqlalchemy.exc import DataError  # noqa: E402
+
+
+@app.exception_handler(ValueError)
+async def _loi_gia_tri(request: Request, exc: ValueError):
+    """int("abc") / float("x") trên tham số gửi lên (vd ?trang=abc, ?so_dong=abc) -> 400. ValueError khác = lỗi code thật: vẫn 500 + ghi nhật ký."""
+    if "invalid literal for int()" in str(exc) or "could not convert string to float" in str(exc):
+        return JSONResponse({"detail": "Giá trị gửi lên phải là số."}, status_code=400)
+    logging.getLogger("crm").exception("Lỗi giá trị %s %s", request.method, request.url.path)
+    return JSONResponse({"detail": "Lỗi máy chủ."}, status_code=500)
+
+
+@app.exception_handler(DataError)
+@app.exception_handler(OverflowError)
+async def _loi_du_lieu_sai(request: Request, exc: Exception):
+    logging.getLogger("crm").warning("Dữ liệu gửi lên sai / quá lớn %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    return JSONResponse({"detail": "Giá trị gửi lên không hợp lệ (quá lớn hoặc sai dạng)."}, status_code=400)
+
+
 
 @app.middleware("http")
 async def _bao_ve(request: Request, call_next):
@@ -112,19 +133,22 @@ def nguoi(request: Request, s: Session = Depends(phien_db, scope="function")) ->
 @app.post("/api/dang-nhap")
 def dang_nhap(request: Request, response: Response, body: dict = Body(...), s: Session = Depends(phien_db, scope="function")):
     ten = str(body.get("ten_dang_nhap", "")).strip().lower()
-    if bao_mat.bi_khoa(ten):
+    ip = bao_mat.ip_khach(request)
+    if bao_mat.bi_khoa(ten, ip):
         raise HTTPException(429, "Sai mật khẩu nhiều lần. Đợi 15 phút rồi thử lại.")
     n = s.scalar(select(NguoiDung).where(NguoiDung.ten_dang_nhap == ten))
-    if not n or not n.dang_dung or not bao_mat.kiem_mat_khau(str(body.get("mat_khau", "")), n.mat_khau):
-        bao_mat.ghi_sai(ten)
+    # Tên không có thật cũng băm 1 bản giả (KT-04: không để thời gian trả lời lộ tên nào có thật).
+    ok = bao_mat.kiem_mat_khau(str(body.get("mat_khau", "")), n.mat_khau if n else bao_mat.bam_gia())
+    if not n or not n.dang_dung or not ok:
+        bao_mat.ghi_sai(ten, ip)
         raise HTTPException(401, "Sai tên đăng nhập hoặc mật khẩu.")
-    bao_mat.xoa_sai(ten)
+    bao_mat.xoa_sai(ten, ip)
     tv = s.scalar(select(ThanhVien).where(ThanhVien.nguoi_dung_id == n.id, ThanhVien.dang_dung.is_(True))
                   .order_by(ThanhVien.id))
     ma = bao_mat.tao_phien(s, n, tv.cong_ty_id if tv else None)
     # Lần đăng nhập cuối (giờ + IP) hiện ở bảng người dùng.
-    n.dang_nhap_cuoi, n.ip_cuoi = bay_gio(), (request.client.host if request.client else "")[:64]
-    response.set_cookie(config.TEN_COOKIE, ma, httponly=True, samesite="lax", secure=config.COOKIE_HTTPS,
+    n.dang_nhap_cuoi, n.ip_cuoi = bay_gio(), ip
+    response.set_cookie(config.TEN_COOKIE, ma, httponly=True, samesite="lax", secure=config.COOKIE_HTTPS or request.headers.get("x-forwarded-proto", "") == "https",  # KT-06: sau Cloudflare (https) luôn có cờ Secure
                         max_age=config.PHIEN_GIO * 3600, path="/")
     khach.ghi_nhat_ky(s, None, "nguoi_dung", n.id, "dang_nhap", cong_ty_id=tv.cong_ty_id if tv else None)
     return {"ok": True}
@@ -166,9 +190,10 @@ def chon_cong_ty(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends
 def doi_mat_khau(body: dict = Body(...), nd=Depends(nguoi), s: Session = Depends(phien_db, scope="function")):
     if not bao_mat.kiem_mat_khau(str(body.get("mat_khau_cu", "")), nd.nguoi.mat_khau):
         raise HTTPException(400, "Mật khẩu cũ không đúng.")
-    bao_mat.kiem_do_manh(str(body.get("mat_khau_moi", "")))
+    bao_mat.kiem_do_manh(body.get("mat_khau_moi"))
     nd.nguoi.mat_khau = bao_mat.bam_mat_khau(body["mat_khau_moi"])
     s.add(nd.nguoi)
+    bao_mat.huy_phien_cua(s, nd.nguoi.id, nd.phien.id if nd.phien else None)  # KT-03: đá các phiên khác
     khach.ghi_nhat_ky(s, nd, "nguoi_dung", nd.nguoi.id, "doi_mat_khau")
     return {"ok": True}
 
@@ -1122,6 +1147,9 @@ TOI_DA_NHAN = 256 * 1024
 @app.post("/api/noi/{loai}/{ma}")
 async def noi_nhan(loai: str, ma: str, request: Request):
     """Phần mềm ngoài gửi tới (webhook). Không cần đăng nhập — mã bí mật trong địa chỉ. Sai mã / cổng tắt -> 404."""
+    ip = bao_mat.ip_khach(request)
+    if bao_mat.noi_bi_khoa(ip):  # KT-13: chặn đoán mã
+        raise HTTPException(429, "Quá nhiều lần sai — thử lại sau.")
     than = await request.body()
     if len(than) > TOI_DA_NHAN:
         raise HTTPException(413, "Dữ liệu quá lớn.")
@@ -1136,7 +1164,12 @@ async def noi_nhan(loai: str, ma: str, request: Request):
     def _lam():
         with db.phien() as s:
             return CN.nhan(s, loai, ma, raw)
-    return await asyncio.to_thread(_lam)
+    try:
+        return await asyncio.to_thread(_lam)
+    except HTTPException as e:
+        if e.status_code == 404:
+            bao_mat.noi_ghi_sai(ip)
+        raise
 
 
 @app.get("/api/cong-noi")

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from . import quyen as Q
 from .bao_mat import NguoiDangDung
+from .excel_an_toan import an_toan
 from .khach import ghi_nhat_ky
 from .loc_khach import GIO_VN, _luc_utc, khoang_ngay
 from .models import (CHINH, BoPhan, CongViec, CongViecKhach, DongBan, DonHang, KhachHang, MucTieu, NguoiDung, PhieuThu,
@@ -139,7 +140,7 @@ def excel(trang: list[tuple[str, list[str], list[list]]]) -> bytes:
         for c in ws[1]:
             c.font = Font(bold=True)
         for d in dong:
-            ws.append(["" if v is None else v for v in d])
+            ws.append(["" if v is None else an_toan(v) for v in d])  # KT-11: chống chèn công thức
         for i, t in enumerate(cot, 1):
             ws.column_dimensions[get_column_letter(i)].width = max(10, min(40, len(str(t)) + 4))
     b = io.BytesIO()

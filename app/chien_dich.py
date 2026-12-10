@@ -226,7 +226,7 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: ChienDich | None) -> dict
                     raise HTTPException(400, f"{ten} không tồn tại.")
             ra[f] = v
     if "cach_chia" in d:
-        if d["cach_chia"] not in CACH_CHIA:
+        if not isinstance(d["cach_chia"], str) or d["cach_chia"] not in CACH_CHIA:  # KT-08: [] / {} làm lỗi 500
             raise HTTPException(400, "Cách chia không hợp lệ.")
         ra["cach_chia"] = d["cach_chia"]
     if "buoc" in d or cu is None:

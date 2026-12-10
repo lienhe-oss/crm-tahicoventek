@@ -16,6 +16,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from . import cong_viec as CV
+from .excel_an_toan import an_toan
 from . import cong_viec_ct as CVT
 from . import excel_khach as XL
 from . import quyen as Q
@@ -245,7 +246,8 @@ def danh_sach(s: Session, nd: NguoiDangDung, L: dict) -> dict:
     trang = max(1, int(L.get("trang") or 1))
     tong = s.scalar(select(func.count()).select_from(SanPham).where(*dk))
     sx = {"moi": (SanPham.tao_luc.desc(), SanPham.id.desc()), "ten": (SanPham.ten, SanPham.id), "ma": (SanPham.ma, SanPham.id),
-          "gia": (SanPham.gia_le.desc(), SanPham.id)}.get(L.get("sap_xep") or "moi")
+          "gia": (SanPham.gia_le.desc(), SanPham.id)}
+    sx = sx.get(L.get("sap_xep") or "moi") or sx["moi"]  # KT-08: kiểu sắp xếp lạ -> mặc định (trước đây lỗi 500)
     ds = s.scalars(select(SanPham).where(*dk).order_by(*sx).offset((trang - 1) * so_dong).limit(so_dong)).all()
     dem = {}
     for t in ("tat_ca", "moi", "ngung_ban", "da_xoa"):
@@ -419,7 +421,7 @@ def xuat(s: Session, nd: NguoiDangDung, L: dict) -> tuple[bytes, int]:
             else:
                 v = getattr(sp, m)
                 dong.append("" if v is None else v)
-        ws.append(dong)
+        ws.append([an_toan(v) for v in dong])  # KT-11: chống chèn công thức
     b = io.BytesIO()
     wb.save(b)
     ghi_nhat_ky(s, nd, "san_pham", None, "tai_excel", sau={"so": len(ds)})

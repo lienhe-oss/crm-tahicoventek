@@ -121,7 +121,7 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: CongViec | None) -> dict:
         ra["bat_dau"] = doc_gio(d.get("bat_dau"), "thời gian bắt đầu") if d.get("bat_dau") else bay_gio().replace(second=0, microsecond=0)
     if "ket_thuc" in d or cu is None:
         ra["ket_thuc"] = (doc_gio(d.get("ket_thuc"), "thời gian kết thúc") if d.get("ket_thuc")
-                          else (ra.get("bat_dau") or cu.bat_dau) + timedelta(hours=1))
+                          else (ra.get("bat_dau") or _utc(cu.bat_dau)) + timedelta(hours=1))  # KT-08: cu.bat_dau từ SQLite không kèm múi giờ -> so sánh lỗi 500
     bd, kt = ra.get("bat_dau", _utc(cu.bat_dau) if cu else None), ra.get("ket_thuc", _utc(cu.ket_thuc) if cu else None)
     if bd and kt and kt < bd:
         raise HTTPException(400, "Thời gian kết thúc phải sau thời gian bắt đầu.")
@@ -135,6 +135,8 @@ def _chuan(s: Session, nd: NguoiDangDung, d: dict, cu: CongViec | None) -> dict:
     if "loai_id" in d:
         lid = d.get("loai_id") or None
         if lid is not None:
+            if isinstance(lid, bool) or not isinstance(lid, (int, str)) or not str(lid).strip().lstrip("-").isdigit():
+                raise HTTPException(400, "Loại công việc không hợp lệ.")  # KT-08: danh sách / từ điển làm lỗi 500
             l = s.get(LoaiCongViec, int(lid))
             if not l or l.cong_ty_id != ct or (l.an and (not cu or cu.loai_id != l.id)):
                 raise HTTPException(400, "Loại công việc không hợp lệ.")

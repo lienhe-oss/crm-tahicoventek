@@ -22,7 +22,7 @@ MAU = {
  "don_hang": ("/api/don-hang", {"khach_id": K, "nguon_don_id": nguon, "hinh_thuc_tt_id": htt, "dong": dong, "chiet_khau": 0, "phi_van_chuyen": 0, "ghi_chu": "x", "ky_thanh_toan": [], "ngay_dat": "2026-12-10"}),
 }
 JUNK = [None, "abc", -1, 0, 10**30, 1.5, float("1e308"), [], {}, [1, "x", None], True, "", "x" * 300, {"a": 1}, "9999-99-99", "2026-12-10T25:00:00", -10**9]
-dem = collections.Counter(); ds500 = []
+dem = collections.Counter(); ds500 = []; THEO_TRUONG = collections.Counter()  # (đường dẫn, trường) -> số lần 500
 n = 0
 def goi(pt, url, body):
     global n
@@ -39,22 +39,29 @@ tao = {}
 for ten, (url, mau) in MAU.items():
     m = json.loads(json.dumps(mau).replace("{:03d}", "001").replace("{}", "1"))
     r = qt.post(url, json=m); print(ten, "mẫu tạo ->", r.status_code, r.text[:90] if r.status_code != 200 else ""); tao[ten] = r.json().get("id") if r.status_code == 200 else None
+import os
 for ten, (url, mau) in MAU.items():
+    if os.environ.get("T6_CHI") and ten != os.environ["T6_CHI"]: continue
     for k in mau:
         for j in JUNK:
             m = json.loads(json.dumps(mau).replace("{:03d}", "%03d" % (n % 1000)).replace("{}", str(n)))
             m[k] = j
             try: json.dumps(m, allow_nan=False)
             except Exception: continue
-            goi("post", url, m)
-            if tao.get(ten): goi("put", f"{url}/{tao[ten]}", {k: j})
+            r1 = goi("post", url, m)
+            if r1 is not None and r1.status_code >= 500: THEO_TRUONG[(url, k + "=" + repr(j)[:22])] += 1
+            if tao.get(ten):
+                r2 = goi("put", f"{url}/{tao[ten]}", {k: j})
+                if r2 is not None and r2.status_code >= 500: THEO_TRUONG[(url + "/{id}", k)] += 1
 print(f"\nĐã gửi {n} yêu cầu. Lỗi 500: {len(ds500)}")
+for (u, k), c in THEO_TRUONG.items(): print(f"     trường {k} ở {u}: {c} lần 500")
 gom = collections.OrderedDict()
 for pt, url, b, st in ds500:
     key = (pt, url, b.split(",")[0] if False else "")
     gom.setdefault((pt, url), []).append(b)
 for (pt, url), bs in gom.items():
     print(f"  {pt} {url}: {len(bs)} lần; ví dụ: {bs[0]}")
+if os.environ.get("T6_CHI"): raise SystemExit  # chỉ thử phần ghi của 1 loại
 # GET tham số lạ
 print("\n== GET tham số lạ")
 URLS = ["/api/khach", "/api/co-hoi", "/api/cong-viec", "/api/cong-viec/timeline", "/api/cong-viec/lich", "/api/san-pham", "/api/don-hang", "/api/bao-gia", "/api/du-an",

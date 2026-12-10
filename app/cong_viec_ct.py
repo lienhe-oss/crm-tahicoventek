@@ -27,7 +27,10 @@ TOI_DA_TEP = 30
 # Đuôi tệp chạy được / chứa mã -> không nhận (tránh nhân viên mở nhầm tệp độc).
 DUOI_CAM = {"exe", "bat", "cmd", "com", "msi", "msp", "ps1", "psm1", "vbs", "vbe", "js", "jse", "jar", "scr", "dll", "sh", "reg",
             "hta", "lnk", "pif", "cpl", "wsf", "wsh", "msc", "gadget", "application", "appx", "msix", "html", "htm", "svg", "xhtml",
-            "php", "py", "iso", "img", "vhd", "apk"}
+            "php", "py", "iso", "img", "vhd", "apk",
+            # 10/12/2026 (kiểm thử KT-12): tệp Office có macro + mã chạy trên máy chủ web
+            "xlsm", "xlsb", "xltm", "xlam", "docm", "dotm", "pptm", "potm", "ppsm", "ppam", "sldm", "jsp", "jspx", "asp", "aspx", "ashx",
+            "cgi", "pl", "rb", "chm", "jnlp", "inf", "vb", "ws", "wsc", "ade", "adp", "mde", "mht", "mhtml"}
 THU_MUC_TEP = "tep/cong_viec"
 
 
@@ -241,8 +244,12 @@ def ds_tep(s: Session, cv: CongViec) -> list[dict]:
 
 def kiem_va_luu_tep(ct_id: int, thu_muc: str, doi_tuong_id: int, ten: str, noi_dung: bytes, so_dang_co: int) -> tuple[str, str]:
     """Kiểm tệp (đuôi, cỡ, số lượng) rồi ghi vào thư mục dữ liệu. Trả (tên đã làm sạch, đường dẫn tương đối). Dùng chung việc / dự án."""
+    goc = (ten or "").split("::")[0].strip().rstrip(". ")  # "a.exe::$DATA" / "a.exe." trên Windows vẫn là a.exe
     ten = _ten_sach(ten)
     duoi = ten.rsplit(".", 1)[-1].lower() if "." in ten else ""
+    duoi_goc = goc.rsplit(".", 1)[-1].lower() if "." in goc else ""
+    if duoi_goc in DUOI_CAM:
+        duoi = duoi_goc
     if duoi in DUOI_CAM:
         raise HTTPException(400, f"Không nhận tệp .{duoi} (tệp chạy được / chứa mã). Nén lại bằng .zip nếu thật sự cần gửi.")
     if len(noi_dung) > TOI_DA_BYTE:

@@ -28,7 +28,8 @@ TOI_DA = 20
 
 def _chao(luc: datetime) -> str:
     g = luc.hour
-    return "Chào buổi sáng" if 4 <= g < 11 else "Chào buổi trưa" if g < 14 else "Chào buổi chiều" if g < 18 else "Chào buổi tối"
+    # 10/12/2026 (KT-14): trước "g < 14" gom luôn 0h–3h vào "trưa"; nay trưa chỉ 11h–14h, 0h–4h là buổi tối
+    return "Chào buổi sáng" if 4 <= g < 11 else "Chào buổi trưa" if 11 <= g < 14 else "Chào buổi chiều" if 14 <= g < 18 else "Chào buổi tối"
 
 
 def _thang_cot(s: Session):
