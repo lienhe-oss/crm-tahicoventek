@@ -68,6 +68,7 @@ def ky_mac_dinh(s: Session, dh: DonHang) -> int:
 
 
 def thu(s: Session, nd: NguoiDangDung, dh: DonHang, d: dict) -> PhieuThu:
+    DH.khoa_don(s, dh)  # 10/12/2026 KT-07: chống 2 người thu cùng lúc
     if not DH._duoc(s, nd, dh, Q.TT):
         raise HTTPException(403, "Nhóm quyền của bạn không được thu tiền đơn này (ô \"Thanh toán\" của Đơn hàng bán).")
     if dh.trang_thai not in ("da_duyet", "hoan_thanh"):
@@ -107,6 +108,7 @@ def thu(s: Session, nd: NguoiDangDung, dh: DonHang, d: dict) -> PhieuThu:
 
 
 def huy_phieu(s: Session, nd: NguoiDangDung, dh: DonHang, pid: int, ly_do: str) -> PhieuThu:
+    DH.khoa_don(s, dh)
     p = s.get(PhieuThu, pid)
     if not p or p.don_id != dh.id:
         raise HTTPException(404, "Không tìm thấy phiếu thu.")

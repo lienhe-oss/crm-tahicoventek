@@ -12,6 +12,7 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 ## DANH SÁCH LỖI
 
 ### KT-01 — NGHIÊM TRỌNG — Quản trị VENTEK chiếm được tài khoản bất kỳ của TAHICO (và ngược lại)
+- **ĐÃ SỬA 10/12/2026** (phiên trước cố ý cho 1 người làm 2 công ty, nhưng không cố ý cho đổi mật khẩu / thông tin của họ). Nay đổi mật khẩu / họ tên / giới tính / email / SĐT người còn làm ở công ty khác → 403. Test: `tests/test_sua_loi_kiem_thu_10_12.py`.
 - **Chỗ:** `POST /api/nguoi-dung` rồi `PUT /api/nguoi-dung/{id}` (Cài đặt → Người dùng). Mã: `app/cai_dat.py` `luu_nguoi_dung`.
 - **Cách làm lại:**
   1. Đăng nhập Admin VENTEK. Thêm người dùng mới, ô *Tên đăng nhập* gõ đúng tên của 1 người đang dùng ở TAHICO (ví dụ Admin TAHICO), chọn nhóm "Chỉ xem" + 1 phòng ban + chức vụ. Hệ thống **không đòi Họ tên / mật khẩu** và báo thành công (vì coi là "người đã có ở công ty kia, chỉ thêm vào công ty này").
@@ -52,6 +53,7 @@ CSDL tạm (thư mục tạm), không đụng máy chủ thật, phần mềm c�
 - **Chỗ:** `app/config.py`. Mặc định **không** có Secure. Script `may_chu/cai.sh` có đặt `CRM_HTTPS 1` nên máy chủ thật ổn; chỉ nhắc: nếu `.env` bị dựng lại mà thiếu dòng này thì cookie đi được qua http. Không phải lỗi hiện tại.
 
 ### KT-07 — CAO — Nhiều người bấm "Thu tiền" cùng lúc → thu thừa (8 phiếu 1.000.000đ trên đơn 1.000.000đ); "Duyệt" cũng chạy nhiều lần
+- **ĐÃ SỬA 10/12/2026:** khoá dòng đơn khi duyệt / thu / huỷ phiếu / sửa / huỷ (`khoa_don`). Chạy lại `t12_dua_pg.py`: 5/5 vòng chỉ 1 lần thành công. Test: `tests/test_sua_loi_kiem_thu_10_12.py` (cần PostgreSQL).
 - **Chỗ:** `POST /api/don-hang/{id}/thu` và `POST /api/don-hang/{id}/duyet`. Mã: `app/thanh_toan.py` hàm `thu` (đọc `con_lai` ở dòng 75 mà không khoá dòng đơn, rồi mới ghi phiếu); không có `with_for_update` ở bất kỳ chỗ nào trong `app/`.
 - **Cách làm lại (PostgreSQL — loại CSDL của máy chủ thật):**
   1. Tạo 1 đơn 1.000.000đ, duyệt.

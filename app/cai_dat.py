@@ -488,6 +488,24 @@ def luu_nguoi_dung(s: Session, nd: NguoiDangDung, du_lieu: dict, nguoi_id: int |
     truoc = {"nhom_quyen_id": tv.nhom_quyen_id, "bo_phan_id": tv.bo_phan_id, "chuc_vu": tv.chuc_vu,
              "dang_dung": tv.dang_dung}
     la_minh = nguoi_id == nd.nguoi.id
+    # 10/12/2026 (kiểm thử KT-01): 1 người làm ở cả 2 công ty vẫn là MỘT tài khoản. Họ tên / email / số điện thoại / mật khẩu là của
+    # chính người đó (comment lúc thêm: "người đã có ở công ty kia thì chỉ thêm vào, giữ mật khẩu cũ") — Quản trị công ty này chỉ được sửa
+    # phần của công ty mình (nhóm quyền, phòng ban, chức vụ, máy lẻ, nghỉ việc). Không thì Quản trị VENTEK "thêm" tên 1 Admin TAHICO rồi đổi
+    # mật khẩu là chiếm được tài khoản đó bên TAHICO. Giá trị giữ nguyên (giao diện gửi cả form) thì vẫn cho qua.
+    if not la_minh and s.scalar(select(ThanhVien.id).where(ThanhVien.nguoi_dung_id == nguoi_id, ThanhVien.cong_ty_id != cid).limit(1)):
+        doi = []
+        if du_lieu.get("mat_khau"):
+            doi.append("mật khẩu")
+        for truong, ten_truong, chuan in (("ho_dem", "họ đệm", lambda v: _chuoi(v, 150)), ("ten", "tên", lambda v: _chuoi(v, 60)),
+                                          ("gioi_tinh", "giới tính", lambda v: v), ("email", "email", lambda v: _chuoi(v, 200)),
+                                          ("di_dong", "số điện thoại", _sdt_nhe)):
+            if truong in du_lieu and (chuan(du_lieu[truong]) or "") != (getattr(n, truong) or ""):
+                doi.append(ten_truong)
+        if "ho_ten" in du_lieu and "ho_dem" not in du_lieu and "ten" not in du_lieu and _chuoi(du_lieu["ho_ten"], 200) not in ("", n.ho_ten):
+            doi.append("họ tên")
+        if doi:
+            raise HTTPException(403, "Người này còn làm ở công ty khác nên " + ", ".join(doi) + " là của chính họ — bạn chỉ sửa được nhóm quyền, "
+                                "phòng ban, chức vụ. Nhờ họ tự đổi (menu Đổi mật khẩu).")
     if "nhom_quyen_id" in du_lieu and du_lieu["nhom_quyen_id"] != tv.nhom_quyen_id:
         if la_minh:
             raise HTTPException(400, "Không tự đổi nhóm quyền của chính mình (nhờ người khác có quyền).")

@@ -405,6 +405,7 @@ def tao(s: Session, nd: NguoiDangDung, d: dict) -> DonHang:
 
 
 def sua(s: Session, nd: NguoiDangDung, dh: DonHang, d: dict) -> DonHang:
+    khoa_don(s, dh)
     if dh.trang_thai not in ("cho_duyet", "da_duyet"):
         raise HTTPException(400, f"Đơn {TRANG_THAI[dh.trang_thai].lower()} — không sửa được.")
     if not _duoc(s, nd, dh, Q.S):
@@ -429,7 +430,15 @@ def sua(s: Session, nd: NguoiDangDung, dh: DonHang, d: dict) -> DonHang:
     return dh
 
 
+def khoa_don(s: Session, dh: DonHang) -> None:
+    """10/12/2026 (kiểm thử KT-07): khoá dòng đơn rồi đọc lại bản mới nhất trước khi duyệt / thu tiền / sửa / huỷ.
+    Không khoá thì 2 người bấm cùng lúc cùng thấy "còn thiếu 1.000.000đ" và cùng thu (PostgreSQL: 8 phiếu trên 1 đơn).
+    Người đến sau chờ người trước xong, rồi thấy trạng thái / số đã thu MỚI -> bị chặn đúng như bấm lần 2. SQLite tự khoá cả CSDL nên không cần."""
+    s.refresh(dh, with_for_update=True)
+
+
 def duyet(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
+    khoa_don(s, dh)
     if dh.trang_thai != "cho_duyet":
         raise HTTPException(400, "Đơn không ở trạng thái Chờ duyệt.")
     if not _duoc(s, nd, dh, Q.D):
@@ -445,6 +454,7 @@ def duyet(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
 
 
 def hoan_thanh(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
+    khoa_don(s, dh)
     if dh.trang_thai != "da_duyet":
         raise HTTPException(400, "Chỉ đơn Đã duyệt mới chuyển Hoàn thành được.")
     if not (_duoc(s, nd, dh, Q.D) or _duoc(s, nd, dh, Q.S)):
@@ -456,6 +466,7 @@ def hoan_thanh(s: Session, nd: NguoiDangDung, dh: DonHang) -> DonHang:
 
 
 def huy(s: Session, nd: NguoiDangDung, dh: DonHang, ly_do: str) -> DonHang:
+    khoa_don(s, dh)
     if dh.trang_thai not in ("cho_duyet", "da_duyet"):
         raise HTTPException(400, f"Đơn {TRANG_THAI[dh.trang_thai].lower()} — không hủy được.")
     if not _duoc(s, nd, dh, Q.X):
